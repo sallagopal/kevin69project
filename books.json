@@ -21,7 +21,7 @@
       "path": "surgery-lawrence.html",
       "enc": 1,
       "file": "surgery.bin",
-      "v": 2
+      "v": 3
     },
     {
       "id": "neuro",
@@ -33,7 +33,7 @@
       "path": "neurology.html",
       "enc": 1,
       "file": "neuro.bin",
-      "v": 2
+      "v": 3
     },
     {
       "id": "uro",
@@ -67,7 +67,7 @@
       "path": "ophthalmology.html",
       "enc": 1,
       "file": "ophthalmology.bin",
-      "v": 2
+      "v": 3
     }
   ],
   "lock": {
