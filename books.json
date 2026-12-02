@@ -20,7 +20,8 @@
       "icon": "scalpel",
       "path": "surgery-lawrence.html",
       "enc": 1,
-      "file": "surgery.bin"
+      "file": "surgery.bin",
+      "v": 2
     },
     {
       "id": "neuro",
@@ -31,7 +32,8 @@
       "icon": "brain",
       "path": "neurology.html",
       "enc": 1,
-      "file": "neuro.bin"
+      "file": "neuro.bin",
+      "v": 2
     },
     {
       "id": "uro",
@@ -64,7 +66,8 @@
       "icon": "eye",
       "path": "ophthalmology.html",
       "enc": 1,
-      "file": "ophthalmology.bin"
+      "file": "ophthalmology.bin",
+      "v": 2
     }
   ],
   "lock": {
