@@ -1,0 +1,77 @@
+{
+  "books": [
+    {
+      "id": "olympiad",
+      "title": "المپیاد استدلال بالینی",
+      "sub": "۲۲۷ سؤال · ۱۶ آزمون",
+      "shelf": "المپیاد",
+      "color": "#8e1a2d",
+      "icon": "pulse",
+      "path": "olympiad.html",
+      "enc": 1,
+      "file": "olympiad.bin"
+    },
+    {
+      "id": "surgery",
+      "title": "جراحی لارنس",
+      "sub": "ویرایش ۲۰۲۵ · ۱۳ فصل",
+      "shelf": "درسنامه و تست",
+      "color": "#b5452f",
+      "icon": "scalpel",
+      "path": "surgery-lawrence.html",
+      "enc": 1,
+      "file": "surgery.bin"
+    },
+    {
+      "id": "neuro",
+      "title": "نورولوژی",
+      "sub": "امینوف · ۱۰۶۳ تست",
+      "shelf": "درسنامه و تست",
+      "color": "#5a47b8",
+      "icon": "brain",
+      "path": "neurology.html",
+      "enc": 1,
+      "file": "neuro.bin"
+    },
+    {
+      "id": "uro",
+      "title": "تست اورولوژی",
+      "sub": "۲۵ فصل · ۶۳۰ تست",
+      "shelf": "درسنامه و تست",
+      "color": "#c08a1e",
+      "icon": "drop",
+      "path": "urology.html",
+      "enc": 1,
+      "file": "uro.bin"
+    },
+    {
+      "id": "infectious",
+      "title": "بانک سؤال عفونی",
+      "sub": "ویراست ۱۴۰۵ · ۸۸۰ سؤال",
+      "shelf": "درسنامه و تست",
+      "color": "#2e7d4f",
+      "icon": "microbe",
+      "path": "infectious.html",
+      "enc": 1,
+      "file": "infectious.bin"
+    },
+    {
+      "id": "ophthalmology",
+      "title": "کتاب تست تکمیلی چشم‌پزشکی",
+      "sub": "۲۱ فصل · ۸۲۷ تست",
+      "shelf": "درسنامه و تست",
+      "color": "#6f64e6",
+      "icon": "eye",
+      "path": "ophthalmology.html",
+      "enc": 1,
+      "file": "ophthalmology.bin"
+    }
+  ],
+  "lock": {
+    "iter": 600000,
+    "ss": "kASR2yMf8ZsvMNLNi/S9JA==",
+    "sp": "YjSGO0utdO+rEMXGJ4B/Tg==",
+    "chk": "ZRZmyJKH/IAI+o38D2PrFoK+78WSq0dOMKWZLXlKwqXAUIySfMM=",
+    "x": "n/QoDvCcDyPJlsNvMpwg/0NSjylkVdpUclHfojA2Bh9gb3rRB/mJ2025Z1KG1YVGrRFuVBB+rBCN+arVowboXbEhY7oCwvo3XHR0TZASPb7ApEADAjwjYQq9esd28BH2UMKdeEIYDgSTkl637VuP0pSXw1uHLzm8qKBv5E0QDXhltBBVB7bHfe6RNI2utMeM96T2QJAZMF0ABFwUNEkFS232G+sudNS7LeqrvqjNfn/+vBeph94gHbumLr6XzLI6iZkVJI28xAk+0SYPjcCL8wd3Nkp8jVr4lfsPpAYn0muorPL/DtLaL+vIr3xrj01m9xa0YtFSx3ioKnjYA5cBdTdqT0ikQuODzKq2acRa0sR0Tpi0Mk/VmzYSOKodi/apnXJS8mmldOl3RUV1LVSqYn2xWT7y4Wccy++hfmh6PvvMfjf15kC4flN8tg/4SlWT/QZZlllENFogNphKwO7NIHb9NwcS8RSic+GGrX6oGy9AR2JXCdBMWkQkCDCjo8soVVl1mXVM2OgFqaE6MFRj27xDVnWnXJP4t0iw9NOnTl8AE6SFtu8FztB4xRNHWJ7NxSV7k4EYh5EWRapEEi2uAvznZXzJGfLV4Xtvk10qZWLzjNWgQpSx4wEoqNprg/Hcr4aBbyVvJhuKHWlLFdu7aL/q"
+  }
+}
