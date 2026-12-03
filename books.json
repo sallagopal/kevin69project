@@ -9,7 +9,8 @@
       "icon": "pulse",
       "path": "olympiad.html",
       "enc": 1,
-      "file": "olympiad.bin"
+      "file": "olympiad.bin",
+      "v": 2
     },
     {
       "id": "surgery",
