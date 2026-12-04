@@ -352,7 +352,7 @@ async function initSync(){
  let cfg=null,next=null;
  try{if(LOCK&&LOCK.y)cfg=JSON.parse(new TextDecoder().decode(await dec(K.p,ub(LOCK.y))))}catch(e){}
  if(!cfg)try{cfg=JSON.parse(store.get('lib-sync')||'null')}catch(e){}
- if(cfg&&cfg.t&&cfg.g&&cfg.k)try{next={t:cfg.t,g:cfg.g,k:await subtle.importKey('raw',ub(cfg.k),'AES-GCM',false,['encrypt','decrypt'])}}catch(e){}
+ if(cfg&&cfg.t&&cfg.k)try{next={t:cfg.t,g:cfg.g||store.get('lib-sync-g')||null,k:await subtle.importKey('raw',ub(cfg.k),'AES-GCM',false,['encrypt','decrypt'])}}catch(e){}
  SYNC=next;
 }
 const gh=(path,opt={})=>fetch(GH+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+(opt.tok||SYNC.t),Accept:'application/vnd.github+json','Content-Type':'application/json'}});
@@ -372,7 +372,15 @@ function mg(a,b){ // a = این دستگاه، b = اون یکی؛ هیچ‌چی
  return a;
 }
 function merge(lv,rv){try{return JSON.stringify(mg(JSON.parse(lv),JSON.parse(rv)))}catch(e){return lv}}
+async function findGist(){ // Gist رو با اسمش پیدا کن، نبود بساز
+ const r=await gh('/gists?per_page=100');if(!r.ok)throw new Error('gh'+r.status);
+ const hit=(await r.json()).find(g=>g.description==='kevin69 sync'&&g.files&&g.files[GF]);
+ if(hit)return hit.id;
+ const c=await gh('/gists',{method:'POST',body:JSON.stringify({description:'kevin69 sync',public:false,files:{[GF]:{content:'-'}}})});
+ if(!c.ok)throw new Error('gh'+c.status);return(await c.json()).id;
+}
 async function readRemote(){
+ if(!SYNC.g){SYNC.g=await findGist();store.set('lib-sync-g',SYNC.g)}
  const r=await gh('/gists/'+SYNC.g);if(!r.ok)throw new Error('gh'+r.status);
  const f=((await r.json()).files||{})[GF];if(!f)return{};
  let c=f.content;if(f.truncated)c=await (await fetch(f.raw_url,{cache:'no-store'})).text();
