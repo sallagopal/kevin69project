@@ -1,6 +1,6 @@
 // کتابخونهٔ من — service worker (آفلاین)
 // برای آپدیتِ خودِ برنامه، فقط عدد SHELL رو یکی بالا ببر.
-const SHELL = 'shell-v6';
+const SHELL = 'shell-v7';
 const BOOKS = 'books';
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
@@ -21,6 +21,9 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const same = url.origin === location.origin;
+
+  // فقط خودِ سایت و فونت‌ها؛ بقیه (مثل گیت‌هاب برای همگام‌سازی) همیشه مستقیم از اینترنت
+  if (!same && !/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return;
 
   // books.json رو خودِ صفحه موقع «بروزرسانی» مستقیم از اینترنت می‌گیره
   if (same && url.pathname.endsWith('/books.json')) return;

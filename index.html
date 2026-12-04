@@ -72,12 +72,16 @@ body.reading{overflow:hidden}
 h1{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .lk{position:absolute;top:10px;left:10px;width:30px;height:30px;border-radius:99px;background:#0004;display:grid;place-items:center}
 .lk svg{position:static;width:15px;height:15px;transform:none;opacity:1;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
-#pin{position:fixed;inset:0;z-index:20;background:#0007;display:grid;place-items:center;padding:20px}
-#pin form{width:min(320px,100%);background:var(--card);border-radius:22px;padding:24px;box-shadow:0 20px 60px #0005;text-align:center}
-#pin h3{margin:0 0 4px;font-size:18px}#pin p{margin:0 0 16px;color:var(--mut);font-size:13px;min-height:1.7em}
-#pin p.err{color:#c23b3b}
+#pin,#syn{position:fixed;inset:0;z-index:20;background:#0007;display:grid;place-items:center;padding:20px}
+#pin form,#syn form{width:min(320px,100%);background:var(--card);border-radius:22px;padding:24px;box-shadow:0 20px 60px #0005;text-align:center}
+#pin h3,#syn h3{margin:0 0 4px;font-size:18px}#pin p,#syn p{margin:0 0 16px;color:var(--mut);font-size:13px;min-height:1.7em}
+#pin p.err,#syn p.err{color:#c23b3b}
 #pin input{width:100%;height:52px;border:1px solid var(--ln);border-radius:14px;background:var(--bg);text-align:center;font-size:24px;letter-spacing:8px;direction:ltr}
-#pin .row{display:flex;gap:8px;margin-top:14px}#pin .row .btn{flex:1;justify-content:center}
+#pin .row,#syn .row{display:flex;gap:8px;margin-top:14px}#pin .row .btn,#syn .row .btn{flex:1;justify-content:center}
+#syn input,#syn textarea{width:100%;border:1px solid var(--ln);border-radius:14px;background:var(--bg);direction:ltr;font:13px/1.5 ui-monospace,monospace;padding:12px}
+#syn input{height:48px}#syn textarea{height:110px;resize:none;word-break:break-all}
+#syn a{color:inherit}#syn ol{text-align:right;font-size:13px;color:var(--mut);margin:0 0 14px;padding-inline-start:20px;line-height:1.9}
+.btn.ok svg{stroke:#2fa36b}.btn.bad svg{stroke:#c9822b}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -89,6 +93,7 @@ h1{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highligh
 </header>
 <div class="acts">
 <button class="btn" id="upd" type="button"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg>بروزرسانی</button>
+<button class="btn" id="sync" type="button" hidden><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 18Z"/><path d="m10 13.5 2 2 3.5-3.5"/></svg>همگام‌سازی</button>
 <button class="btn pri" id="inst" type="button" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>نصب برنامه</button>
 <span class="stat" id="stat"></span>
 </div>
@@ -109,6 +114,14 @@ h1{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highligh
 <input id="pini" type="password" inputmode="numeric" autocomplete="off" aria-label="رمز">
 <div class="row"><button class="btn" type="button" id="pinx">بستن</button><button class="btn pri" type="submit" id="pinok">باز کن</button></div>
 <div class="row" id="pinlockrow" hidden><button class="btn" type="button" id="pinlock">قفل کردن دوباره روی این گوشی</button></div>
+</form></div>
+<div id="syn" hidden><form id="synf" autocomplete="off">
+<h3>همگام‌سازی هایلایت‌ها</h3>
+<ol id="synsteps"><li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=kevin69-sync" target="_blank" rel="noopener">این لینک</a> رو باز کن (با اکانت گیت‌هابت).</li><li>Expiration رو بذار روی <b>No expiration</b>. فقط تیکِ <b>gist</b> زده باشه.</li><li>پایین صفحه <b>Generate token</b> رو بزن و توکن رو کپی کن و اینجا بچسبون.</li></ol>
+<input id="syni" type="password" placeholder="ghp_…" aria-label="توکن گیت‌هاب">
+<textarea id="synout" readonly hidden aria-label="کد همگام‌سازی"></textarea>
+<p id="synm"></p>
+<div class="row"><button class="btn" type="button" id="synx">بستن</button><button class="btn pri" type="submit" id="synok">فعال کن</button></div>
 </form></div>
 
 <script>
@@ -158,7 +171,7 @@ async function openHidden(){
 function setData(data){
  PUB=Array.isArray(data&&data.books)?data.books:[];LOCK=(data&&data.lock)||null;
 }
-async function rebuild(){await openHidden();BOOKS=[...PUB,...HID]}
+async function rebuild(){await openHidden();BOOKS=[...PUB,...HID];await initSync()}
 const locked=b=>b.enc===1&&!K.s;
 const bookUrl=b=>'books/'+encodeURIComponent(b.file)+'?v='+encodeURIComponent(b.v||1);
 
@@ -181,6 +194,7 @@ function render(){
  const last=byId(store.get('lib-last')),c=$('cont');
  if(last&&!v){c.hidden=false;c.style.setProperty('--c',last.color);c.innerHTML=`<i></i><span><small>ادامهٔ خوندن</small><b>${esc(last.title)}</b></span><span>←</span>`;c.onclick=()=>open(last.id)}
  else c.hidden=true;
+ $('sync').hidden=!K.p;
  const t=store.get('lib-upd');$('stat').textContent=t?'آخرین بروزرسانی: '+new Date(+t).toLocaleDateString('fa-IR'):'';
 }
 $('shelves').addEventListener('click',e=>{const b=e.target.closest('.book');if(b)open(b.dataset.id)});
@@ -250,13 +264,14 @@ async function route(){
   const key=b.id+'@'+(b.v||1);
   if(f.dataset.book!==key){
    const n=++loading;
+   await pullFirst();if(n!==loading)return;
    if(b.enc)toast('در حال باز کردن…');
    try{const src=await bookSrc(b);if(n!==loading)return;f.dataset.book=key;f.setAttribute('src',src);$('toast').style.display='none'}
    catch(e){if(n!==loading)return;toast(navigator.onLine?'کتاب باز نشد؛ «بروزرسانی» رو بزن و دوباره امتحان کن.':'این کتاب هنوز دانلود نشده؛ با اینترنت «بروزرسانی» رو بزن.');location.hash='';return}
   }
   r.classList.add('on');r.setAttribute('aria-hidden','false');$('ctl').hidden=false;document.body.classList.add('reading');document.title=b.title;
  }else{
-  r.classList.remove('on');r.setAttribute('aria-hidden','true');$('ctl').hidden=true;document.body.classList.remove('reading');document.title='کتابخونه · Salla Gopal × Mehran XXX';exitFull();render();
+  r.classList.remove('on');r.setAttribute('aria-hidden','true');$('ctl').hidden=true;document.body.classList.remove('reading');document.title='کتابخونه · Salla Gopal × Mehran XXX';exitFull();render();sync();
  }
 }
 addEventListener('hashchange',route);
@@ -282,7 +297,7 @@ function askPin(id){
 const closePin=()=>{$('pin').hidden=true;pinFor=null};
 $('pinx').onclick=closePin;
 $('pin').addEventListener('click',e=>{if(e.target.id==='pin')closePin()});
-$('pinlock').onclick=async()=>{['lib-ks','lib-kp'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});K.s=K.p=null;await rebuild();closePin();render();toast('قفل شد 🔒')};
+$('pinlock').onclick=async()=>{['lib-ks','lib-kp','lib-sync'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});K.s=K.p=null;SYNC=null;await rebuild();closePin();render();toast('قفل شد 🔒')};
 $('pinf').onsubmit=async e=>{
  e.preventDefault();
  const pin=$('pini').value.trim(),msg=$('pinm');
@@ -304,13 +319,143 @@ $('pinf').onsubmit=async e=>{
   const go=pinFor;closePin();render();
   toast(BOOKS.length>before?'باز شد ✓ کتاب‌های جدید دارن دانلود می‌شن…':'باز شد ✓');
   if(BOOKS.length>before&&navigator.onLine)update(true);
-  if(go&&byId(go))open(go);
+  if(go&&byId(go))open(go);else sync();
  }finally{$('pinok').disabled=false}
 };
 document.querySelector('h1').addEventListener('click',()=>{
  const t=Date.now();taps=taps.filter(x=>t-x<2500);taps.push(t);
  if(taps.length>=5){taps=[];askPin(null)}
 });
+
+// ── همگام‌سازی هایلایت‌ها (فقط با رمز شخصی) ──
+// هرچی کتاب‌ها توی localStorage نگه می‌دارن (به‌جز تنظیمات خود کتابخونه: lib-*) رمزنگاری‌شده توی یه Gist خصوصی می‌ره.
+let SYNC=null,syncQ=Promise.resolve(),lastPull=0;
+const GH='https://api.github.com',GF='sync.bin';
+const b64=a=>{a=new Uint8Array(a);let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)};
+const hh=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(b>>>0).toString(36)+'.'+(a>>>0).toString(36)+'.'+s.length};
+async function encB(k,data){const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await subtle.encrypt({name:'AES-GCM',iv},k,data)),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return o}
+const zipOk='CompressionStream' in window;
+const pipe=(buf,T)=>new Response(new Blob([buf]).stream().pipeThrough(new T('gzip'))).arrayBuffer();
+async function pack(obj){
+ let d=new TextEncoder().encode(JSON.stringify(obj)),z='p';
+ if(zipOk){d=await pipe(d,CompressionStream);z='z'}
+ return z+':'+b64(await encB(SYNC.k,d));
+}
+async function unpack(txt){
+ txt=(txt||'').trim();if(txt.length<3||txt[1]!==':')return{};
+ let d=await dec(SYNC.k,ub(txt.slice(2)));
+ if(txt[0]==='z')d=await pipe(d,DecompressionStream);
+ return JSON.parse(new TextDecoder().decode(d));
+}
+async function initSync(){
+ if(!K.p||!subtle){SYNC=null;return}
+ let cfg=null,next=null;
+ try{if(LOCK&&LOCK.y)cfg=JSON.parse(new TextDecoder().decode(await dec(K.p,ub(LOCK.y))))}catch(e){}
+ if(!cfg)try{cfg=JSON.parse(store.get('lib-sync')||'null')}catch(e){}
+ if(cfg&&cfg.t&&cfg.g&&cfg.k)try{next={t:cfg.t,g:cfg.g,k:await subtle.importKey('raw',ub(cfg.k),'AES-GCM',false,['encrypt','decrypt'])}}catch(e){}
+ SYNC=next;
+}
+const gh=(path,opt={})=>fetch(GH+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+(opt.tok||SYNC.t),Accept:'application/vnd.github+json','Content-Type':'application/json'}});
+function localData(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!k.startsWith('lib-'))o[k]=localStorage.getItem(k)}}catch(e){}return o}
+const getBase=()=>{try{return JSON.parse(store.get('lib-sync-base')||'{}')}catch(e){return{}}};
+function dirty(){const L=localData(),B=getBase();for(const k of new Set([...Object.keys(L),...Object.keys(B)]))if((L[k]==null?undefined:hh(L[k]))!==B[k])return true;return false}
+function mg(a,b){ // a = این دستگاه، b = اون یکی؛ هیچ‌چیزی گم نشه
+ if(Array.isArray(a)&&Array.isArray(b)){
+  const key=x=>x&&typeof x==='object'&&!Array.isArray(x)&&x.id!=null?'i'+x.id:'j'+JSON.stringify(x);
+  const m=new Map(b.map(x=>[key(x),x]));
+  for(const x of a){const k=key(x);m.set(k,m.has(k)?mg(x,m.get(k)):x)}
+  return[...m.values()];
+ }
+ if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b)){
+  const o={...b};for(const k in a)o[k]=k in b?mg(a[k],b[k]):a[k];return o;
+ }
+ return a;
+}
+function merge(lv,rv){try{return JSON.stringify(mg(JSON.parse(lv),JSON.parse(rv)))}catch(e){return lv}}
+async function readRemote(){
+ const r=await gh('/gists/'+SYNC.g);if(!r.ok)throw new Error('gh'+r.status);
+ const f=((await r.json()).files||{})[GF];if(!f)return{};
+ let c=f.content;if(f.truncated)c=await (await fetch(f.raw_url,{cache:'no-store'})).text();
+ return(await unpack(c)).d||{};
+}
+async function runSync(){
+ const reading=$('reader').classList.contains('on');
+ const R=await readRemote(),L=localData(),B=getBase(),nb={...B},out={...R};
+ let push=false,applied=0;
+ for(const k of new Set([...Object.keys(L),...Object.keys(R),...Object.keys(B)])){
+  const lv=L[k]??null,rv=R[k]??null,lh=lv==null?undefined:hh(lv),rh=rv==null?undefined:hh(rv),bh=B[k];
+  if(lh===rh){if(lh===undefined)delete nb[k];else nb[k]=lh;continue}
+  const lc=lh!==bh,rc=rh!==bh;
+  let v;
+  if(lc&&!rc)v=lv;
+  else if(rc&&!lc)v=rv;
+  else v=lv==null?rv:rv==null?lv:merge(lv,rv);
+  if(v!==rv){if(v==null)delete out[k];else out[k]=v;push=true}
+  if(v!==lv){
+   if(reading)continue; // کتاب بازه؛ بعداً اعمال می‌شه
+   try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){continue}
+   applied++;
+  }
+  if(v==null)delete nb[k];else nb[k]=hh(v);
+ }
+ if(push){const r=await gh('/gists/'+SYNC.g,{method:'PATCH',body:JSON.stringify({files:{[GF]:{content:await pack({d:out,t:Date.now()})}}})});if(!r.ok)throw new Error('gh'+r.status)}
+ store.set('lib-sync-base',JSON.stringify(nb));
+ if(!reading)lastPull=Date.now();
+ if(applied&&!reading)$('frame').dataset.book='';
+ store.set('lib-synced',Date.now());
+ return applied;
+}
+function syncMark(ok){const b=$('sync');b.classList.toggle('ok',ok===true);b.classList.toggle('bad',ok===false)}
+function sync(loud){
+ if(!SYNC){if(loud)openSyn();return Promise.resolve()}
+ if(!navigator.onLine){if(loud)toast('اینترنت وصل نیست؛ هایلایت‌ها روی همین دستگاه می‌مونن تا وصل بشی.');return Promise.resolve()}
+ const btn=$('sync');
+ return syncQ=syncQ.then(async()=>{
+  btn.setAttribute('aria-busy','true');
+  try{const n=await runSync();syncMark(true);if(loud)toast(n?'همگام شد ✓ تغییرات اون یکی دستگاه اومد.':'همگام شد ✓')}
+  catch(e){syncMark(false);if(loud||/gh40[13]/.test(e.message))toast(/gh40[13]/.test(e.message)?'توکن همگام‌سازی کار نمی‌کنه (شاید منقضی شده).':/gh404/.test(e.message)?'Gist همگام‌سازی پیدا نشد.':'همگام‌سازی نشد؛ بعداً دوباره امتحان می‌کنم.')}
+  finally{btn.removeAttribute('aria-busy')}
+ });
+}
+async function pullFirst(){ // قبل از باز کردن کتاب، آخرین هایلایت‌ها رو بگیر (حداکثر ۴ ثانیه)
+ if(!SYNC||!navigator.onLine||Date.now()-lastPull<30000)return;
+ await Promise.race([sync(),new Promise(r=>setTimeout(r,4000))]);
+}
+addEventListener('visibilitychange',()=>{if(!SYNC)return;if(document.hidden){if(dirty())sync()}else if(!$('reader').classList.contains('on'))sync()});
+addEventListener('online',()=>sync());
+setInterval(()=>{if(SYNC&&!document.hidden&&dirty())sync()},60000);
+$('sync').onclick=()=>sync(true);
+
+// راه‌اندازی (یه بار): توکن → Gist خصوصی → کد برای Claude
+function openSyn(){
+ $('syni').value='';$('syni').hidden=false;$('synsteps').hidden=false;$('synout').hidden=true;$('synok').hidden=false;
+ $('synm').className='';$('synm').textContent='';$('syn').hidden=false;
+}
+$('synx').onclick=()=>{$('syn').hidden=true};
+$('syn').addEventListener('click',e=>{if(e.target.id==='syn')$('syn').hidden=true});
+$('synout').onclick=async()=>{$('synout').select();try{await navigator.clipboard.writeText($('synout').value);toast('کپی شد ✓')}catch(e){}};
+$('synf').onsubmit=async e=>{
+ e.preventDefault();
+ const tok=$('syni').value.trim(),msg=$('synm');if(!tok)return;
+ const raw=store.get('lib-kp');
+ if(!raw){msg.className='err';msg.textContent='اول با رمز شخصی‌ت باز کن.';return}
+ $('synok').disabled=true;msg.className='';msg.textContent='یه لحظه…';
+ try{
+  const r=await gh('/gists',{tok,method:'POST',body:JSON.stringify({description:'kevin69 sync',public:false,files:{[GF]:{content:'-'}}})});
+  if(!r.ok){msg.className='err';msg.textContent=r.status===401||r.status===403?'توکن قبول نشد؛ تیکِ gist رو زده بودی؟':'نشد ('+r.status+')؛ دوباره امتحان کن.';return}
+  const g=(await r.json()).id,k=b64(crypto.getRandomValues(new Uint8Array(32)));
+  const cfg={t:tok,g,k};
+  const pk=await subtle.importKey('raw',ub(raw),'AES-GCM',false,['encrypt']);
+  const code=b64(await encB(pk,new TextEncoder().encode(JSON.stringify(cfg))));
+  store.set('lib-sync',JSON.stringify(cfg));store.set('lib-sync-base','{}');
+  await initSync();render();
+  $('syni').hidden=true;$('synsteps').hidden=true;$('synok').hidden=true;
+  $('synout').value=code;$('synout').hidden=false;
+  msg.textContent='روی این دستگاه فعال شد ✓ این کد رو (با لمس کپی می‌شه) برای Claude بفرست تا روی لپ‌تاپ و بقیه هم فعال بشه.';
+  sync();
+ }catch(err){msg.className='err';msg.textContent='اینترنت یا گیت‌هاب در دسترس نیست.'}
+ finally{$('synok').disabled=false}
+};
 
 let prompt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;$('inst').hidden=false});
@@ -325,7 +470,7 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catc
  const local=await loadLocal();
  if(local){setData(local);await rebuild()}
  render();route();
- if(navigator.onLine)update(true);
+ if(navigator.onLine)update(true).then(()=>sync());
 })();
 }
 </script>

@@ -7,6 +7,8 @@
   python3 tools/lock.py list-hidden PRIVATE_PIN
   python3 tools/lock.py remove-hidden PRIVATE_PIN ID
   python3 tools/lock.py decrypt PIN books/x.bin out.html
+  python3 tools/lock.py set-sync CODE              (کدی که دکمهٔ «همگام‌سازی» توی برنامه می‌ده)
+  python3 tools/lock.py repin OLD_PRIVATE_PIN NEW_PRIVATE_PIN
 برای نسخهٔ جدیدِ یه کتابِ موجود، همون add / add-hidden رو با همون id بزن؛ عدد v خودش بالا می‌ره.
 """
 import base64, hashlib, json, os, re, secrets, sys
@@ -136,6 +138,24 @@ def main(a):
         cat['books'].remove(b)
         os.remove(os.path.join(ROOT, 'books', b['file']))
         put_hidden(d, k, cat)
+    elif cmd == 'set-sync':  # تنظیمات همگام‌سازی، از قبل با رمز شخصی توی برنامه رمزنگاری شده
+        code = a[1].strip()
+        assert len(unb64(code)) > 28
+        lockinfo(d)['y'] = code
+    elif cmd == 'repin':  # عوض کردن رمز شخصی: کتاب‌های مخفی، فهرست مخفی و تنظیمات همگام‌سازی
+        L = lockinfo(d)
+        k_old, cat = hidden(d, a[1])
+        new = a[2]
+        L['sp'] = b64(secrets.token_bytes(16))
+        k_new = key(new, L['sp'])
+        for b in cat['books']:
+            f = os.path.join(ROOT, 'books', b['file'])
+            data = dec(k_old, open(f, 'rb').read())
+            open(f, 'wb').write(enc(k_new, data))
+        if 'y' in L:
+            L['y'] = b64(enc(k_new, dec(k_old, unb64(L['y']))))
+        put_hidden(d, k_new, cat)
+        print('رمز شخصی عوض شد؛', len(cat['books']), 'کتاب مخفی دوباره قفل شد')
     elif cmd == 'decrypt':
         L = lockinfo(d)
         blob = open(a[2], 'rb').read()
