@@ -76,7 +76,7 @@ h1{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highligh
 #pin form,#syn form{width:min(320px,100%);background:var(--card);border-radius:22px;padding:24px;box-shadow:0 20px 60px #0005;text-align:center}
 #pin h3,#syn h3{margin:0 0 4px;font-size:18px}#pin p,#syn p{margin:0 0 16px;color:var(--mut);font-size:13px;min-height:1.7em}
 #pin p.err,#syn p.err{color:#c23b3b}
-#pin input{width:100%;height:52px;border:1px solid var(--ln);border-radius:14px;background:var(--bg);text-align:center;font-size:24px;letter-spacing:8px;direction:ltr}
+#pin input{width:100%;height:52px;border:1px solid var(--ln);border-radius:14px;background:var(--bg);text-align:center;font-size:20px;letter-spacing:3px;direction:ltr}
 #pin .row,#syn .row{display:flex;gap:8px;margin-top:14px}#pin .row .btn,#syn .row .btn{flex:1;justify-content:center}
 #syn input,#syn textarea{width:100%;border:1px solid var(--ln);border-radius:14px;background:var(--bg);direction:ltr;font:13px/1.5 ui-monospace,monospace;padding:12px}
 #syn input{height:48px}#syn textarea{height:110px;resize:none;word-break:break-all}
@@ -111,7 +111,7 @@ h1{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highligh
 <div class="toast" id="toast" role="status"></div>
 <div id="pin" hidden><form id="pinf" autocomplete="off">
 <h3 id="pint">رمز رو بزن</h3><p id="pinm"></p>
-<input id="pini" type="password" inputmode="numeric" autocomplete="off" aria-label="رمز">
+<input id="pini" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="رمز">
 <div class="row"><button class="btn" type="button" id="pinx">بستن</button><button class="btn pri" type="submit" id="pinok">باز کن</button></div>
 <div class="row" id="pinlockrow" hidden><button class="btn" type="button" id="pinlock">قفل کردن دوباره روی این گوشی</button></div>
 </form></div>
