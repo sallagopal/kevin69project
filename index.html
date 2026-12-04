@@ -391,10 +391,11 @@ async function readRemote(S){
  let c=f.content;if(f.truncated)c=await (await fetch(f.raw_url,{cache:'no-store'})).text();
  return(await unpack(c,S)).d||{};
 }
+let syncStep='';
 async function runSync(){
  const reading=$('reader').classList.contains('on');
  const S=SYNC;if(!S)return 0;
- const R=await readRemote(S),L=localData(),B=getBase(),nb={...B},out={...R};
+ syncStep='read';const R=await readRemote(S);syncStep='local';const L=localData(),B=getBase(),nb={...B},out={...R};
  let push=false,applied=0;
  for(const k of new Set([...Object.keys(L),...Object.keys(R),...Object.keys(B)])){
   const lv=L[k]??null,rv=R[k]??null,lh=lv==null?undefined:hh(lv),rh=rv==null?undefined:hh(rv),bh=B[k];
@@ -412,6 +413,7 @@ async function runSync(){
   }
   if(v==null)delete nb[k];else nb[k]=hh(v);
  }
+ syncStep='push '+Math.round(JSON.stringify(out).length/1024)+'KB';
  if(push){const r=await gh('/gists/'+S.g,{tok:S.t,method:'PATCH',body:JSON.stringify({files:{[GF]:{content:await pack({d:out,t:Date.now()},S)}}})});if(!r.ok)throw new Error('gh'+r.status)}
  store.set('lib-sync-base',JSON.stringify(nb));
  if(!reading)lastPull=Date.now();
@@ -427,7 +429,7 @@ function sync(loud){
  return syncQ=syncQ.then(async()=>{
   btn.setAttribute('aria-busy','true');
   try{const n=await runSync();syncMark(true);if(loud)toast(n?'همگام شد ✓ تغییرات اون یکی دستگاه اومد.':'همگام شد ✓')}
-  catch(e){syncMark(false);if(loud||/gh40[13]/.test(e.message))toast(/gh40[13]/.test(e.message)?'توکن همگام‌سازی کار نمی‌کنه (شاید منقضی شده).':/gh404/.test(e.message)?'Gist همگام‌سازی پیدا نشد.':'همگام‌سازی نشد؛ بعداً دوباره امتحان می‌کنم.')}
+  catch(e){syncMark(false);if(loud||/gh40[13]/.test(e.message))toast(/gh40[13]/.test(e.message)?'توکن همگام‌سازی کار نمی‌کنه (شاید منقضی شده).':/gh404/.test(e.message)?'Gist همگام‌سازی پیدا نشد.':'همگام‌سازی نشد ['+syncStep+'] ('+String(e&&(e.name==='TypeError'?'net: ':'')+(e&&e.message)).slice(0,60)+')')}
   finally{btn.removeAttribute('aria-busy')}
  });
 }
