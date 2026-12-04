@@ -166,8 +166,13 @@ async function openHidden(){
   const cat=JSON.parse(new TextDecoder().decode(await dec(K.p,ub(LOCK.x))));
   HID=Array.isArray(cat.books)?cat.books:[];
   if(cat.s&&!store.get('lib-ks')){store.set('lib-ks',cat.s);K.s=await aes(ub(cat.s))}
- }catch(e){}
+ }catch(e){ // رمز شخصی عوض شده و کلید قدیمی روی این دستگاه مونده
+  try{localStorage.removeItem('lib-kp')}catch(_){}
+  K.p=null;staleKey=true;
+ }
 }
+let staleKey=false;
+function checkStale(){if(!staleKey)return;staleKey=false;askPin(null);$('pinm').textContent='رمز شخصی عوض شده؛ رمز جدید رو بزن.'}
 function setData(data){
  PUB=Array.isArray(data&&data.books)?data.books:[];LOCK=(data&&data.lock)||null;
 }
@@ -336,14 +341,14 @@ const hh=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s
 async function encB(k,data){const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await subtle.encrypt({name:'AES-GCM',iv},k,data)),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return o}
 const zipOk='CompressionStream' in window;
 const pipe=(buf,T)=>new Response(new Blob([buf]).stream().pipeThrough(new T('gzip'))).arrayBuffer();
-async function pack(obj){
+async function pack(obj,S){
  let d=new TextEncoder().encode(JSON.stringify(obj)),z='p';
  if(zipOk){d=await pipe(d,CompressionStream);z='z'}
- return z+':'+b64(await encB(SYNC.k,d));
+ return z+':'+b64(await encB(S.k,d));
 }
-async function unpack(txt){
+async function unpack(txt,S){
  txt=(txt||'').trim();if(txt.length<3||txt[1]!==':')return{};
- let d=await dec(SYNC.k,ub(txt.slice(2)));
+ let d=await dec(S.k,ub(txt.slice(2)));
  if(txt[0]==='z')d=await pipe(d,DecompressionStream);
  return JSON.parse(new TextDecoder().decode(d));
 }
@@ -355,7 +360,7 @@ async function initSync(){
  if(cfg&&cfg.t&&cfg.k)try{next={t:cfg.t,g:cfg.g||store.get('lib-sync-g')||null,k:await subtle.importKey('raw',ub(cfg.k),'AES-GCM',false,['encrypt','decrypt'])}}catch(e){}
  SYNC=next;
 }
-const gh=(path,opt={})=>fetch(GH+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+(opt.tok||SYNC.t),Accept:'application/vnd.github+json','Content-Type':'application/json'}});
+const gh=(path,opt={})=>fetch(GH+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+opt.tok,Accept:'application/vnd.github+json','Content-Type':'application/json'}});
 function localData(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!k.startsWith('lib-'))o[k]=localStorage.getItem(k)}}catch(e){}return o}
 const getBase=()=>{try{return JSON.parse(store.get('lib-sync-base')||'{}')}catch(e){return{}}};
 function dirty(){const L=localData(),B=getBase();for(const k of new Set([...Object.keys(L),...Object.keys(B)]))if((L[k]==null?undefined:hh(L[k]))!==B[k])return true;return false}
@@ -372,23 +377,24 @@ function mg(a,b){ // a = این دستگاه، b = اون یکی؛ هیچ‌چی
  return a;
 }
 function merge(lv,rv){try{return JSON.stringify(mg(JSON.parse(lv),JSON.parse(rv)))}catch(e){return lv}}
-async function findGist(){ // Gist رو با اسمش پیدا کن، نبود بساز
- const r=await gh('/gists?per_page=100');if(!r.ok)throw new Error('gh'+r.status);
+async function findGist(S){ // Gist رو با اسمش پیدا کن، نبود بساز
+ const r=await gh('/gists?per_page=100',{tok:S.t});if(!r.ok)throw new Error('gh'+r.status);
  const hit=(await r.json()).find(g=>g.description==='kevin69 sync'&&g.files&&g.files[GF]);
  if(hit)return hit.id;
- const c=await gh('/gists',{method:'POST',body:JSON.stringify({description:'kevin69 sync',public:false,files:{[GF]:{content:'-'}}})});
+ const c=await gh('/gists',{tok:S.t,method:'POST',body:JSON.stringify({description:'kevin69 sync',public:false,files:{[GF]:{content:'-'}}})});
  if(!c.ok)throw new Error('gh'+c.status);return(await c.json()).id;
 }
-async function readRemote(){
- if(!SYNC.g){SYNC.g=await findGist();store.set('lib-sync-g',SYNC.g)}
- const r=await gh('/gists/'+SYNC.g);if(!r.ok)throw new Error('gh'+r.status);
+async function readRemote(S){
+ if(!S.g){S.g=await findGist(S);store.set('lib-sync-g',S.g);if(SYNC&&!SYNC.g)SYNC.g=S.g}
+ const r=await gh('/gists/'+S.g,{tok:S.t});if(!r.ok)throw new Error('gh'+r.status);
  const f=((await r.json()).files||{})[GF];if(!f)return{};
  let c=f.content;if(f.truncated)c=await (await fetch(f.raw_url,{cache:'no-store'})).text();
- return(await unpack(c)).d||{};
+ return(await unpack(c,S)).d||{};
 }
 async function runSync(){
  const reading=$('reader').classList.contains('on');
- const R=await readRemote(),L=localData(),B=getBase(),nb={...B},out={...R};
+ const S=SYNC;if(!S)return 0;
+ const R=await readRemote(S),L=localData(),B=getBase(),nb={...B},out={...R};
  let push=false,applied=0;
  for(const k of new Set([...Object.keys(L),...Object.keys(R),...Object.keys(B)])){
   const lv=L[k]??null,rv=R[k]??null,lh=lv==null?undefined:hh(lv),rh=rv==null?undefined:hh(rv),bh=B[k];
@@ -406,7 +412,7 @@ async function runSync(){
   }
   if(v==null)delete nb[k];else nb[k]=hh(v);
  }
- if(push){const r=await gh('/gists/'+SYNC.g,{method:'PATCH',body:JSON.stringify({files:{[GF]:{content:await pack({d:out,t:Date.now()})}}})});if(!r.ok)throw new Error('gh'+r.status)}
+ if(push){const r=await gh('/gists/'+S.g,{tok:S.t,method:'PATCH',body:JSON.stringify({files:{[GF]:{content:await pack({d:out,t:Date.now()},S)}}})});if(!r.ok)throw new Error('gh'+r.status)}
  store.set('lib-sync-base',JSON.stringify(nb));
  if(!reading)lastPull=Date.now();
  if(applied&&!reading)$('frame').dataset.book='';
@@ -477,8 +483,8 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catc
  await loadKeys();
  const local=await loadLocal();
  if(local){setData(local);await rebuild()}
- render();route();
- if(navigator.onLine)update(true).then(()=>sync());
+ render();route();checkStale();
+ if(navigator.onLine)update(true).then(()=>{checkStale();sync()});
 })();
 }
 </script>
