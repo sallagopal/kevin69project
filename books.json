@@ -3,14 +3,14 @@
     {
       "id": "olympiad",
       "title": "المپیاد استدلال بالینی",
-      "sub": "۲۲۷ سؤال · ۱۶ آزمون",
+      "sub": "۲۳۷ سؤال · ۱۶ آزمون",
       "shelf": "المپیاد",
       "color": "#8e1a2d",
       "icon": "pulse",
       "path": "olympiad.html",
       "enc": 1,
       "file": "olympiad.bin",
-      "v": 19
+      "v": 20
     },
     {
       "id": "surgery",
