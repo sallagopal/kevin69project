@@ -118,6 +118,7 @@ h1{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highligh
 <div id="syn" hidden><form id="synf" autocomplete="off">
 <h3>همگام‌سازی هایلایت‌ها</h3>
 <ol id="synsteps"><li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=kevin69-sync" target="_blank" rel="noopener">این لینک</a> رو باز کن (با اکانت گیت‌هابت).</li><li>Expiration رو بذار روی <b>No expiration</b>. فقط تیکِ <b>gist</b> زده باشه.</li><li>پایین صفحه <b>Generate token</b> رو بزن و توکن رو کپی کن و اینجا بچسبون.</li></ol>
+<p id="synf2" hidden>روی <b>هر دو دستگاه</b> (گوشی و لپ‌تاپ) <b>همین یه توکن</b> رو بزن؛ پس یه جا نگهش دار.</p>
 <input id="syni" type="password" placeholder="ghp_…" aria-label="توکن گیت‌هاب">
 <textarea id="synout" readonly hidden aria-label="کد همگام‌سازی"></textarea>
 <p id="synm"></p>
@@ -199,7 +200,7 @@ function render(){
  const last=byId(store.get('lib-last')),c=$('cont');
  if(last&&!v){c.hidden=false;c.style.setProperty('--c',last.color);c.innerHTML=`<i></i><span><small>ادامهٔ خوندن</small><b>${esc(last.title)}</b></span><span>←</span>`;c.onclick=()=>open(last.id)}
  else c.hidden=true;
- $('sync').hidden=!K.p;
+ $('sync').hidden=!(K.p||K.s);
  const t=store.get('lib-upd');$('stat').textContent=t?'آخرین بروزرسانی: '+new Date(+t).toLocaleDateString('fa-IR'):'';
 }
 $('shelves').addEventListener('click',e=>{const b=e.target.closest('.book');if(b)open(b.dataset.id)});
@@ -302,7 +303,7 @@ function askPin(id){
 const closePin=()=>{$('pin').hidden=true;pinFor=null};
 $('pinx').onclick=closePin;
 $('pin').addEventListener('click',e=>{if(e.target.id==='pin')closePin()});
-$('pinlock').onclick=async()=>{['lib-ks','lib-kp','lib-sync'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});K.s=K.p=null;SYNC=null;await rebuild();closePin();render();toast('قفل شد 🔒')};
+$('pinlock').onclick=async()=>{['lib-ks','lib-kp','lib-sync','lib-sync-f','lib-sync-gf'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});K.s=K.p=null;SYNC=null;await rebuild();closePin();render();toast('قفل شد 🔒')};
 $('pinf').onsubmit=async e=>{
  e.preventDefault();
  const pin=$('pini').value.trim(),msg=$('pinm');
@@ -355,7 +356,13 @@ async function unpack(txt,S){
  return JSON.parse(new TextDecoder().decode(d));
 }
 async function initSync(){
- if(!K.p||!subtle){SYNC=null;return}
+ if(!subtle){SYNC=null;return}
+ if(!K.p){ // رمز دوستان: توکن فقط روی خود دستگاه می‌مونه (هیچ‌جای مخزن نیست)؛ کلید از خود توکن ساخته می‌شه
+  SYNC=null;if(!K.s)return;
+  let f=null;try{f=JSON.parse(store.get('lib-sync-f')||'null')}catch(e){}
+  if(f&&f.t)try{SYNC={t:f.t,g:store.get('lib-sync-gf')||null,gk:'lib-sync-gf',desc:'kevin69 sync friend',k:await fkey(f.t),alt:[]}}catch(e){}
+  return;
+ }
  let cfg=null,next=null;
  try{if(LOCK&&LOCK.y)cfg=JSON.parse(new TextDecoder().decode(await dec(K.p,ub(LOCK.y))))}catch(e){}
  let loc=null;try{loc=JSON.parse(store.get('lib-sync')||'null')}catch(e){}
@@ -384,15 +391,16 @@ function mg(a,b){ // a = این دستگاه، b = اون یکی؛ هیچ‌چی
  return a;
 }
 function merge(lv,rv){try{return JSON.stringify(mg(JSON.parse(lv),JSON.parse(rv)))}catch(e){return lv}}
+async function fkey(t){const h=await subtle.digest('SHA-256',new TextEncoder().encode('kevin69-friend-sync:'+t));return subtle.importKey('raw',h,'AES-GCM',false,['encrypt','decrypt'])}
 async function findGist(S){ // Gist رو با اسمش پیدا کن، نبود بساز
  const r=await gh('/gists?per_page=100',{tok:S.t});if(!r.ok)throw new Error('gh'+r.status);
- const hit=(await r.json()).filter(g=>g.description==='kevin69 sync'&&g.files&&g.files[GF]).sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||''))[0];
+ const hit=(await r.json()).filter(g=>g.description===(S.desc||'kevin69 sync')&&g.files&&g.files[GF]).sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||''))[0];
  if(hit)return hit.id;
- const c=await gh('/gists',{tok:S.t,method:'POST',body:JSON.stringify({description:'kevin69 sync',public:false,files:{[GF]:{content:'-'}}})});
+ const c=await gh('/gists',{tok:S.t,method:'POST',body:JSON.stringify({description:S.desc||'kevin69 sync',public:false,files:{[GF]:{content:'-'}}})});
  if(!c.ok)throw new Error('gh'+c.status);return(await c.json()).id;
 }
 async function readRemote(S){
- if(!S.g){S.g=await findGist(S);store.set('lib-sync-g',S.g);if(SYNC&&!SYNC.g)SYNC.g=S.g}
+ if(!S.g){S.g=await findGist(S);store.set(S.gk||'lib-sync-g',S.g);if(SYNC&&!SYNC.g)SYNC.g=S.g}
  const r=await gh('/gists/'+S.g,{tok:S.t});if(!r.ok)throw new Error('gh'+r.status);
  const f=((await r.json()).files||{})[GF];if(!f)return{};
  let c=f.content;if(f.truncated)c=await (await fetch(f.raw_url,{cache:'no-store'})).text();
@@ -452,6 +460,7 @@ $('sync').onclick=()=>sync(true);
 
 // راه‌اندازی (یه بار): توکن → Gist خصوصی → کد برای Claude
 function openSyn(){
+ $('synf2').hidden=!!K.p;
  $('syni').value='';$('syni').hidden=false;$('synsteps').hidden=false;$('synout').hidden=true;$('synok').hidden=false;
  $('synm').className='';$('synm').textContent='';$('syn').hidden=false;
 }
@@ -462,6 +471,16 @@ $('synf').onsubmit=async e=>{
  e.preventDefault();
  const tok=$('syni').value.trim(),msg=$('synm');if(!tok)return;
  const raw=store.get('lib-kp');
+ if(!raw&&K.s){ // رمز دوستان
+  $('synok').disabled=true;msg.className='';msg.textContent='یه لحظه…';
+  try{
+   const S={t:tok,g:null,gk:'lib-sync-gf',desc:'kevin69 sync friend',k:await fkey(tok),alt:[]};
+   try{S.g=await findGist(S)}catch(err){msg.className='err';msg.textContent=/gh40[13]/.test(err.message)?'توکن قبول نشد؛ تیکِ gist رو زده بودی؟':'نشد؛ اینترنت رو چک کن و دوباره امتحان کن.';return}
+   store.set('lib-sync-f',JSON.stringify({t:tok}));store.set('lib-sync-gf',S.g);try{localStorage.removeItem('lib-sync-base')}catch(e){}
+   await initSync();render();$('syn').hidden=true;sync(true);
+  }finally{$('synok').disabled=false}
+  return;
+ }
  if(!raw){msg.className='err';msg.textContent='اول با رمز شخصی‌ت باز کن.';return}
  $('synok').disabled=true;msg.className='';msg.textContent='یه لحظه…';
  try{
