@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>انتقال هایلایت‌ها · کتابخونه</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#141518;color:#eee;font:15px/1.9 system-ui,Tahoma,sans-serif;padding:20px;box-sizing:border-box}
+.c{width:min(380px,100%);background:#1f2125;border-radius:22px;padding:24px;text-align:center;box-shadow:0 20px 60px #0006}
+h3{margin:0 0 8px}p{margin:0 0 14px;color:#aab}
+.b{display:inline-block;border:0;border-radius:14px;padding:12px 22px;font:inherit;font-weight:700;background:#5a47b8;color:#fff;text-decoration:none;cursor:pointer}
+.b[hidden]{display:none}.err{color:#ff8a8a}
+</style></head><body><div class="c">
+<h3>انتقال هایلایت‌ها</h3>
+<p id="m">یه لحظه…</p>
+<button class="b" id="go" hidden>اضافه کن به کتابخونه</button>
+<a class="b" id="home" href="./" hidden>برو به کتابخونه</a>
+</div>
+<script>
+(function(){
+var m=document.getElementById('m'),go=document.getElementById('go'),home=document.getElementById('home');
+function fail(t){m.className='err';m.textContent=t;home.hidden=false}
+var data;
+try{
+ var h=location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/');
+ if(!h)return fail('چیزی برای انتقال نیومده. از فایل «خروجی هایلایت» دکمه رو بزن.');
+ var bin=atob(h),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+ data=JSON.parse(new TextDecoder().decode(u));
+ if(!data||typeof data!=='object')throw 0;
+}catch(e){return fail('اطلاعات ناقص رسید؛ دوباره از فایل خروجی دکمه رو بزن.')}
+var keys=Object.keys(data).filter(function(k){return k.indexOf('lib-')!==0&&typeof data[k]==='string'});
+var hl=0;keys.forEach(function(k){if(/:hl$/.test(k)){try{hl+=(JSON.parse(data[k])||[]).length}catch(e){}}});
+m.textContent=hl?(hl.toLocaleString('fa-IR')+' هایلایت پیدا شد (به‌همراه جواب تست‌ها و نشانک‌ها). هایلایت‌هایی که الان توی کتابخونه داری هم سر جاشون می‌مونن.'):'هایلایتی توش نبود، ولی بقیهٔ اطلاعات (جواب تست‌ها و نشانک‌ها) منتقل می‌شه.';
+go.hidden=false;
+function P(s){try{return JSON.parse(s)}catch(e){return undefined}}
+go.onclick=function(){
+ var n=0;
+ keys.forEach(function(k){
+  var inc=data[k],cur=null;try{cur=localStorage.getItem(k)}catch(e){}
+  var out=inc;
+  if(cur!==null){
+   var a=P(cur),b=P(inc);
+   if(Array.isArray(a)&&Array.isArray(b)){
+    var seen={},r=[];a.concat(b).forEach(function(x){var id=x&&typeof x==='object'?[x.s,x.e,x.t].join('|'):JSON.stringify(x);if(!seen[id]){seen[id]=1;r.push(x)}});
+    out=JSON.stringify(r);
+   }else if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b)){
+    var o={},q;for(q in b)o[q]=b[q];for(q in a)o[q]=a[q];out=JSON.stringify(o);
+   }else out=cur; // تنظیمات فعلی کتابخونه دست نمی‌خوره
+  }
+  if(out!==cur){try{localStorage.setItem(k,out);n++}catch(e){}}
+ });
+ go.hidden=true;home.hidden=false;
+ m.className='';m.textContent='انجام شد ✓ حالا کتاب رو توی کتابخونه باز کن.';
+ try{history.replaceState(null,'',location.pathname)}catch(e){}
+};
+})();
+</script></body></html>
