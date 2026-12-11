@@ -91,6 +91,17 @@
       "path": "ortho.html",
       "enc": 1,
       "file": "ortho.bin"
+    },
+    {
+      "id": "pharma",
+      "title": "رمزهای فارماکولوژی",
+      "sub": "۵ فصل · ۳۸ مبحث",
+      "shelf": "رمزها",
+      "color": "#a3486b",
+      "icon": "pill",
+      "path": "pharmacology.html",
+      "enc": 1,
+      "file": "pharma.bin"
     }
   ],
   "lock": {
