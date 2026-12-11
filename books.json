@@ -112,7 +112,8 @@
       "icon": "eye",
       "path": "timex-eye.html",
       "enc": 1,
-      "file": "timex-eye.bin"
+      "file": "timex-eye.bin",
+      "v": 2
     }
   ],
   "lock": {
