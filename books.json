@@ -102,6 +102,17 @@
       "path": "pharmacology.html",
       "enc": 1,
       "file": "pharma.bin"
+    },
+    {
+      "id": "timex-eye",
+      "title": "تایمکس چشم ۱۴۰۵",
+      "sub": "۱۰ آزمون • ۱۵۰ سؤال",
+      "shelf": "درسنامه و تست",
+      "color": "#1f6b5c",
+      "icon": "eye",
+      "path": "timex-eye.html",
+      "enc": 1,
+      "file": "timex-eye.bin"
     }
   ],
   "lock": {
