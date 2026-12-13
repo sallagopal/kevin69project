@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>__TITLE__ صوتی</title>
+<style>
+/*FONTS*/
+:root{--bg:#120d10;--card:#1d161a;--card2:#261d22;--line:#3a2c33;--txt:#f3ece8;--mut:#a8979c;--acc:__ACC__;--acc2:#f2b77a;--ok:#7cc79a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:'Estedad';font-weight:400}
+body{padding:18px 16px 230px;max-width:760px;margin:0 auto;line-height:1.7}
+bdi,.en{unicode-bidi:isolate;direction:ltr}
+header{position:relative;border-radius:26px;padding:26px 22px 22px;overflow:hidden;
+ background:radial-gradient(120% 90% at 100% 0%,__COLOR__ 0%,#3a1628 55%,#1d0f17 100%);box-shadow:0 18px 40px #0008}
+header:after{content:"";position:absolute;inset:auto -60px -80px auto;width:220px;height:220px;border-radius:50%;
+ background:radial-gradient(circle,#f2b77a33,transparent 70%)}
+.kick{font-size:13px;color:#f6cdd8;opacity:.85;letter-spacing:.3px}
+h1{margin:4px 0 2px;font-size:30px;font-weight:900;line-height:1.3}
+.sub{color:#e9c9d2;font-size:14px}
+.stats{display:flex;gap:18px;margin-top:18px;align-items:center}
+.ring{--p:0;width:64px;height:64px;border-radius:50%;flex:none;display:grid;place-items:center;
+ background:conic-gradient(var(--acc2) calc(var(--p)*1%),#ffffff1f 0)}
+.ring b{width:52px;height:52px;border-radius:50%;background:#2a1220;display:grid;place-items:center;font-size:14px;font-weight:700}
+.stats small{display:block;color:#e9c9d2;font-size:12px}
+.stats strong{font-size:16px;font-weight:700}
+#resume{margin-top:18px;width:100%;border:0;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;
+ background:#ffffff14;color:var(--txt);font:inherit;text-align:right;cursor:pointer;backdrop-filter:blur(6px)}
+#resume[hidden]{display:none}
+#resume i{width:38px;height:38px;border-radius:50%;background:var(--acc2);display:grid;place-items:center;flex:none}
+#resume i svg{width:16px;fill:#2a1220;margin-right:-2px}
+#resume small{display:block;color:#e9c9d2;font-size:12px}
+#resume b{font-weight:700;font-size:14px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tools{display:flex;justify-content:space-between;align-items:center;margin:22px 4px 10px;color:var(--mut);font-size:13px}
+.tools button{background:none;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
+.ch{background:var(--card);border:1px solid var(--line);border-radius:20px;margin:10px 0;overflow:hidden}
+.ch.cur{border-color:#e0798f88;box-shadow:0 0 0 1px #e0798f44}
+.chh{display:flex;align-items:center;gap:12px;padding:14px 14px;cursor:pointer;user-select:none}
+.num{width:42px;height:42px;border-radius:14px;flex:none;display:grid;place-items:center;font-weight:900;font-size:16px;
+ background:linear-gradient(145deg,__COLOR__,#2a1220);color:#fbe4ea}
+.ch.full .num{background:linear-gradient(145deg,#3f8a5f,#24533a);color:#e5f7ec}
+.chh .tt{flex:1;min-width:0}
+.chh b{display:block;font-weight:700;font-size:15px}
+.chh small{color:var(--mut);font-size:12px}
+.bar{height:4px;border-radius:4px;background:#ffffff12;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc2),var(--acc));border-radius:4px}
+.chev{width:22px;flex:none;transition:transform .25s;fill:var(--mut)}
+.ch.open .chev{transform:rotate(180deg)}
+.secs{display:none;padding:0 10px 10px}
+.ch.open .secs{display:block}
+.sec{display:flex;align-items:center;gap:10px;padding:10px 8px;border-radius:14px;cursor:pointer}
+.sec:hover{background:var(--card2)}
+.sec.now{background:#e0798f1a}
+.sec .ck{width:26px;height:26px;border-radius:50%;flex:none;border:1.5px solid var(--line);display:grid;place-items:center;background:none;cursor:pointer;padding:0}
+.sec.done .ck{background:var(--ok);border-color:var(--ok)}
+.sec .ck svg{width:14px;stroke:#0e2a1a;stroke-width:3;fill:none;opacity:0}
+.sec.done .ck svg{opacity:1}
+.sec .st{flex:1;min-width:0;font-size:14px}
+.sec .st small{display:block;color:var(--mut);font-size:11.5px}
+.sec.done .st{color:#cfe9d9}
+.sec .eq{display:none;gap:2px;align-items:flex-end;height:14px}
+.sec.now .eq{display:flex}
+.eq i{width:3px;background:var(--acc);border-radius:2px;animation:eq 1s infinite ease-in-out}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+.paused .eq i{animation-play-state:paused}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+.off{font-size:11px;color:var(--ok);margin-inline-start:6px}
+/* player */
+#pl{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px 14px calc(14px + env(safe-area-inset-bottom));
+ background:linear-gradient(180deg,#1d161aee,#140e12f7);backdrop-filter:blur(14px);border-top:1px solid var(--line);
+ box-shadow:0 -12px 30px #0009}
+#pl .in{max-width:760px;margin:0 auto}
+.np{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.np b{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np small{color:var(--mut);font-size:12px;white-space:nowrap}
+.seek{position:relative;height:26px;margin:4px 0 0;direction:ltr}
+.seek input{position:absolute;inset:0;width:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
+.track{position:absolute;left:0;right:0;top:11px;height:5px;border-radius:5px;background:#ffffff1a}
+.fill{position:absolute;left:0;top:11px;height:5px;border-radius:5px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.knob{position:absolute;top:6px;width:15px;height:15px;border-radius:50%;background:#fff;margin-left:-7px;box-shadow:0 2px 6px #0008}
+.tick{position:absolute;top:9px;width:2px;height:9px;background:#ffffff55;border-radius:1px}
+.times{display:flex;justify-content:space-between;color:var(--mut);font-size:11.5px;direction:ltr;margin-top:-2px}
+.ctl{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px;direction:ltr}
+.ctl button{border:0;background:none;color:var(--txt);cursor:pointer;display:grid;place-items:center;position:relative;padding:0}
+.sk{width:46px;height:46px;border-radius:50%;background:#ffffff0d}
+.sk svg{width:26px;height:26px;fill:none;stroke:var(--txt);stroke-width:1.8}
+.sk span{position:absolute;font-size:10px;font-weight:700;top:16px}
+.nx{width:38px;height:38px}
+.nx svg{width:20px;fill:var(--mut)}
+#play{width:62px;height:62px;border-radius:50%;background:linear-gradient(145deg,var(--acc2),var(--acc));box-shadow:0 8px 22px #e0798f55}
+#play svg{width:24px;fill:#2a1220}
+.rates{display:flex;justify-content:center;gap:6px;margin-top:10px;direction:ltr}
+.rates button{border:1px solid var(--line);background:none;color:var(--mut);border-radius:999px;padding:3px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.rates button.on{background:var(--acc2);border-color:var(--acc2);color:#2a1220;font-weight:700}
+#msg{position:fixed;left:50%;bottom:250px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:12px;font-size:13px;display:none;z-index:9;max-width:90%;text-align:center}
+#lockm{display:none;text-align:center;padding:60px 20px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+ <div class="kick">__KICK__</div>
+ <h1>__TITLE__</h1>
+ <div class="sub" id="hsub"></div>
+ <div class="stats">
+  <div class="ring" id="ring"><b id="pct">۰٪</b></div>
+  <div><small>گوش داده‌شده</small><strong id="donec"></strong></div>
+  <div><small>باقی‌مانده</small><strong id="left"></strong></div>
+ </div>
+ <button id="resume" hidden><i><svg viewBox="0 0 10 12"><path d="M0 0l10 6-10 6z"/></svg></i><span><small>ادامه از جایی که مانده بودی</small><b id="rest"></b></span></button>
+</header>
+<div class="tools"><span id="offs"></span><button id="dlall">دانلود همه برای آفلاین</button></div>
+<div id="list"></div>
+<div id="lockm">برای پخش، این کتاب باید با رمز شخصی از داخل کتابخونه باز شود.</div>
+
+<div id="pl" class="paused"><div class="in">
+ <div class="np"><b id="nt">یک بخش را انتخاب کن</b><small id="nc"></small></div>
+ <div class="seek"><div class="track"></div><div id="ticks"></div><div class="fill" id="fill"></div><div class="knob" id="knob"></div>
+  <input type="range" id="sb" min="0" max="1000" value="0" aria-label="جابه‌جایی"></div>
+ <div class="times"><span id="tc">0:00</span><span id="td">0:00</span></div>
+ <div class="ctl">
+  <button class="nx" id="prev" aria-label="بخش قبل"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+  <button class="sk" id="b10" aria-label="۱۰ ثانیه عقب"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg><span>10</span></button>
+  <button class="sk" id="b5" aria-label="۵ ثانیه عقب"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg><span>5</span></button>
+  <button id="play" aria-label="پخش"><svg id="pi" viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg></button>
+  <button class="sk" id="f10" aria-label="۱۰ ثانیه جلو"><svg viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg><span>10</span></button>
+  <button class="sk" id="f30" aria-label="۳۰ ثانیه جلو"><svg viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg><span>30</span></button>
+  <button class="nx" id="next" aria-label="بخش بعد"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+ </div>
+ <div class="rates" id="rates"></div>
+</div></div>
+<div id="msg"></div>
+<audio id="au" preload="auto"></audio>
+
+<script>
+const BOOK=__DATA__;
+const KEY='__KEY__';
+const RATES=[1,1.2,1.4,1.5,1.75,2];
+const $=id=>document.getElementById(id);
+const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const fmt=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
+const hm=s=>{const h=Math.floor(s/3600),m=Math.round(s%3600/60);return fa(h?h+' ساعت'+(m?' و '+m+' دقیقه':''):m+' دقیقه')};
+const bidi=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/([A-Za-z][A-Za-z0-9\-+.\/ ]*[A-Za-z0-9+)]?)/g,'<bdi>$1</bdi>');
+const au=$('au');
+let S={pos:null,done:{},rate:1};
+try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let cur=null,curSec=-1,objUrl=null,loading=false;
+const TOTAL=BOOK.reduce((a,c)=>a+c.dur,0);
+const secEnd=(c,i)=>i+1<c.sections.length?c.sections[i+1].start:c.dur;
+const sid=(c,i)=>c.n+':'+c.sections[i].pages;
+function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',2600)}
+
+/* key and files */
+const dir=(window.__BOOKPATH||location.pathname).replace(/[^/]*$/,'');
+let KP=null;
+async function key(){
+ if(KP)return KP;
+ const raw=localStorage.getItem('lib-kp');if(!raw)throw new Error('nokey');
+ return KP=await crypto.subtle.importKey('raw',Uint8Array.from(atob(raw),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+}
+async function getFile(c,net=true){
+ const url=new URL(dir+c.file,location.origin).href;
+ let cache=null;try{cache=await caches.open('audio')}catch(e){}
+ let r=cache&&await cache.match(url);
+ if(!r){if(!net)return null;r=await fetch(url);if(!r.ok)throw new Error('net');if(cache)await cache.put(url,r.clone());}
+ return r.arrayBuffer();
+}
+async function chapterUrl(c){
+ const buf=new Uint8Array(await getFile(c));
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},await key(),buf.slice(12));
+ if(objUrl)URL.revokeObjectURL(objUrl);
+ return objUrl=URL.createObjectURL(new Blob([plain],{type:'__MIME__'}));
+}
+
+/* list */
+function render(){
+ let doneSec=0,all=0,doneDur=0;
+ $('list').innerHTML=BOOK.map(c=>{
+  const n=c.sections.length;let d=0;
+  const rows=c.sections.map((s,i)=>{const ok=!!S.done[sid(c,i)];if(ok){d++;doneDur+=secEnd(c,i)-s.start}
+   const p=s.pages.split('-');
+   return `<div class="sec${ok?' done':''}" data-c="${c.n}" data-i="${i}"><button class="ck" data-ck="1" aria-label="تیک"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></button>
+   <div class="st">${bidi(s.title)}<small>صفحهٔ ${fa(p[0])} تا ${fa(p[1])}، ${hm(secEnd(c,i)-s.start)}</small></div><span class="eq"><i></i><i></i><i></i></span></div>`}).join('');
+  doneSec+=d;all+=n;
+  return `<section class="ch${d===n?' full':''}" id="ch${c.n}"><div class="chh" data-h="${c.n}"><div class="num">${fa(c.n)}</div>
+  <div class="tt"><b>${bidi(c.title)}</b><small>${fa(n)} بخش، ${hm(c.dur)}، ${fa(d)} از ${fa(n)} تمام شده<span class="off" id="off${c.n}"></span></small><div class="bar"><i style="width:${d/n*100}%"></i></div></div>
+  <svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></div><div class="secs">${rows}</div></section>`;
+ }).join('');
+ const p=Math.round(doneDur/TOTAL*100);
+ $('ring').style.setProperty('--p',p);$('pct').textContent=fa(p)+'٪';
+ $('donec').textContent=fa(doneSec)+' از '+fa(all)+' بخش';
+ $('left').textContent=hm(TOTAL-doneDur);
+ $('hsub').textContent=fa(BOOK.length)+' فصل، '+hm(TOTAL);
+ markNow();offline();
+ if(S.pos&&!cur){const c=BOOK.find(x=>x.n===S.pos.c);if(c){const i=secAt(c,S.pos.t);$('resume').hidden=false;$('rest').textContent='فصل '+fa(c.n)+'، '+c.sections[i].title}}
+}
+function secAt(c,t){let i=0;c.sections.forEach((s,k)=>{if(t>=s.start-0.5)i=k});return i}
+function markNow(){
+ document.querySelectorAll('.sec.now').forEach(e=>e.classList.remove('now'));
+ document.querySelectorAll('.ch.cur').forEach(e=>e.classList.remove('cur'));
+ if(!cur)return;
+ const el=document.querySelector(`.sec[data-c="${cur.n}"][data-i="${curSec}"]`);if(el)el.classList.add('now');
+ $('ch'+cur.n).classList.add('cur');
+}
+async function offline(){
+ let k=0;
+ for(const c of BOOK){try{const cache=await caches.open('audio');const h=await cache.match(new URL(dir+c.file,location.origin).href);
+  if(h){k++;const e=$('off'+c.n);if(e)e.textContent='، آفلاین ✓'}}catch(e){}}
+ $('offs').textContent=k?fa(k)+' فصل از '+fa(BOOK.length)+' روی گوشی ذخیره است':'فصل‌ها بعد از اولین پخش روی گوشی ذخیره می‌شوند';
+ $('dlall').hidden=k===BOOK.length;
+}
+$('list').addEventListener('click',e=>{
+ const h=e.target.closest('[data-h]');if(h){h.parentElement.classList.toggle('open');return}
+ const s=e.target.closest('.sec');if(!s)return;
+ const c=BOOK.find(x=>x.n==s.dataset.c),i=+s.dataset.i;
+ if(e.target.closest('[data-ck]')){const k=sid(c,i);if(S.done[k])delete S.done[k];else S.done[k]=1;save();keepOpen(render);return}
+ play(c,c.sections[i].start,true);
+});
+function keepOpen(fn){const o=[...document.querySelectorAll('.ch.open')].map(e=>e.id);fn();o.forEach(id=>$(id)&&$(id).classList.add('open'))}
+
+/* player */
+async function load(c){
+ if(cur===c&&au.src)return;
+ loading=true;toast('در حال آماده کردن فصل '+fa(c.n)+'…');
+ try{au.src=await chapterUrl(c);cur=c;$('msg').style.display='none'}
+ catch(e){loading=false;toast(e.message==='nokey'?'اول کتابخونه را با رمز شخصی باز کن.':navigator.onLine?'این فصل باز نشد؛ دوباره امتحان کن.':'این فصل هنوز روی گوشی ذخیره نشده؛ اینترنت را وصل کن.');throw e}
+ drawTicks();
+ await new Promise(r=>{if(au.readyState>=1)r();else au.addEventListener('loadedmetadata',r,{once:true})});
+ loading=false;offline();
+}
+async function play(c,t,go){
+ try{await load(c)}catch(e){return}
+ au.currentTime=Math.max(0,Math.min(t,c.dur-0.5));au.playbackRate=S.rate;
+ if(go)au.play().catch(()=>{});
+ tick(true);$('resume').hidden=true;
+}
+function drawTicks(){$('ticks').innerHTML=cur.sections.slice(1).map(s=>`<i class="tick" style="left:${s.start/cur.dur*100}%"></i>`).join('')}
+function tick(force){
+ if(!cur)return;
+ const t=au.currentTime,d=cur.dur,i=secAt(cur,t);
+ if(i!==curSec||force){
+  // sections passed while listening are done
+  if(curSec>=0&&i===curSec+1&&!au.paused){S.done[sid(cur,curSec)]=1;save();keepOpen(render)}
+  curSec=i;markNow();meta();
+  $('nt').innerHTML=bidi(cur.sections[i].title);$('nc').textContent='فصل '+fa(cur.n)+'، '+cur.title;
+ }
+ $('fill').style.width=t/d*100+'%';$('knob').style.left=t/d*100+'%';
+ if(!drag)$('sb').value=Math.round(t/d*1000);
+ $('tc').textContent=fmt(t);$('td').textContent=fmt(d);
+ const now=Date.now();if(force||now-(tick.s||0)>5000){tick.s=now;S.pos={c:cur.n,t:Math.round(t)};save()}
+ if('setPositionState' in (navigator.mediaSession||{})&&isFinite(au.duration)){try{navigator.mediaSession.setPositionState({duration:au.duration,playbackRate:au.playbackRate,position:Math.min(t,au.duration)})}catch(e){}}
+}
+let drag=false;
+$('sb').addEventListener('input',()=>{drag=true;if(cur){const t=$('sb').value/1000*cur.dur;$('fill').style.width=t/cur.dur*100+'%';$('knob').style.left=t/cur.dur*100+'%';$('tc').textContent=fmt(t)}});
+$('sb').addEventListener('change',()=>{drag=false;if(cur){au.currentTime=$('sb').value/1000*cur.dur;tick(true)}});
+au.addEventListener('timeupdate',()=>tick());
+au.addEventListener('play',()=>{$('pl').classList.remove('paused');$('pi').innerHTML='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';ms('playing')});
+au.addEventListener('pause',()=>{$('pl').classList.add('paused');$('pi').innerHTML='<path d="M7 4l14 8-14 8z"/>';tick(true);ms('paused')});
+au.addEventListener('ended',()=>{
+ if(!cur)return;S.done[sid(cur,cur.sections.length-1)]=1;save();
+ const nx=BOOK[BOOK.indexOf(cur)+1];keepOpen(render);
+ if(nx){toast('فصل بعد: '+nx.title);play(nx,0,true)}else toast('کتاب تمام شد 🎉');
+});
+const skip=s=>{if(!cur)return;au.currentTime=Math.max(0,Math.min(au.currentTime+s,cur.dur-0.3));tick(true)};
+function jump(dir){
+ if(!cur)return;
+ let c=cur,i=curSec+dir;
+ if(dir<0&&au.currentTime-cur.sections[curSec].start>4)i=curSec;
+ if(i<0){c=BOOK[BOOK.indexOf(cur)-1];if(!c)return;i=c.sections.length-1}
+ if(i>=c.sections.length){c=BOOK[BOOK.indexOf(cur)+1];if(!c)return;i=0}
+ play(c,c.sections[i].start,!au.paused||c!==cur);
+}
+$('b10').onclick=()=>skip(-10);$('b5').onclick=()=>skip(-5);$('f10').onclick=()=>skip(10);$('f30').onclick=()=>skip(30);
+$('prev').onclick=()=>jump(-1);$('next').onclick=()=>jump(1);
+$('play').onclick=()=>{
+ if(!cur){const c=S.pos&&BOOK.find(x=>x.n===S.pos.c)||BOOK[0];return play(c,S.pos&&S.pos.c===c.n?S.pos.t:0,true)}
+ au.paused?au.play().catch(()=>{}):au.pause();
+};
+$('resume').onclick=()=>{const c=BOOK.find(x=>x.n===S.pos.c);$('ch'+c.n).classList.add('open');play(c,S.pos.t,true)};
+function rates(){$('rates').innerHTML=RATES.map(r=>`<button data-r="${r}" class="${r===S.rate?'on':''}">${r}×</button>`).join('')}
+$('rates').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;S.rate=+b.dataset.r;au.playbackRate=S.rate;save();rates();tick(true)};
+
+/* lock screen and notification */
+function sessions(){const out=[];try{out.push(navigator.mediaSession)}catch(e){}try{if(parent!==window&&parent.navigator.mediaSession)out.push(parent.navigator.mediaSession)}catch(e){}return out.filter(Boolean)}
+function ms(state){for(const m of sessions()){try{m.playbackState=state}catch(e){}}}
+function meta(){
+ if(!cur)return;
+ let art=[];try{art=[{src:new URL('icon-512.png',(parent!==window?parent:window).location.href).href,sizes:'512x512',type:'image/png'}]}catch(e){}
+ for(const m of sessions()){try{m.metadata=new MediaMetadata({title:cur.sections[curSec].title,artist:'فصل '+fa(cur.n)+'، '+cur.title,album:'__TITLE__ صوتی',artwork:art})}catch(e){}}
+}
+for(const m of sessions()){
+ const set=(a,f)=>{try{m.setActionHandler(a,f)}catch(e){}};
+ set('play',()=>au.play());set('pause',()=>au.pause());
+ set('seekbackward',d=>skip(-(d&&d.seekOffset||10)));set('seekforward',d=>skip(d&&d.seekOffset||10));
+ set('previoustrack',()=>jump(-1));set('nexttrack',()=>jump(1));
+ set('seekto',d=>{if(cur&&d.seekTime!=null){au.currentTime=d.seekTime;tick(true)}});
+}
+
+/* download all */
+$('dlall').onclick=async()=>{
+ const b=$('dlall');b.disabled=true;
+ try{for(let i=0;i<BOOK.length;i++){b.textContent='دانلود '+fa(i+1)+' از '+fa(BOOK.length)+'…';await getFile(BOOK[i])}toast('همهٔ فصل‌ها روی گوشی ذخیره شد ✓')}
+ catch(e){toast('دانلود کامل نشد؛ اینترنت را چک کن و دوباره بزن.')}
+ b.disabled=false;b.textContent='دانلود همه برای آفلاین';offline();
+};
+addEventListener('pagehide',()=>{if(cur){S.pos={c:cur.n,t:Math.round(au.currentTime)};save()}});
+if(!localStorage.getItem('lib-kp')){$('list').style.display='none';$('lockm').style.display='block'}
+rates();render();
+if(S.pos){const c=BOOK.find(x=>x.n===S.pos.c);if(c)$('ch'+c.n).classList.add('open')}
+</script>
+</body>
+</html>
