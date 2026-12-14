@@ -126,6 +126,28 @@
       "enc": 1,
       "file": "timex-ortho.bin",
       "v": 2
+    },
+    {
+      "id": "patho-audio",
+      "title": "پاتولوژی صوتی",
+      "sub": "۱۴ فصل · ۸ ساعت و ۴۸ دقیقه",
+      "shelf": "کتاب صوتی",
+      "color": "#7b2d4f",
+      "icon": "headphones",
+      "path": "pathology-audio.html",
+      "enc": 1,
+      "file": "patho-audio.bin"
+    },
+    {
+      "id": "infectious-audio",
+      "title": "بانک سؤال عفونی صوتی",
+      "sub": "۳۹ فصل · ۱۰ ساعت و ۲۳ دقیقه",
+      "shelf": "کتاب صوتی",
+      "color": "#2e7d4f",
+      "icon": "headphones",
+      "path": "infectious-audio.html",
+      "enc": 1,
+      "file": "infectious-audio.bin"
     }
   ],
   "lock": {
@@ -133,7 +155,7 @@
     "ss": "kASR2yMf8ZsvMNLNi/S9JA==",
     "sp": "GNq1SyG+qyz5zKikIAnwcA==",
     "chk": "ZRZmyJKH/IAI+o38D2PrFoK+78WSq0dOMKWZLXlKwqXAUIySfMM=",
-    "x": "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",
+    "x": "U2HzHx3Nlrn3gUhOHeDTpxVsek3tp85TNPy8IbDK5EeA4IJz+Qk/yxJFYE0G5iNXFWa6B5Tz/HQEGc26t+toV5ILCtffgRQJNg4oRHxteQVhHaPGmhVGK3Awa074hGAd2ixJt7J+hUeivtMgvdjTQaGqLvkHeYBeCFVxmjwf7PYyyZp5rl7UFPbRacfycoz3pXEc/WyzJFokwCIgc4PyCaIP1jGsdpmJ9e45AVzw2yC91cLNWbDgUBUbUAhP37rlyMZ3TAVAE3JKQC4Mdu8F61+suFBRwMHbNnPDU3GqFbLiMR8nWyq6UCs2N97pZvZQV3WSW9prOWy8ujv6bdv4BIn+v3cSw7Z7h/OuDfrHidqZyZeiTluGhhGFx90K25S43a8SiPewYDKDh/gQRrz49wPHAonNHaJMjSvkNnw/HGSMOnOqobKJ7W9rSDjjIl8p2/ZGY62NiUfomMxSxMyvJTnEIp3sKpC2R+Tm4lfuMDxZwBFs4lxFC9d4i9fB3oevl/+e/ZbSsHrJDjJV+Tbi6IxB5Q6/Vgxs42Pol/HjrG1OvsQ1F2EfKLivDv+lj/BLYoocDm/tXWsqIMbOA24eIdt+X0O7Cb8P7/RcLT6szGigJwcfRUhjxoqOTkVfcQClufS/4z6Xhx4cM5yH87KUrqXhqKS3IyoHopFmCFpdbEt1QfK49S+DEX0Mx4+3ZZ7Gt8qRf4Y7QkjVJtqGvgaFcNWKK9eHv8yNEyzBvoZa/WSal7YOl92hB1kR1UG/wHcPMZ8ngun2HjOyErwu72PvutL7nexPsP/qxs9q6VNJJXiFBou4TdstUceS3fVhBFMN6dEca12UgodB3cVxIWv/xX0E2KVwwjaPbC8Yvqa/OLRPy7HBZkgjYA8H+W1KhqDD6Q8fQlE5RMcmlLA2P7toBScRW0sKNJR/M05Jhr6j+wfveOP8a6v8FtvTVOjhaEWvzJccy5bgdQyoUAKN0Wm/ks+4B4ixYGeG/31/YbUIPoYhn0esqyMayapu5MQ0A+xncuA2GR5lkGL77EAbUzd+ce8u/AsOe0GzPDtk+UHkvZgwoB/n+bqzip+3fhuBD2GIkMYOlae80hGjJC2cCm1tXyb/mOcMmMhnhAo5WG5I95lslNvTIX5hl23pHdeH3EFU6YFsC3kIpZzMAj9d3VCd2d3b7PJoP7+/h3xEwl0pdaJcOsytAdygjVxAwYZHXFMNPkVoqSA1697OmebH0SsXQg/ZbiijEWutTnkmZTdOSNB8/4IYMTeKz7Emhlxt74jJIatf",
     "y": "/L3yZ41uOr6ubWGC+t/OLaSmuCaQOgW5ZQns9mFQ1Z1VypkEm5CafM/pasS4L3IT1YjRR4yzPdS/8NcH9KENHT0RZw6mxdw+6soF5D8i5pJTbrvVDFafqRGHGybrHsSWJLbECt3lfwBaxWODJSD20Tj8X17Ba+qqwC1ne8y7OW/r8Q=="
   }
 }
