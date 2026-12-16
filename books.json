@@ -50,14 +50,14 @@
     {
       "id": "infectious",
       "title": "بانک سؤال عفونی",
-      "sub": "ویراست ۱۴۰۵ · ۱۰۴۲ سؤال",
+      "sub": "ویراست ۱۴۰۵ · ۹۲۴ سؤال",
       "shelf": "درسنامه و تست",
       "color": "#2e7d4f",
       "icon": "microbe",
       "path": "infectious.html",
       "enc": 1,
       "file": "infectious.bin",
-      "v": 8
+      "v": 9
     },
     {
       "id": "ophthalmology",
