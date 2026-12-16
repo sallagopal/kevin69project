@@ -54,10 +54,10 @@
       "shelf": "درسنامه و تست",
       "color": "#2e7d4f",
       "icon": "microbe",
-      "path": "inf-new.html",
+      "path": "infectious.html",
       "enc": 1,
       "file": "infectious.bin",
-      "v": 7
+      "v": 8
     },
     {
       "id": "ophthalmology",
