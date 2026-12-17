@@ -377,7 +377,7 @@ async function initSync(){
  SYNC=next;
 }
 const gh=(path,opt={})=>fetch(GH+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+opt.tok,Accept:'application/vnd.github+json','Content-Type':'application/json'}});
-function localData(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!k.startsWith('lib-'))o[k]=localStorage.getItem(k)}}catch(e){}return o}
+function localData(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!k.startsWith('lib-')&&!/:(pos|cvh2)$/.test(k))o[k]=localStorage.getItem(k)}}catch(e){}return o}
 const getBase=g=>{try{const b=JSON.parse(store.get('lib-sync-base')||'{}');return b&&b.g===g&&b.h?b.h:{}}catch(e){return{}}};
 function dirty(){const L=localData(),B=getBase(SYNC&&SYNC.g);for(const k of new Set([...Object.keys(L),...Object.keys(B)]))if((L[k]==null?undefined:hh(L[k]))!==B[k])return true;return false}
 function mg(a,b){ // a = این دستگاه، b = اون یکی؛ هیچ‌چیزی گم نشه
@@ -416,6 +416,7 @@ async function runSync(){
  const L=localData(),B=S.foreign?{}:getBase(S.g),nb={...B},out={...R}; // اگه کلید نخوند، هیچی پاک نمی‌شه
  let push=S.foreign||S.rekey,applied=0;
  for(const k of new Set([...Object.keys(L),...Object.keys(R),...Object.keys(B)])){
+  if(/:(pos|cvh2)$/.test(k)){delete nb[k];if(k in out){delete out[k];push=true}continue}
   const lv=L[k]??null,rv=R[k]??null,lh=lv==null?undefined:hh(lv),rh=rv==null?undefined:hh(rv),bh=B[k];
   if(lh===rh){if(lh===undefined)delete nb[k];else nb[k]=lh;continue}
   const lc=lh!==bh,rc=rh!==bh;
