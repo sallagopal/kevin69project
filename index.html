@@ -421,7 +421,8 @@ async function runSync(){
   if(lh===rh){if(lh===undefined)delete nb[k];else nb[k]=lh;continue}
   const lc=lh!==bh,rc=rh!==bh;
   let v;
-  if(lc&&!rc)v=lv;
+  if(/:rzo$/.test(k)&&lc&&rc&&lv!=null)v=lv;
+  else if(lc&&!rc)v=lv;
   else if(rc&&!lc)v=rv;
   else v=lv==null?rv:rv==null?lv:merge(lv,rv);
   if(v!==rv){if(v==null)delete out[k];else out[k]=v;push=true}
