@@ -33,10 +33,9 @@ h1{margin:0;font-size:clamp(32px,6vw,46px);font-weight:800;line-height:1.15;lett
 .search{flex:1 1 240px;max-width:340px;position:relative}
 .search input{width:100%;height:46px;border:1px solid var(--ln);border-radius:99px;background:var(--card);padding:0 44px 0 18px;font-size:16px}
 .search svg{position:absolute;right:16px;top:14px;width:18px;height:18px;stroke:var(--mut);fill:none;stroke-width:2}
-.cont{margin-top:32px;display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:12px 14px;cursor:pointer;width:100%;text-align:right}
-.cont i{flex:none;width:40px;height:52px;border-radius:6px 10px 10px 6px;background:var(--c)}
-.cont b{display:block;font-weight:600}.cont small{color:var(--mut);font-size:13px}
-.cont span:last-child{margin-inline-start:auto;font-size:14px;color:var(--mut)}
+.strip{display:flex;gap:16px;overflow-x:auto;margin:0 calc(-1*max(5vw,18px)) -8px;padding:8px max(5vw,18px) 16px;scroll-padding-inline:max(5vw,18px);scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip .book{flex:none;width:118px}.strip .cover .t{font-size:15px;inset:auto 12px 12px 12px}
 h2{font-size:15px;font-weight:600;color:var(--mut);margin:40px 0 16px;display:flex;gap:10px;align-items:center}
 h2:after{content:"";flex:1;height:1px;background:var(--ln)}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:clamp(16px,3vw,28px)}
@@ -97,7 +96,7 @@ h1{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highligh
 <button class="btn pri" id="inst" type="button" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>نصب برنامه</button>
 <span class="stat" id="stat"></span>
 </div>
-<button class="cont" id="cont" type="button" hidden></button>
+<section id="cont" aria-label="در حال مطالعه" hidden></section>
 <div id="shelves"></div>
 </div>
 
@@ -187,25 +186,40 @@ function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';
 function net(){document.body.classList.toggle('offline',!navigator.onLine)}
 addEventListener('online',net);addEventListener('offline',net);net();
 
-function card(b){
+// ── در حال مطالعه: آخرین زمان خوندن هر کتاب ──
+// رمز شخصی و رمز دوستان هر کدوم فهرست جدا دارن (recent-o / recent-f) و فقط با Gist خودشون همگام می‌شن.
+const RK=/^recent-[of]:/,who=()=>K.p?'recent-o:':'recent-f:';
+let cur=null;
+const touch=id=>store.set(who()+id,Date.now());
+function reading(){
+ if(!K.p&&!K.s)return[];
+ const old=byId(store.get('lib-last')); // یه بار: کتابی که توی نسخهٔ قبلی آخر از همه باز بوده
+ if(old){if(!store.get(who()+old.id))store.set(who()+old.id,1);try{localStorage.removeItem('lib-last')}catch(e){}}
+ return BOOKS.map(b=>[b,+store.get(who()+b.id)||0]).filter(x=>x[1]&&!locked(x[0])).sort((a,b)=>b[1]-a[1]);
+}
+function ago(t){
+ if(t<1e12)return'';
+ const day=x=>new Date(x).setHours(0,0,0,0),n=Math.max(0,Math.round((day(Date.now())-day(t))/864e5));
+ return n===0?'امروز':n===1?'دیروز':n<30?fa(n)+' روز پیش':fa(Math.floor(n/30))+' ماه پیش';
+}
+function card(b,sub=b.sub){
  return `<button class="book" type="button" data-id="${esc(b.id)}" style="--c:${esc(b.color)};color:${esc(b.color)}">
  <div class="cover">${ICONS[b.icon]||ICONS.book}${locked(b)?'<span class="lk">'+ICONS.lock+'</span>':''}<div class="t">${esc(b.title)}</div></div>
- <div class="meta"><b>${esc(b.title)}</b>${esc(b.sub)}</div></button>`;
+ <div class="meta"><b>${esc(b.title)}</b>${esc(sub)}</div></button>`;
 }
 function render(){
  const v=norm($('q').value.trim());
  const list=BOOKS.filter(b=>!v||norm(b.title+' '+(b.sub||'')+' '+b.shelf).includes(v));
  const groups=[...new Set(list.map(b=>b.shelf))];
- $('shelves').innerHTML=list.length?groups.map(g=>`<h2>${esc(g)}</h2><div class="shelf">${list.filter(b=>b.shelf===g).map(card).join('')}</div>`).join('')
+ $('shelves').innerHTML=list.length?groups.map(g=>`<h2>${esc(g)}</h2><div class="shelf">${list.filter(b=>b.shelf===g).map(b=>card(b)).join('')}</div>`).join('')
   :`<p class="empty">${BOOKS.length?'کتابی با این اسم پیدا نشد.':'هنوز کتابی دانلود نشده. اینترنت رو وصل کن و «بروزرسانی» رو بزن.'}</p>`;
  $('count').textContent=fa(BOOKS.length)+' کتاب'+(navigator.onLine?'':' · آفلاین');
- const last=byId(store.get('lib-last')),c=$('cont');
- if(last&&!v){c.hidden=false;c.style.setProperty('--c',last.color);c.innerHTML=`<i></i><span><small>ادامهٔ خوندن</small><b>${esc(last.title)}</b></span><span>←</span>`;c.onclick=()=>open(last.id)}
- else c.hidden=true;
+ const now=v?[]:reading();$('cont').hidden=!now.length;
+ $('cont').innerHTML=now.length?`<h2>در حال مطالعه</h2><div class="strip">${now.map(([b,t])=>card(b,ago(t))).join('')}</div>`:'';
  $('sync').hidden=!(K.p||K.s);
  const t=store.get('lib-upd');$('stat').textContent=t?'آخرین بروزرسانی: '+new Date(+t).toLocaleDateString('fa-IR'):'';
 }
-$('shelves').addEventListener('click',e=>{const b=e.target.closest('.book');if(b)open(b.dataset.id)});
+for(const x of ['shelves','cont'])$(x).addEventListener('click',e=>{const b=e.target.closest('.book');if(b)open(b.dataset.id)});
 $('q').addEventListener('input',render);
 addEventListener('online',render);addEventListener('offline',render);
 
@@ -268,17 +282,18 @@ async function route(){
  const r=$('reader'),f=$('frame');
  if(b&&locked(b)){location.hash='';askPin(b.id);return}
  if(b){
-  store.set('lib-last',b.id);
   const key=b.id+'@'+(b.v||1);
   if(f.dataset.book!==key){
    const n=++loading;
    await pullFirst();if(n!==loading)return;
    if(b.enc)toast('در حال باز کردن…');
-   try{const src=await bookSrc(b);if(n!==loading)return;f.dataset.book=key;f.setAttribute('src',src);$('toast').style.display='none'}
+   try{const src=await bookSrc(b);if(n!==loading)return;f.dataset.book=key;f.contentWindow.location.replace(src);$('toast').style.display='none'}
    catch(e){if(n!==loading)return;toast(navigator.onLine?'کتاب باز نشد؛ «بروزرسانی» رو بزن و دوباره امتحان کن.':'این کتاب هنوز دانلود نشده؛ با اینترنت «بروزرسانی» رو بزن.');location.hash='';return}
   }
+  cur=b.id;touch(cur);
   r.classList.add('on');r.setAttribute('aria-hidden','false');$('ctl').hidden=false;document.body.classList.add('reading');document.title=b.title;
  }else{
+  if(cur){touch(cur);cur=null}
   r.classList.remove('on');r.setAttribute('aria-hidden','true');$('ctl').hidden=true;document.body.classList.remove('reading');document.title='کتابخونه · Salla Gopal × Mehran XXX';exitFull();render();sync();
  }
 }
@@ -377,7 +392,7 @@ async function initSync(){
  SYNC=next;
 }
 const gh=(path,opt={})=>fetch(GH+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+opt.tok,Accept:'application/vnd.github+json','Content-Type':'application/json'}});
-function localData(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!k.startsWith('lib-')&&!/:(pos|cvh2)$/.test(k))o[k]=localStorage.getItem(k)}}catch(e){}return o}
+function localData(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!k.startsWith('lib-')&&!(RK.test(k)&&!k.startsWith(who()))&&!/:(pos|cvh2)$/.test(k))o[k]=localStorage.getItem(k)}}catch(e){}return o}
 const getBase=g=>{try{const b=JSON.parse(store.get('lib-sync-base')||'{}');return b&&b.g===g&&b.h?b.h:{}}catch(e){return{}}};
 function dirty(){const L=localData(),B=getBase(SYNC&&SYNC.g);for(const k of new Set([...Object.keys(L),...Object.keys(B)]))if((L[k]==null?undefined:hh(L[k]))!==B[k])return true;return false}
 function mg(a,b){ // a = این دستگاه، b = اون یکی؛ هیچ‌چیزی گم نشه
@@ -414,14 +429,15 @@ async function runSync(){
  const S=SYNC;if(!S)return 0;
  syncStep='read';S.foreign=S.rekey=false;const R=await readRemote(S);syncStep='local';
  const L=localData(),B=S.foreign?{}:getBase(S.g),nb={...B},out={...R}; // اگه کلید نخوند، هیچی پاک نمی‌شه
- let push=S.foreign||S.rekey,applied=0;
+ let push=S.foreign||S.rekey,applied=0,moved=false;
  for(const k of new Set([...Object.keys(L),...Object.keys(R),...Object.keys(B)])){
   if(/:(pos|cvh2)$/.test(k)){delete nb[k];if(k in out){delete out[k];push=true}continue}
   const lv=L[k]??null,rv=R[k]??null,lh=lv==null?undefined:hh(lv),rh=rv==null?undefined:hh(rv),bh=B[k];
   if(lh===rh){if(lh===undefined)delete nb[k];else nb[k]=lh;continue}
   const lc=lh!==bh,rc=rh!==bh;
   let v;
-  if(/:rzo$/.test(k)&&lc&&rc&&lv!=null)v=lv;
+  if(RK.test(k))v=String(Math.max(+lv||0,+rv||0)); // جدیدترین زمان
+  else if(/:rzo$/.test(k)&&lc&&rc&&lv!=null)v=lv;
   else if(lc&&!rc)v=lv;
   else if(rc&&!lc)v=rv;
   else v=lv==null?rv:rv==null?lv:merge(lv,rv);
@@ -429,7 +445,7 @@ async function runSync(){
   if(v!==lv){
    if(reading)continue; // کتاب بازه؛ بعداً اعمال می‌شه
    try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){continue}
-   applied++;
+   if(RK.test(k))moved=true;else applied++;
   }
   if(v==null)delete nb[k];else nb[k]=hh(v);
  }
@@ -438,6 +454,7 @@ async function runSync(){
  store.set('lib-sync-base',JSON.stringify({g:S.g,h:nb}));
  if(!reading)lastPull=Date.now();
  if(applied&&!reading)$('frame').dataset.book='';
+ if(moved&&!$('reader').classList.contains('on'))render();
  store.set('lib-synced',Date.now());
  return applied;
 }
@@ -457,7 +474,7 @@ async function pullFirst(){ // قبل از باز کردن کتاب، آخرین
  if(!SYNC||!navigator.onLine||Date.now()-lastPull<30000)return;
  await Promise.race([sync(),new Promise(r=>setTimeout(r,4000))]);
 }
-addEventListener('visibilitychange',()=>{if(!SYNC)return;if(document.hidden){if(dirty())sync()}else if(!$('reader').classList.contains('on'))sync()});
+addEventListener('visibilitychange',()=>{if(document.hidden&&cur)touch(cur);if(!SYNC)return;if(document.hidden){if(dirty())sync()}else if(!$('reader').classList.contains('on'))sync()});
 addEventListener('online',()=>sync());
 setInterval(()=>{if(SYNC&&!document.hidden&&dirty())sync()},60000);
 $('sync').onclick=()=>sync(true);
