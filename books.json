@@ -183,6 +183,17 @@
       "path": "timex-obgyn.html",
       "enc": 1,
       "file": "timex-obgyn.bin"
+    },
+    {
+      "id": "timex-peds",
+      "title": "تایمکس اطفال ۱۴۰۵",
+      "sub": "۱۰ آزمون • ۲۳۳ سؤال",
+      "shelf": "تایم‌اکس",
+      "color": "#c4622d",
+      "icon": "baby",
+      "path": "timex-peds.html",
+      "enc": 1,
+      "file": "timex-peds.bin"
     }
   ],
   "lock": {
