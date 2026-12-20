@@ -34,7 +34,7 @@
       "path": "neurology.html",
       "enc": 1,
       "file": "neuro.bin",
-      "v": 6
+      "v": 7
     },
     {
       "id": "uro",
@@ -57,7 +57,7 @@
       "path": "infectious.html",
       "enc": 1,
       "file": "infectious.bin",
-      "v": 24
+      "v": 25
     },
     {
       "id": "ophthalmology",
