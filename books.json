@@ -22,7 +22,7 @@
       "path": "surgery-lawrence.html",
       "enc": 1,
       "file": "surgery.bin",
-      "v": 4
+      "v": 5
     },
     {
       "id": "neuro",
@@ -55,7 +55,7 @@
       "color": "#6a3fe0",
       "icon": "drop",
       "path": "urology-atropine.html",
-      "v": 7,
+      "v": 8,
       "enc": 1,
       "file": "uro-atropine.bin"
     },
@@ -81,7 +81,7 @@
       "path": "ophthalmology.html",
       "enc": 1,
       "file": "ophthalmology.bin",
-      "v": 4
+      "v": 5
     },
     {
       "id": "eye",
