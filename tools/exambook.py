@@ -4,6 +4,9 @@
   load(html)            همون book رو از HTML رمزگشایی‌شده برمی‌گردونه تا آزمون جدید بهش اضافه بشه
 هر سؤال: i شناسهٔ ثابت (عوض نشه، جواب‌ها به این بسته‌ان) • q,a لیست عکس webp به base64 • k شمارهٔ گزینه از صفر، لیست، یا null
 اختیاری: n=1 گزینه‌ها عددی • r=1 نکته از رفرنس حذف شده • note نکتهٔ رفرنس جدید • h,o,x سؤال/گزینه/پاسخ تایپی • old={q,a} نسخهٔ قدیمی
+  • ref={t,h} جدول یا الگوریتم مرتبط از کتاب درسی • pw گزینه‌ای که قبلاً غلط زده
+book: color رنگ درس • mig=[{k:کلید قدیمی localStorage, p:پیشوند شناسه}] برای انتقال جواب‌های کتابی که توی این یکی ادغام شده
+س (s) اسم کوتاه منبع است (تایمکس ۱۴۰۵، کامران احمدی، گودرزی…) و زیرمجموعه‌های کتاب از روی آن ساخته می‌شوند
 """
 import json, os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,9 +21,9 @@ def build(book, out):
     for s in book['sets']:
         sets.append({'id': s['id'], 's': s['s'], 't': s['t'], 'st': len(qs), 'n': len(s['q'])})
         qs += s['q']
-    bk = json.dumps({'id': book['id'], 'title': book['title'], 'key': book['key'], 'docs': book.get('docs', []), 'sets': sets, 'q': qs},
+    bk = json.dumps({'id': book['id'], 'title': book['title'], 'key': book['key'], 'docs': book.get('docs', []), 'mig': book.get('mig', []), 'color': book.get('color', '#2f6f7f'), 'sets': sets, 'q': qs},
                     ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
-    t = t.replace('/*TITLE*/', book['title']).replace('/*FONTS*/', fonts).replace('/*BOOK*/', bk)
+    t = t.replace('/*TITLE*/', book['title']).replace('/*COLOR*/', book.get('color', '#2f6f7f')).replace('/*FONTS*/', fonts).replace('/*BOOK*/', bk)
     open(out, 'w', encoding='utf-8').write(t)
     return len(qs)
 

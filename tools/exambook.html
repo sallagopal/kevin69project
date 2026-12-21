@@ -3,245 +3,278 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f4ef">
+<meta name="theme-color" content="#f6f6f4">
 <title>/*TITLE*/</title>
 <style>
 /*FONTS*/
-:root{
-  --bg:#f5f4ef;--card:#fff;--ink:#1d2320;--mut:#8a918c;--soft:#eceae3;
-  --acc:#1f6b5c;--acc-soft:#e3efeb;--ok:#2c8a5a;--ok-soft:#e2f2e8;--bad:#c2463a;--bad-soft:#f8e4e1;--sel:#2b5b8a;--sel-soft:#e4ecf5;
-  --bar:#dedcd4;--fade:rgba(245,244,239,0);--imgf:none;
-  --r:18px;--sh:0 1px 2px rgba(30,40,35,.05),0 6px 20px rgba(30,40,35,.05);
-}
-html[data-t=dark]{--bg:#141816;--card:#1d2321;--ink:#e6eae7;--mut:#8d9691;--soft:#2a312e;--acc:#5fb39d;--acc-soft:#22352f;--ok:#5cc28b;--ok-soft:#1f3529;--bad:#e8776b;--bad-soft:#3a2522;--sel:#7fb0e0;--sel-soft:#1f2c3a;--bar:#2f3633;--fade:rgba(20,24,22,0);--imgf:invert(.88) hue-rotate(180deg) contrast(1.05);--sh:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25)}
+:root{--acc:/*COLOR*/;
+--bg:#f6f6f4;--card:#fff;--ink:#1b1d1f;--sub:#6d7378;--line:#e8e8e4;--soft:#efefeb;--as:color-mix(in srgb,var(--acc) 10%,var(--card));--am:color-mix(in srgb,var(--acc) 26%,var(--card));
+--ok:#1f8a58;--oks:#e4f4ec;--bad:#c4423a;--bads:#fae9e7;--sel:#2f6299;--sels:#e9f0f8;--mk:rgba(255,206,46,.42);--mks:#fff3c4;--imgf:none;--sh:0 1px 2px rgba(20,24,28,.04),0 8px 24px -12px rgba(20,24,28,.14)}
+html[data-t=dark]{--acc:color-mix(in srgb,/*COLOR*/ 52%,#fff);--bg:#111315;--card:#1a1d20;--ink:#e7e9ea;--sub:#949ba1;--line:#282c30;--soft:#23272b;--as:color-mix(in srgb,var(--acc) 14%,var(--card));--am:color-mix(in srgb,var(--acc) 34%,var(--card));
+--ok:#5fc592;--oks:#1b3328;--bad:#ea8279;--bads:#3a2422;--sel:#86b4e4;--sels:#1f2d3c;--mk:rgba(255,206,46,.3);--mks:#3a3318;--imgf:invert(.89) hue-rotate(180deg) contrast(1.04);--sh:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{transition:background .25s,color .25s}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font-family:Estedad,Tahoma,sans-serif;font-size:15px;line-height:1.8}
-button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
-button:disabled{opacity:.3;cursor:default}
-.wrap{max-width:760px;margin:0 auto;padding:16px 14px 110px}
-
-/* home */
-.hero{padding:22px 4px 18px}
-.hero h1{font-weight:900;font-size:24px;line-height:1.3;margin:0;letter-spacing:-.3px}
-.hero p{margin:4px 0 0;color:var(--mut);font-weight:300}
-.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;margin:0 0 18px}
-.seg button{flex:1;padding:9px 0;border-radius:11px;color:var(--mut);font-weight:700;font-size:14px;transition:.2s}
-.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
-.list{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
-.row{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;text-align:right;border-bottom:1px solid var(--soft)}
-.row:last-child{border-bottom:0}
-.num{width:38px;height:38px;border-radius:12px;background:var(--acc-soft);color:var(--acc);font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
-.row .mid{flex:1;min-width:0}
-.row b{display:block;font-weight:700;font-size:15px;line-height:1.5}
-.row small{color:var(--mut);font-size:12.5px}
-.prog{height:4px;background:var(--soft);border-radius:4px;margin-top:6px;overflow:hidden}
-.prog i{display:block;height:100%;background:var(--acc);border-radius:4px}
-.score{font-weight:900;color:var(--acc);font-size:15px}
-.chev{color:#c4c8c3;font-size:18px}
-.links{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
-.chip{background:var(--card);box-shadow:var(--sh);border-radius:12px;padding:9px 14px;font-size:13.5px;font-weight:700}
-.chip em{font-style:normal;color:var(--mut);font-weight:400;margin-right:4px}
-.chip.ghost{background:none;box-shadow:none;color:var(--mut);font-weight:400}
-
-/* question */
-.top{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 80%,var(--fade));padding:10px 0 12px;margin:-16px 0 4px}
-.top .r1{display:flex;align-items:center;gap:6px}
-.top .r1,.hero{padding-left:max(0px,calc(92px - max(0px,(100vw - 760px)/2)))}
-.ib{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--card);box-shadow:var(--sh);font-size:17px;flex:none}
-.ib svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ib.on{color:#c79a1e}.ib.on svg{fill:currentColor}
-.ttl{flex:1;font-weight:700;font-size:15px;padding:0 6px;line-height:1.3}
-.ttl small{display:block;color:var(--mut);font-weight:400;font-size:12px}
-.zt{font-size:12px;font-weight:700}
-.bars{display:flex;gap:3px;margin-top:10px}
-.bars i{flex:1;height:6px;border-radius:6px;background:var(--bar);cursor:pointer}
-.bars i.a{background:#9fb6cf}.bars i.ok{background:var(--ok)}.bars i.bad{background:var(--bad)}
-.bars i.cur{outline:2px solid var(--ink);outline-offset:1px}
-.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:10px 6px;overflow-x:auto;margin-bottom:14px}
-.card img{display:block;width:var(--z,100%);max-width:none;height:auto;filter:var(--imgf)}
-.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 16px}
-.opts button{background:var(--card);box-shadow:var(--sh);border-radius:16px;padding:13px 0;font-weight:900;font-size:18px;border:2px solid transparent;transition:.15s}
-.opts button.sel{border-color:var(--sel);background:var(--sel-soft);color:var(--sel)}
-.opts button.ok{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
-.opts button.bad{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
-.ahead{display:flex;align-items:center;justify-content:space-between;padding:2px 8px 8px;font-weight:700;font-size:14px}
-.tag{background:var(--ok-soft);color:var(--ok);border-radius:10px;padding:2px 12px;font-size:13px;font-weight:700}
-.peek{display:block;margin:0 auto 14px;color:var(--acc);font-weight:700;font-size:14px;padding:8px 16px}
-.foot{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(var(--fade),var(--bg) 35%)}
-.foot .in{max-width:760px;margin:0 auto;display:flex;gap:10px}
-.nb{flex:1;background:var(--card);box-shadow:var(--sh);border-radius:14px;padding:12px 0;font-weight:700}
-html[data-t=dark] .nb.pri{color:#0f1a16}
-.nb.pri{background:var(--acc);color:#fff}
-.nb.warn{background:var(--ink);color:var(--bg)}
-.hero{display:flex;align-items:flex-start;gap:10px}.hero .tx{flex:1}
-
-/* result */
-.res{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:26px 18px;text-align:center;margin:10px 0 14px}
-.ring{position:relative;width:150px;height:150px;margin:0 auto 14px}
-.ring svg{transform:rotate(-90deg)}
-.ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring b{font-weight:900;font-size:32px;line-height:1}
-.ring small{color:var(--mut);font-size:12px;margin-top:4px}
-.stats{display:flex;justify-content:center;gap:24px}
-.stats div{font-size:13px;color:var(--mut)}
-.stats b{display:block;font-size:20px;font-weight:900;color:var(--ink)}
-.note{color:var(--mut);font-size:12px;font-weight:300;margin-top:14px}
-.empty{text-align:center;color:var(--mut);padding:30px 0}
-.sec{font-weight:900;font-size:17px;margin:22px 4px 10px;display:flex;align-items:center;gap:8px}
-.sec:before{content:"";width:6px;height:18px;border-radius:4px;background:var(--acc)}
-.sec small{color:var(--mut);font-weight:400;font-size:12.5px}
-.bdg{display:inline-block;border-radius:10px;padding:3px 12px;font-size:12.5px;font-weight:700;margin:0 0 8px}
-.bdg.up{background:var(--sel-soft);color:var(--sel)}.bdg.rm{background:var(--soft);color:var(--mut)}
-.nt{background:var(--sel-soft);border-right:4px solid var(--sel);border-radius:14px;padding:12px 14px;margin:0 0 14px;line-height:2}.nt b{display:block;color:var(--sel);font-size:13.5px}
-.tx{padding:6px 12px;font-size:calc(15.5px*var(--zf,1));line-height:2.05}.tx p{margin:0 0 8px}.tx .lab{direction:ltr;text-align:left;font-weight:700}.tx ol{list-style:none;margin:8px 0 0;padding:0}.tx li{margin:4px 0}.tx li b{color:var(--acc)}
-.old summary{cursor:pointer;color:var(--mut);font-weight:700;font-size:13.5px;padding:4px 10px}.old img{opacity:.75}
-.num{font-size:14px}
+body{font-family:Estedad,Tahoma,sans-serif;font-size:15px;line-height:1.8;overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit}
+button:disabled{opacity:.3}button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg.i{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.w{max-width:760px;margin:0 auto;padding:0 16px 120px}
+/* خانه */
+.hd{padding:18px 0 14px;padding-left:max(0px,calc(92px - max(0px,(100vw - 760px)/2)))}
+.hd h1{margin:0;font-weight:900;font-size:25px;line-height:1.35;letter-spacing:-.4px}
+.hd p{margin:2px 0 0;color:var(--sub);font-size:13px}
+.sum{display:flex;align-items:center;gap:18px;padding:16px 18px;background:var(--card);border-radius:22px;box-shadow:var(--sh);border:1px solid var(--line)}
+.rg{position:relative;width:74px;height:74px;flex:none}.rg svg{width:74px;height:74px;transform:rotate(-90deg)}.rg b{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:17px}
+.sum dl{margin:0;display:grid;grid-template-columns:repeat(3,auto);gap:0 22px;flex:1}.sum dt{order:2;color:var(--sub);font-size:12px}.sum dd{margin:0;font-weight:900;font-size:19px;line-height:1.4}.sum div{display:flex;flex-direction:column}
+.go{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:13px 16px;border-radius:18px;background:var(--acc);color:#fff}
+html[data-t=dark] .go,html[data-t=dark] .pri{color:#101214}
+.go b{display:block;font-weight:700;font-size:14.5px;line-height:1.5}.go small{opacity:.82;font-size:12px;display:block;line-height:1.5}.go span{flex:1}
+.bar{margin:14px 0 4px}.bar .chips{margin-top:12px}.bar .md button{flex:1;text-align:center;padding:7px 0}
+.chips{display:flex;gap:7px;overflow-x:auto;flex:1;scrollbar-width:none;padding:2px 0}.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;padding:6px 14px;border-radius:99px;font-size:13px;font-weight:700;color:var(--sub);background:var(--soft)}.chip.on{background:var(--ink);color:var(--bg)}
+.md{display:flex;background:var(--soft);border-radius:99px;padding:3px;flex:none}.md button{padding:4px 13px;border-radius:99px;font-size:13px;font-weight:700;color:var(--sub)}.md .on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+h2{font-size:14px;font-weight:700;margin:22px 2px 8px;display:flex;justify-content:space-between;align-items:baseline}h2 small{color:var(--sub);font-weight:400;font-size:12px}
+.ls{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--sh)}
+.rw{display:flex;align-items:center;gap:13px;width:100%;padding:13px 15px;border-bottom:1px solid var(--line)}.rw:last-child{border:0}.rw:active{background:var(--soft)}
+.rw>span{flex:1;min-width:0}.rw b{display:block;font-weight:500;line-height:1.55}.rw small{color:var(--sub);font-size:12px;display:block;line-height:1.5}
+.rw .pr{width:38px;height:38px;flex:none;position:relative}.pr svg{width:38px;height:38px;transform:rotate(-90deg)}.pr em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:12.5px;color:var(--ink)}.pr em svg.i{width:18px;height:18px;transform:none;color:var(--acc)}
+.rw .sc{font-weight:900;color:var(--acc);font-size:14px}.rw .ct{font-weight:700;color:var(--sub);font-size:14px}
+.tabs{position:fixed;inset:auto 0 0;z-index:8;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:7px 10px calc(7px + env(safe-area-inset-bottom))}
+.tabs div{max-width:520px;margin:auto;display:flex}.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11.5px;font-weight:700;color:var(--sub);line-height:1.7;position:relative}.tabs .on{color:var(--acc)}
+.tabs i{position:absolute;top:-2px;right:calc(50% - 24px);min-width:17px;height:17px;border-radius:9px;background:var(--acc);color:var(--card);font-style:normal;font-size:10.5px;line-height:17px;text-align:center;padding:0 4px}
+/* سؤال */
+.tp{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(12px);margin:0 -16px 12px;padding:9px 16px 0;padding-left:max(16px,calc(106px - max(0px,(100vw - 760px)/2)))}
+.tp .r{display:flex;align-items:center;gap:4px;padding-bottom:9px}.tp .t{flex:1;min-width:0;font-weight:700;font-size:14.5px;line-height:1.45}.tp .t small{display:block;color:var(--sub);font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;color:var(--ink)}.ib:active{background:var(--soft)}.ib.on{color:#d39b0c}.ib.on svg{fill:currentColor}
+.pg{height:3px;border-radius:3px;background:var(--line);margin:0 0 0 calc(-1*max(0px,calc(90px - max(0px,(100vw - 760px)/2))));overflow:hidden}.pg i{display:block;height:100%;background:var(--acc);border-radius:3px;transition:width .25s}
+.cd{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh);padding:12px 10px;margin-bottom:12px;overflow:hidden}
+.im{overflow-x:auto}.iw{position:relative;width:var(--z,100%);margin:0 auto}.iw img{display:block;width:100%;height:auto;filter:var(--imgf);user-select:none;-webkit-user-drag:none}
+.iw u{position:absolute;background:var(--mk);border-radius:3px;pointer-events:none}.iw u.lv{outline:1.5px solid rgba(214,158,10,.6)}
+html.mk .iw{touch-action:pan-y;cursor:crosshair}html.mk .im{overflow-x:hidden}html.mk .iw img{pointer-events:none}
+.op{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:12px}
+.op button{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px 0;text-align:center;font-weight:900;font-size:17px;transition:.15s}
+.op.otx button{display:flex;gap:11px;text-align:right;padding:11px 13px;font-weight:400;font-size:calc(14.8px*var(--zf,1));line-height:1.85;align-items:flex-start}.op.otx{grid-template-columns:1fr}.op.otx b{font-weight:900;color:var(--acc);min-width:24px}
+.op .sel{border-color:var(--sel);background:var(--sels)}.op .ok{border-color:var(--ok);background:var(--oks)}.op .ok,.op .ok b{color:var(--ok)}.op .bad{border-color:var(--bad);background:var(--bads)}.op .bad,.op .bad b{color:var(--bad)}.op.otx .ok,.op.otx .bad{color:var(--ink)}
+.pk{display:block;margin:2px auto 14px;color:var(--sub);font-weight:700;font-size:13.5px;padding:8px 18px;border-radius:99px;background:var(--soft)}
+.ah{display:flex;align-items:center;gap:8px;padding:0 4px 10px;font-weight:700;font-size:14px}.ah span{flex:1}.ah em{font-style:normal;background:var(--oks);color:var(--ok);border-radius:99px;padding:1px 12px;font-size:12.5px}
+.tl{display:flex;gap:7px;margin:0 0 12px}.tl button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 4px;font-size:12.8px;font-weight:700;color:var(--sub)}.tl svg.i{width:18px;height:18px}.tl .on{background:var(--mks);border-color:transparent;color:var(--ink)}
+.bd{display:inline-block;border-radius:99px;padding:2px 12px;font-size:12px;font-weight:700;margin:0 0 9px;background:var(--sels);color:var(--sel)}.bd.g{background:var(--soft);color:var(--sub)}.bd.r{background:var(--bads);color:var(--bad)}
+.nt{background:var(--sels);border-radius:18px;padding:12px 15px;margin-bottom:12px;line-height:2}.nt>b:first-child{display:block;color:var(--sel);font-size:13px}
+.tx{padding:2px 6px;font-size:calc(15.2px*var(--zf,1));line-height:2.05}.tx p,.tx .b{margin:0 0 8px}.tx .lab{direction:ltr;text-align:left;font-weight:700}
+.tx img{max-width:100%;border-radius:12px;display:block;margin:8px auto}.tx .g{background:color-mix(in srgb,#e0a100 13%,var(--card));border-radius:12px;padding:7px 12px}.tx .v{background:var(--sels);border-radius:14px;padding:9px 13px}.tx .v>b:first-child{color:var(--sel);display:block;font-size:13px}.tx .h{color:var(--acc)}
+.tx table{border-collapse:collapse;width:100%;font-size:.93em;line-height:1.8;margin:6px 0}.tx th,.tx td{border:1px solid var(--line);padding:6px 9px;text-align:right;vertical-align:top}.tx th{background:var(--soft)}.tw{overflow-x:auto}
+.algo .st{position:relative;background:var(--soft);border-radius:14px;padding:9px 13px;margin:8px 0;overflow:visible}.algo .k{display:block;font-weight:700;color:var(--acc);font-size:.88em}.algo .end{background:var(--oks)}.algo .end .k{color:var(--ok)}.algo .warn{background:var(--bads)}.algo .warn .k{color:var(--bad)}
+.algo .arrow{height:16px;font-size:0;position:relative}.algo .arrow:before{content:"";position:absolute;right:50%;top:-4px;height:20px;width:2px;background:var(--am)}.algo .split,.algo .br{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin:8px 0}.algo .split>div{border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:12px;padding:8px 11px}.algo .h{display:block;font-weight:700;color:var(--acc)}.algo ul{margin:4px 0;padding-right:18px}.algo .chips{display:flex;flex-wrap:wrap}.algo .chip{white-space:normal}
+.tx .mt{color:var(--sub);font-size:.86em}
+.mm{border-radius:4px;background:var(--mk);box-decoration-break:clone;-webkit-box-decoration-break:clone}html.mk [data-m]{cursor:pointer}
+details.cd summary{cursor:pointer;color:var(--sub);font-weight:700;font-size:13.5px;padding:1px 6px;list-style:none;display:flex;align-items:center;gap:8px}details.cd summary::-webkit-details-marker{display:none}details[open].cd summary{margin-bottom:10px}
+.my{white-space:pre-wrap;unicode-bidi:plaintext;background:var(--mks);border-radius:16px;padding:10px 14px;margin-bottom:12px}.my b{display:block;font-size:12.5px;color:var(--sub)}
+.ft{position:fixed;inset:auto 0 0;z-index:7;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 34%)}.ft div{max-width:728px;margin:auto;display:flex;gap:9px}
+.nb{flex:1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 0;font-weight:700;text-align:center}.nb.s{flex:none;min-width:92px;padding-inline:14px;color:var(--sub);font-size:13.5px}.pri{background:var(--acc);color:#fff;border-color:transparent}.nb.dk{background:var(--ink);color:var(--bg)}
+/* نکته‌ها */
+.kc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:var(--sh)}.kc .k{display:flex;align-items:center;gap:4px;color:var(--sub);font-size:12px;margin-bottom:6px}.kc .k span{flex:1}.kc .k button{padding:4px 8px;font-weight:700;color:var(--acc);font-size:12.5px}.kc .k .x{color:var(--sub)}
+.st{overflow-x:auto}.st canvas{display:block;margin:2px 0 2px auto;filter:var(--imgf);max-width:none}.st canvas+.gap{height:6px}.kc .tx{padding:0}.kc .im{margin:0 -4px}
+.em{text-align:center;color:var(--sub);padding:56px 24px;line-height:2.1}.em svg.i{width:34px;height:34px;margin:0 auto 10px;opacity:.6}
+/* نتیجه و شیت */
+.rs{text-align:center;padding:26px 16px}.rs .rg{width:150px;height:150px;margin:0 auto 16px}.rs .rg svg{width:150px;height:150px}.rs .rg b{font-size:30px}.rs .g4{display:flex;justify-content:center;gap:24px}.rs .g4 div{color:var(--sub);font-size:12.5px}.rs .g4 b{display:block;color:var(--ink);font-size:20px;font-weight:900;line-height:1.5}.rs p{color:var(--sub);font-size:12px;margin:14px 0 0}
+.sb{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.36);display:flex;align-items:flex-end;justify-content:center}.sh{background:var(--card);width:100%;max-width:760px;max-height:78vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom))}.sh h3{margin:0 0 12px;font-size:15px}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:7px}.gr button{height:42px;border-radius:12px;background:var(--soft);text-align:center;font-weight:700;font-size:14px;position:relative}.gr .a{background:var(--sels);color:var(--sel)}.gr .ok{background:var(--oks);color:var(--ok)}.gr .bad{background:var(--bads);color:var(--bad)}.gr .cur{outline:2px solid var(--ink)}.gr .s:after{content:"";position:absolute;top:5px;left:5px;width:6px;height:6px;border-radius:9px;background:#d39b0c}
+.fx{display:flex;align-items:center;gap:10px;padding:9px 0}.fx span{flex:1;font-weight:500}.sh textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);font:inherit;padding:12px;unicode-bidi:plaintext;resize:vertical}.bt{display:flex;gap:9px;margin-top:12px}
+.to{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:99px;padding:7px 18px;font-size:13px;z-index:30;white-space:nowrap;transition:opacity .2s;opacity:0;pointer-events:none}.to.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap" id="app"></div>
-<div class="foot" id="foot" style="display:none"><div class="in" id="footin"></div></div>
+<div class="w" id="app"></div><div id="ov"></div><div class="to" id="to" role="status"></div>
 <script>
 const BK=/*BOOK*/;
-const D=BK.q,EX=BK.sets;
-
-const LL=['الف','ب','ج','د'],LN=['۱','۲','۳','۴'];const lab=(d,o)=>(d.n?LN:LL)[o];
-const ks=d=>d.k==null?[]:[].concat(d.k);const okk=(d,o)=>ks(d).includes(o);const isBad=(d,o)=>d.k!=null&&!okk(d,o);const keyT=d=>d.k==null?'بدون کلید قطعی':ks(d).length==4?'هر چهار گزینه':'گزینهٔ '+ks(d).map(k=>lab(d,k)).join(' و ');
-const sec=[...new Set(EX.map(x=>x.s))];EX.forEach(x=>{x.e=EX.filter(y=>y.s==x.s).indexOf(x)+1});
+const D=BK.q,EX=BK.sets,DOC=BK.docs||[];
+const $=i=>document.getElementById(i),app=$('app'),ov=$('ov'),R=document.documentElement;
 const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]).replace('.','٫').replace('-','−');
+const LL=['الف','ب','ج','د'],LN=['۱','۲','۳','۴'],lab=(d,o)=>(d.n?LN:LL)[o];
+const ks=d=>d.k==null?[]:[].concat(d.k),okk=(d,o)=>ks(d).includes(o),isBad=(d,o)=>d.k!=null&&!okk(d,o),keyT=d=>d.k==null?'بدون کلید قطعی':ks(d).length==4?'هر چهار گزینه':'گزینهٔ '+ks(d).map(k=>lab(d,k)).join(' و ');
+const SR=[...new Set(EX.map(x=>x.s))],id=i=>D[i].i,idx={};D.forEach((d,i)=>idx[d.i]=i);
+const rng=e=>Array.from({length:EX[e].n},(_,i)=>EX[e].st+i),exOf=i=>EX.findIndex(x=>i>=x.st&&i<x.st+x.n);
+const P={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}},J=s=>{try{return JSON.parse(s)}catch(e){return null}};
+/* ذخیره: S جواب‌ها و نکته‌های همین کتاب (همگام می‌شود) • U تنظیم ظاهر مشترک همهٔ آزمون‌ها • جای آخر فقط روی همین دستگاه */
 const KEY=window.__KEY||BK.key;
-let S={mode:'practice',ans:{},exam:{},star:{},zoom:100,theme:null};
-try{const s=localStorage.getItem(KEY);if(s)S=Object.assign(S,JSON.parse(s));}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const curT=()=>S.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
-const applyT=()=>{const d=curT();document.documentElement.dataset.t=d;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d=='dark'?'#141816':'#f5f4ef';document.querySelectorAll('.tb').forEach(b=>b.innerHTML=d=='dark'?IC.sun:IC.moon)};
-const togT=()=>{S.theme=curT()=='dark'?'light':'dark';save();applyT()};
-const setZ=()=>{document.documentElement.style.setProperty('--z',S.zoom+'%');document.documentElement.style.setProperty('--zf',1+(S.zoom-100)/250)};
-let V={list:[],pos:0,exam:null,title:''};
-const $=id=>document.getElementById(id);
-const app=$('app'),foot=$('foot'),footin=$('footin');
-const img=b=>`<img loading="lazy" alt="" src="data:image/webp;base64,${b}">`;
-const range=e=>Array.from({length:EX[e].n},(_,i)=>EX[e].st+i);
-const exOf=i=>EX.findIndex(x=>i>=x.st&&i<x.st+x.n);
-const exName=e=>EX[e].t;
-const id=i=>D[i].i;
-const idx={};D.forEach((d,i)=>idx[d.i]=i);
-const IC={
-  back:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
-  sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-  moon:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
-  star:'<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>'
-};
-function footer(h){if(!h){foot.style.display='none';return}foot.style.display='block';footin.innerHTML=h;}
-function row(e){
-  const r=S.exam[EX[e].id],n=EX[e].n;let sub,right='<span class="chev">‹</span>',pr=0;
-  if(S.mode=='exam'){
-    if(r&&r.done){sub=`درست ${fa(r.c)} • غلط ${fa(r.w)}`;right=`<span class="score">${fa(r.pct)}٪</span>`;pr=100;}
-    else if(r){const k=Object.keys(r.a).length;sub=`نیمه‌کاره • ${fa(k)} از ${fa(n)}`;pr=k/n*100;}
-    else sub='شروع نشده';
-  }else{
-    const ids=range(e).filter(i=>S.ans[id(i)]!=null),c=ids.filter(i=>okk(D[i],S.ans[id(i)])).length;
-    sub=ids.length?`${fa(ids.length)} از ${fa(n)} • ${fa(c)} درست`:'شروع نشده';pr=ids.length/n*100;
-  }
-  return `<button class="row" data-e="${e}"><span class="num">${fa(EX[e].e)}</span><span class="mid"><b>${EX[e].t}</b><small>${sub}</small>${pr?`<div class="prog"><i style="width:${pr}%"></i></div>`:''}</span>${right}</button>`;
+let S=Object.assign({ans:{},exam:{},star:{},nt:{},mg:{}},J(P.get(KEY))),U=Object.assign({mode:S.mode||'practice',theme:S.theme||null,zoom:S.zoom||100,mark:0},J(P.get('exams_ui')));
+const save=()=>P.set(KEY,JSON.stringify(S)),saveU=()=>P.set('exams_ui',JSON.stringify(U));
+for(const m of BK.mig||[]){ // جواب‌های کتاب‌های قدیمی که توی این کتاب یکی شده‌اند
+  const raw=P.get(m.k);if(!raw)continue;let h=0;for(let i=0;i<raw.length;i++)h=h*31+raw.charCodeAt(i)|0;h=h+'.'+raw.length;if(S.mg[m.k]===h)continue;
+  const o=J(raw);if(!o)continue;const q=i=>m.p+i;
+  if(Array.isArray(o))o.forEach(i=>{if(q(i)in idx)S.star[q(i)]=true});
+  else{for(const i in o.ans||{})if(q(i)in idx&&S.ans[q(i)]==null)S.ans[q(i)]=o.ans[i];for(const i in o.star||{})if(o.star[i]&&q(i)in idx&&S.star[q(i)]==null)S.star[q(i)]=true;
+    for(const e in o.exam||{}){const k=m.p+'e'+e,r=o.exam[e];if(!S.exam[k]&&r){const a={};for(const i in r.a||{})a[q(i)]=r.a[i];S.exam[k]={...r,a}}}}
+  S.mg[m.k]=h;save();
 }
+const I=(p)=>`<svg class="i" viewBox="0 0 24 24">${p}</svg>`,IC={
+ back:I('<path d="M9 6l6 6-6 6"/>'),go:I('<path d="M14 7l-5 5 5 5"/>'),star:I('<path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/>'),
+ list:I('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9h8M8 13h8M8 17h4"/>'),rev:I('<path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4h4"/>'),note:I('<path d="M6 3h12v18l-6-4-6 4z"/>'),
+ mk:I('<path d="M14 4l6 6-8 8H7l-2-2v-3zM4 21h16"/>'),pen:I('<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'),aa:I('<path d="M3 18l5-12 5 12M5 14h6M15 18v-5a3 3 0 0 1 6 0v5M15 16h6"/>'),
+ bad:I('<path d="M7 7l10 10M17 7L7 17"/>'),chg:I('<path d="M5 9a7 7 0 0 1 12-3l2 2M19 4v4h-4M19 15a7 7 0 0 1-12 3l-2-2M5 20v-4h4"/>'),un:I('<circle cx="12" cy="12" r="8"/>'),doc:I('<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>'),x:I('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>')};
+const ring=(p,w,c)=>{const r=w/2-4,C=2*Math.PI*r;return`<svg viewBox="0 0 ${w} ${w}"><circle cx="${w/2}" cy="${w/2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="${w>100?9:w>50?6:3}"/>${p>0?`<circle cx="${w/2}" cy="${w/2}" r="${r}" fill="none" stroke="${c||'var(--acc)'}" stroke-width="${w>100?9:w>50?6:3}" stroke-linecap="round" stroke-dasharray="${C*Math.min(1,p)} ${C}"/>`:''}</svg>`};
+const curT=()=>U.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+function ui(){R.dataset.t=curT();document.querySelector('meta[name=theme-color]').content=curT()=='dark'?'#111315':'#f6f6f4';R.style.setProperty('--z',U.zoom+'%');R.style.setProperty('--zf',1+(U.zoom-100)/250);R.classList.toggle('mk',!!U.mark)}
+let tt;const toast=t=>{const e=$('to');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1700)};
+const sheet=(h,f)=>{ov.innerHTML=`<div class="sb"><div class="sh" role="dialog">${h}</div></div>`;const b=ov.firstChild;b.onclick=e=>{if(e.target==b)shut()};f&&f(b)},shut=()=>ov.innerHTML='';
+const on=(s,f,r=app)=>r.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b));
+let V=null,tab='ex',src=0,tick;
+const pos=()=>P.set(KEY+':pos',V?JSON.stringify({l:V.l.map(id),p:V.p,t:V.t,e:V.e!=null?EX[V.e].id:null}):'{"h":'+(JSON.stringify(lastQ)||null)+'}');
+let lastQ=null;{const o=J(P.get(KEY+':pos'))||(S.last?{...S.last}:null);lastQ=o&&(o.l?o:o.h);delete S.last}
+
+/* ── خانه ── */
+const kept=()=>{const o={};for(const k in S.nt){const n=S.nt[k];if(n&&n.q in idx)(o[n.q]=o[n.q]||[]).push({...n,id:k})}return o};
+const tabs=()=>{const n=Object.keys(kept()).length;return`<nav class="tabs"><div>${[['ex','آزمون‌ها',IC.list],['rv','مرور',IC.rev],['nt','نکته‌ها',IC.note]].map(([k,t,i])=>`<button data-tab="${k}" class="${tab==k?'on':''}">${i}${t}${k=='nt'&&n?`<i>${fa(n)}</i>`:''}</button>`).join('')}</div></nav>`};
+const head=(t,p)=>`<header class="hd"><h1>${t}</h1><p>${p}</p></header>`;
 function home(){
-  S.last=null;save();
-  footer('');
-  let h=`<div class="hero"><div class="tx"><h1>${BK.title}</h1><p>${fa(D.length)} سؤال • پاسخ تشریحی زیر هر سؤال</p></div><button class="ib tb" id="th"></button></div>
-  <div class="seg"><button data-m="practice" class="${S.mode=='practice'?'on':''}">تمرین</button><button data-m="exam" class="${S.mode=='exam'?'on':''}">آزمون</button></div>`;
-  for(const s of sec){
-    const es=EX.map((x,i)=>i).filter(i=>EX[i].s==s);
-    h+=`<div class="sec">${s}<small>${fa(es.reduce((a,i)=>a+EX[i].n,0))} سؤال</small></div><div class="list">${es.map(row).join('')}${(BK.docs||[]).map((d,i)=>d.s==s?`<button class="row" data-d="${i}"><span class="num">✎</span><span class="mid"><b>${d.t}</b><small>نکته‌ها</small></span><span class="chev">‹</span></button>`:'').join('')}</div>`;
-  }
-  const nb=Object.keys(S.star).filter(k=>S.star[k]&&k in idx).length;
-  const nw=Object.keys(S.ans).filter(k=>k in idx&&isBad(D[idx[k]],S.ans[k])).length;
-  const nu=D.filter(d=>d.h||d.note).length;
-  h+=`<div class="links"><button class="chip" id="bs">نشان‌دارها<em>${fa(nb)}</em></button><button class="chip" id="bw">غلط‌های تمرین<em>${fa(nw)}</em></button>${nu?`<button class="chip" id="bu">تغییرکرده‌ها در رفرنس جدید<em>${fa(nu)}</em></button>`:''}<button class="chip ghost" id="rs">پاک کردن همه</button></div>`;
+  clearInterval(tick);if(V){lastQ={l:V.l.map(id),p:V.p,t:V.t,e:V.e!=null?EX[V.e].id:null};V=null}pos();
+  ({ex:hEx,rv:hRv,nt:hNt})[tab]();app.insertAdjacentHTML('beforeend',tabs());ui();
+  on('[data-tab]',b=>{tab=b.dataset.tab;home()});scrollTo(0,0);
+}
+const chips=()=>SR.length>1?`<div class="chips">${['همه',...SR].map((s,i)=>`<button class="chip ${src==i?'on':''}" data-src="${i}">${s}</button>`).join('')}</div>`:'';
+function row(e){
+  const x=EX[e],r=S.exam[x.id];let p=0,sub,right='';
+  if(U.mode=='exam'){if(r&&r.done){p=1;sub=`${fa(r.c)} درست • ${fa(r.w)} غلط`;right=`<span class="sc" style="flex:none">${fa(r.pct)}٪</span>`}else if(r){const k=Object.keys(r.a).length;p=k/x.n;sub=`نیمه‌کاره • ${fa(k)} از ${fa(x.n)}`}else sub=`${fa(x.n)} سؤال`}
+  else{const a=rng(e).filter(i=>S.ans[id(i)]!=null),c=a.filter(i=>okk(D[i],S.ans[id(i)])).length;p=a.length/x.n;sub=a.length?`${fa(a.length)} از ${fa(x.n)} جواب، ${fa(c)} درست`:`${fa(x.n)} سؤال`}
+  return`<button class="rw" data-e="${e}"><i class="pr">${ring(p,38)}<em>${fa(x.e)}</em></i><span><b>${x.t}</b><small>${sub}</small></span>${right}</button>`;
+}
+SR.forEach(s=>EX.filter(x=>x.s==s).forEach((x,i)=>x.e=i+1));
+function hEx(){
+  const a=D.filter(d=>S.ans[d.i]!=null),c=a.filter(d=>okk(d,S.ans[d.i])).length,w=a.filter(d=>isBad(d,S.ans[d.i])).length,L=lastQ&&lastQ.l&&lastQ.l.filter(k=>k in idx);
+  let h=head(BK.title,`${fa(D.length)} سؤال با پاسخ تشریحی`)+`<div class="sum"><div class="rg">${ring(a.length/D.length,74)}<b>${fa(Math.round(a.length/D.length*100))}٪</b></div><dl><div><dd>${fa(a.length)}</dd><dt>زده‌ای</dt></div><div><dd style="color:var(--ok)">${fa(c)}</dd><dt>درست</dt></div><div><dd style="color:var(--bad)">${fa(w)}</dd><dt>غلط</dt></div></dl></div>`;
+  if(L&&L.length){const i=idx[lastQ.l[lastQ.p]]??idx[L[0]],e=exOf(i);h+=`<button class="go" id="go"><span><b>ادامه از همین‌جا</b><small>${lastQ.t||EX[e].s+' • '+EX[e].t} • سؤال ${fa(i-EX[e].st+1)}</small></span>${IC.go}</button>`}
+  h+=`<div class="bar"><div class="md"><button data-m="practice" class="${U.mode!='exam'?'on':''}">تمرین</button><button data-m="exam" class="${U.mode=='exam'?'on':''}">آزمون</button></div>${chips()}</div>`;
+  SR.forEach((s,k)=>{if(src&&src-1!=k)return;const es=EX.map((x,i)=>i).filter(i=>EX[i].s==s);h+=`<h2>${s}<small>${fa(es.reduce((t,i)=>t+EX[i].n,0))} سؤال</small></h2><div class="ls">${es.map(row).join('')}${DOC.map((d,i)=>d.s==s?`<button class="rw" data-d="${i}"><i class="pr"><em>${IC.doc}</em></i><span><b>${d.t}</b><small>نکته‌ها</small></span></button>`:'').join('')}</div>`});
   app.innerHTML=h;
-  applyT();$('th').onclick=togT;
-  app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;save();home()});
-  app.querySelectorAll('.row').forEach(b=>b.onclick=()=>b.dataset.d!=null?doc(+b.dataset.d):openExam(+b.dataset.e));
-  $('bs').onclick=()=>{const l=Object.keys(S.star).filter(k=>S.star[k]&&k in idx).map(k=>idx[k]).sort((a,b)=>a-b);if(l.length)openList(l,'نشان‌دارها')};
-  $('bw').onclick=()=>{const l=Object.keys(S.ans).filter(k=>k in idx&&isBad(D[idx[k]],S.ans[k])).map(k=>idx[k]).sort((a,b)=>a-b);if(l.length)openList(l,'غلط‌های تمرین')};
-  if($('bu'))$('bu').onclick=()=>openList(D.map((d,i)=>i).filter(i=>D[i].h||D[i].note),'تغییرکرده‌ها');
-  let arm=0;$('rs').onclick=()=>{if(Date.now()-arm<4000){S.ans={};S.exam={};save();home()}else{arm=Date.now();$('rs').textContent='برای پاک شدن دوباره بزن'}};
-  window.scrollTo(0,0);
+  on('[data-src]',b=>{src=+b.dataset.src;home()});on('[data-m]',b=>{U.mode=b.dataset.m;saveU();home()});on('[data-e]',b=>openEx(+b.dataset.e));on('[data-d]',b=>doc(+b.dataset.d));
+  if($('go'))$('go').onclick=resume;
 }
-function doc(i){const d=BK.docs[i];app.innerHTML=`<div class="top"><div class="r1"><button class="ib" id="hm">${IC.back}</button><div class="ttl">${d.t}</div><button class="ib tb" id="th"></button></div></div><div class="card">${d.im.map(img).join('')}</div>`;footer('');applyT();$('th').onclick=togT;$('hm').onclick=home;window.scrollTo(0,0)}
-function openExam(e){
-  V.list=range(e);V.pos=0;V.title=null;V.ex=e;
-  if(S.mode=='exam'){V.exam=e;const x=EX[e].id;if(!S.exam[x])S.exam[x]={a:{},done:false};save();if(S.exam[x].done)return result(e);}
-  else V.exam=null;
-  q();
+function resume(){const o=lastQ,L=o.l.map(k=>idx[k]).filter(i=>i!=null),e=o.e?EX.findIndex(x=>x.id==o.e):null;if(!L.length||e===-1)return home();if(e!=null&&!S.exam[o.e])S.exam[o.e]={a:{},done:false};V={l:L,p:Math.max(0,Math.min(o.p,L.length-1)),e,t:o.t};q()}
+const RV=()=>[['غلط‌ها','بدون دیدن جواب قبلی دوباره می‌زنی',IC.bad,i=>S.ans[id(i)]!=null&&isBad(D[i],S.ans[id(i)]),1],['نشان‌دارها','سؤال‌هایی که ستاره زده‌ای',IC.star,i=>S.star[id(i)]],['نزده‌ها','هنوز جواب نداده‌ای',IC.un,i=>S.ans[id(i)]==null],['تغییرکرده‌ها در رفرنس جدید','بازنویسی‌شده یا دارای نکتهٔ رفرنس جدید',IC.chg,i=>D[i].h&&D[i].old||D[i].note||D[i].r]];
+function hRv(){
+  const L=RV().map(r=>D.map((d,i)=>i).filter(r[3]));
+  app.innerHTML=head('مرور',BK.title)+`<div class="ls">${RV().map((r,k)=>`<button class="rw" data-r="${k}" ${L[k].length?'':'disabled'}><i class="pr"><em>${r[2]}</em></i><span><b>${r[0]}</b><small>${r[1]}</small></span><i class="ct" style="font-style:normal">${fa(L[k].length)}</i></button>`).join('')}</div><button class="pk" id="rs" style="margin-top:22px">پاک کردن همهٔ جواب‌ها</button>`;
+  on('[data-r]',b=>{const k=+b.dataset.r;V={l:L[k],p:0,e:null,t:RV()[k][0],fr:RV()[k][4]?{}:null};q()});
+  let a=0;$('rs').onclick=()=>{if(Date.now()-a<4000){S.ans={};S.exam={};save();home();toast('جواب‌ها پاک شد؛ نکته‌ها ماندند')}else{a=Date.now();$('rs').textContent='برای پاک شدن دوباره بزن'}};
 }
-function openList(l,t){V.list=l;V.pos=0;V.title=t;V.exam=null;q();}
-const xs=()=>S.exam[EX[V.exam].id];
-const mine=i=>V.exam!=null?xs().a[id(i)]:S.ans[id(i)];
-const shown=i=>V.exam!=null?xs().done:S.ans[id(i)]!=null;
-const noteB=d=>d.note?`<div class="nt"><b>نکتهٔ رفرنس جدید</b>${d.note}</div>`:'';
-const ansBlock=d=>`${noteB(d)}<div class="card"><div class="ahead"><span>پاسخ تشریحی</span><span class="tag">${keyT(d)}</span></div>${d.h?`<div class="tx">${d.x}</div>`:d.a.map(img).join('')}</div>`+(d.old?`<details class="card old"><summary>نسخهٔ قدیمی سؤال و پاسخ</summary>${d.old.q.concat(d.old.a).map(img).join('')}</details>`:'');
-const badge=d=>d.h?'<div class="bdg up">بازنویسی‌شده بر اساس رفرنس جدید</div>':d.r?'<div class="bdg rm">نکتهٔ این سؤال از رفرنس جدید حذف شده</div>':'';
-const qBody=d=>d.h?`<div class="tx">${d.h}<ol>${d.o.map((o,i)=>`<li><b>${lab(d,i)})</b> ${o}</li>`).join('')}</ol></div>`:d.q.map(img).join('');
+/* ── نکته‌ها: فقط تکه‌هایی که ذخیره کرده‌ای، بدون خود سؤال ── */
+function hNt(){
+  const K=kept(),L=Object.keys(K).map(k=>idx[k]).sort((a,b)=>a-b).filter(i=>!src||EX[exOf(i)].s==SR[src-1]);
+  let h=head('نکته‌ها',`نکتهٔ ${fa(Object.keys(K).length)} سؤال ذخیره شده`)+`<div class="bar" style="margin-top:4px">${chips()}</div>`,last=-1;
+  if(!L.length)h+=`<div class="em">${IC.note}هنوز نکته‌ای ذخیره نکرده‌ای.<br>زیر هر پاسخ «ماژیک» را بزن و انگشتت را روی خط بکش، یا کل پاسخ را ذخیره کن. فقط همان تکه این‌جا می‌آید.</div>`;
+  for(const i of L){const e=exOf(i);if(e!=last){h+=`<h2>${EX[e].t}<small>${EX[e].s}</small></h2>`;last=e}
+    h+=`<article class="kc" data-q="${i}"><div class="k"><span>سؤال ${fa(i-EX[e].st+1)}</span><button data-see="${i}">دیدن سؤال</button><button class="x" data-del="${i}" aria-label="حذف">${IC.x}</button></div><div class="bdy"></div></article>`}
+  app.innerHTML=h;
+  on('[data-src]',b=>{src=+b.dataset.src;home()});on('[data-see]',b=>{const i=+b.dataset.see;V={l:L,p:L.indexOf(i),e:null,t:'نکته‌ها',sh:{[i]:1}};q()});
+  on('[data-del]',b=>{if(!b.dataset.a){b.dataset.a=1;b.textContent='حذف؟';return}for(const n of K[id(+b.dataset.del)])S.nt[n.id]=0;save();home()});
+  const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){io.unobserve(x.target);fill(x.target,K[id(+x.target.dataset.q)])}}),{rootMargin:'600px'});
+  app.querySelectorAll('.kc').forEach(c=>io.observe(c));
+}
+const partSrc=(d,p)=>({q:d.q,a:d.a,oq:(d.old||{}).q,oa:(d.old||{}).a}[p.replace(/\d+$/,'')]||[])[+p.match(/\d+$/)];
+const load=b=>new Promise((ok,no)=>{const m=new Image;m.onload=()=>ok(m);m.onerror=no;m.src='data:image/webp;base64,'+b});
+async function fill(c,N){
+  const b=c.querySelector('.bdy'),d=D[+c.dataset.q],nt=N.find(n=>n.n),all=N.find(n=>n.all);
+  if(nt){const m=document.createElement('div');m.className='my';m.textContent=nt.n;b.append(m)}
+  if(all){b.insertAdjacentHTML('beforeend',(d.note?`<div class="nt">${d.note}</div>`:'')+(d.h?`<div class="tx">${d.x}</div>`:`<div class="im">${d.a.map(imgT).join('')}</div>`));return}
+  const T=N.filter(n=>n.h).sort((x,y)=>x.p<y.p?-1:x.p>y.p?1:x.m-y.m);if(T.length)b.insertAdjacentHTML('beforeend',`<div class="tx">${T.map(n=>`<p>${n.h}</p>`).join('')}</div>`);
+  const M={};N.filter(n=>n.r).forEach(n=>(M[n.p]=M[n.p]||[]).push(...n.r));
+  for(const p of Object.keys(M).sort()){const s=partSrc(d,p);if(!s)continue;let m;try{m=await load(s)}catch(e){continue}
+    const st=document.createElement('div');st.className='st';b.append(st);const W=(c.clientWidth-28)*Math.max(1,U.zoom/100),k=W/m.naturalWidth,dp=Math.min(3,devicePixelRatio||1);
+    M[p].sort((x,y)=>x[1]-y[1]||y[0]-x[0]).forEach(r=>{const[x,y,w,h]=[r[0]*m.naturalWidth,r[1]*m.naturalHeight,r[2]*m.naturalWidth,r[3]*m.naturalHeight].map(v=>v/1000);const cv=document.createElement('canvas');cv.width=Math.max(1,w*k*dp);cv.height=Math.max(1,h*k*dp);cv.style.width=w*k+'px';cv.style.height=h*k+'px';const g=cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(m,x,y,w,h,0,0,cv.width,cv.height);st.append(cv)});}
+}
+function doc(i){const d=DOC[i];V=null;app.innerHTML=`<div class="tp"><div class="r"><button class="ib" id="hm">${IC.back}</button><div class="t">${d.t}</div></div></div><div class="cd im">${d.im.map(imgT).join('')}</div>`;$('hm').onclick=home;ui();scrollTo(0,0)}
+
+/* ── سؤال ── */
+const imgT=(b,i,p)=>`<div class="iw" ${typeof p=='string'?`data-p="${p}${i}"`:''}><img alt="" draggable="false" src="data:image/webp;base64,${b}"></div>`,imgs=(l,p)=>`<div class="im">${l.map((b,i)=>imgT(b,i,p)).join('')}</div>`;
+function openEx(e){V={l:rng(e),p:0,e:null,t:null};if(U.mode=='exam'){const k=EX[e].id;V.e=e;if(!S.exam[k])S.exam[k]={a:{},done:false,s:0};save();if(S.exam[k].done)return result(e)}else{const n=V.l.findIndex(i=>S.ans[id(i)]==null);V.p=n>0?n:0}q()}
+const xs=()=>S.exam[EX[V.e].id],mine=i=>V.e!=null?xs().a[id(i)]:V.fr?V.fr[i]:S.ans[id(i)],shown=i=>V.e!=null?xs().done:V.sh&&V.sh[i]||mine(i)!=null;
+const mmss=s=>fa(Math.floor(s/60))+':'+fa(String(s%60).padStart(2,'0'));
+function ans(d){
+  const N=(kept()[d.i]||[]),my=N.find(n=>n.n),all=N.some(n=>n.all);
+  return`<div class="tl"><button id="tm" class="${U.mark?'on':''}">${IC.mk}ماژیک</button><button id="ta" class="${all?'on':''}">${IC.note}${all?'ذخیره شد':'ذخیرهٔ پاسخ'}</button><button id="tn" class="${my?'on':''}">${IC.pen}یادداشت</button></div>`
+  +(my?`<div class="my"><b>یادداشت من</b>${my.n.replace(/[&<]/g,c=>c=='&'?'&amp;':'&lt;')}</div>`:'')+(d.note?`<div class="nt"><b>نکتهٔ رفرنس جدید</b><div data-sg="n">${d.note}</div></div>`:'')
+  +`<div class="cd"><div class="ah"><span>پاسخ تشریحی</span><em>${keyT(d)}</em></div>${d.h?`<div class="tx" data-sg="x">${d.x}</div>`:imgs(d.a,'a')}</div>`
+  +(d.ref?`<details class="cd"><summary>${IC.doc}${d.ref.t}</summary><div class="tx" data-sg="r">${d.ref.h}</div></details>`:'')
+  +(d.old?`<details class="cd"><summary>${IC.rev}نسخهٔ قدیمی سؤال و پاسخ</summary>${imgs(d.old.q,'oq')}${imgs(d.old.a,'oa')}</details>`:'');
+}
 function q(keep){
-  const i=V.list[V.pos],d=D[i],m=mine(i),sh=shown(i),e=exOf(i),qn=i-EX[e].st+1;
-  const head=V.title?V.title:exName(e);
-  const sub=V.title?`${exName(e)} • سؤال ${fa(qn)} — ${fa(V.pos+1)} از ${fa(V.list.length)}`:`سؤال ${fa(qn)} از ${fa(EX[e].n)}`;
-  let h=`<div class="top"><div class="r1"><button class="ib" id="hm">${IC.back}</button><div class="ttl">${head}<small>${sub}</small></div>
-  <button class="ib tb" id="th"></button><button class="ib zt" id="zm">×${fa((S.zoom/100).toString())}</button><button class="ib ${S.star[id(i)]?'on':''}" id="st">${IC.star}</button></div>`;
-  h+=`<div class="bars">`+V.list.map((j,k)=>{const mm=mine(j);let c=k==V.pos?'cur ':'';if(mm!=null)c+=shown(j)?(isBad(D[j],mm)?'bad':'ok'):'a';return`<i class="${c}" data-k="${k}"></i>`}).join('')+`</div></div>`;
-  h+=`${badge(d)}<div class="card">${qBody(d)}</div><div class="opts">`;
-  for(let o=0;o<4;o++){let c='';if(sh){if(okk(d,o))c='ok';else if(o==m)c=d.k==null?'sel':'bad';}else if(o==m)c='sel';h+=`<button data-o="${o}" class="${c}">${lab(d,o)}</button>`;}
-  h+=`</div>`;
-  if(sh)h+=ansBlock(d);
-  else if(V.exam==null)h+=`<button class="peek" id="rv">نمایش پاسخ بدون جواب دادن</button><div id="slot"></div>`;
-  app.innerHTML=h;
-  const inExam=V.exam!=null&&!xs().done;
-  footer(`<button class="nb" id="pv" ${V.pos==0?'disabled':''}>قبلی</button>`+(inExam?`<button class="nb warn" id="fin">پایان آزمون</button>`:'')+`<button class="nb pri" id="nx" ${V.pos==V.list.length-1?'disabled':''}>بعدی</button>`);
-  applyT();$('th').onclick=togT;
-  $('hm').onclick=home;
-  $('zm').onclick=()=>{S.zoom=S.zoom==100?140:S.zoom==140?180:100;save();setZ();$('zm').textContent='×'+fa((S.zoom/100).toString())};
-  $('st').onclick=()=>{S.star[id(i)]=!S.star[id(i)];save();$('st').classList.toggle('on',!!S.star[id(i)])};
-  app.querySelectorAll('.bars i').forEach(x=>x.onclick=()=>{V.pos=+x.dataset.k;q()});
-  app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
-    if(sh)return;const o=+b.dataset.o;
-    if(V.exam!=null){const a=xs().a;if(a[id(i)]===o)delete a[id(i)];else a[id(i)]=o;}
-    else S.ans[id(i)]=o;
-    save();q(true);
-  });
-  const rv=$('rv');if(rv)rv.onclick=()=>{rv.remove();$('slot').outerHTML=ansBlock(d)};
-  $('pv').onclick=()=>{V.pos--;q()};
-  $('nx').onclick=()=>{V.pos++;q()};
-  const fin=$('fin');if(fin)fin.onclick=()=>{
-    if(fin.dataset.arm)finish(V.exam);
-    else{fin.dataset.arm=1;fin.textContent=`${fa(Object.keys(xs().a).length)} از ${fa(EX[V.exam].n)} • تأیید`;}
-  };
-  S.last={l:V.list.map(id),p:V.pos,t:V.title,e:V.exam!=null?EX[V.exam].id:null};save();
-  if(!keep)window.scrollTo(0,0);
+  clearInterval(tick);const i=V.l[V.p],d=D[i],m=mine(i),sh=shown(i),e=exOf(i),live=V.e!=null&&!xs().done,no=i-EX[e].st+1;
+  const st=(o)=>sh?(okk(d,o)?'ok':o==m?(d.k==null?'sel':'bad'):''):o==m?'sel':'';
+  app.innerHTML=`<div class="tp"><div class="r"><button class="ib" id="hm" aria-label="برگشت">${IC.back}</button><div class="t">${V.t||EX[e].t}<small>${V.t?EX[e].t+' • سؤال '+fa(no):EX[e].s}${live?' • زمان <span id="tk">'+mmss(xs().s||0)+'</span>':''}</small></div><button class="ib" id="az" aria-label="اندازه و رنگ">${IC.aa}</button><button class="ib ${S.star[id(i)]?'on':''}" id="sr" aria-label="نشان">${IC.star}</button></div><div class="pg"><i style="width:${(V.p+1)/V.l.length*100}%"></i></div></div>`
+  +(d.h&&d.old?'<div class="bd">بازنویسی‌شده بر اساس رفرنس جدید</div>':d.r?'<div class="bd g">نکتهٔ این سؤال از رفرنس جدید حذف شده</div>':d.pw!=null&&!live?'<div class="bd r">این را قبلاً غلط زده بودی</div>':'')
+  +`<div class="cd">${d.h?`<div class="tx">${d.h}</div>`:imgs(d.q,'q')}</div><div class="op ${d.h?'otx':''}">${[0,1,2,3].map(o=>`<button data-o="${o}" class="${st(o)}">${d.h?`<b>${lab(d,o)}</b><span>${d.o[o]}</span>`:lab(d,o)}</button>`).join('')}</div>`
+  +(sh?ans(d):V.e==null?'<button class="pk" id="pk">نمایش پاسخ</button>':'')
+  +`<div class="ft"><div><button class="nb" id="pv" ${V.p?'':'disabled'}>قبلی</button><button class="nb s" id="mp">${fa(V.p+1)} از ${fa(V.l.length)}</button>${live&&V.p==V.l.length-1?'<button class="nb dk" id="fin">پایان</button>':`<button class="nb pri" id="nx" ${V.p==V.l.length-1?'disabled':''}>بعدی</button>`}</div></div>`;
+  ui();pos();
+  $('hm').onclick=home;$('sr').onclick=()=>{S.star[id(i)]=!S.star[id(i)];save();$('sr').classList.toggle('on',S.star[id(i)])};$('az').onclick=look;$('mp').onclick=map;
+  $('pv').onclick=()=>{V.p--;q()};if($('nx'))$('nx').onclick=()=>{V.p++;q()};if($('fin'))$('fin').onclick=map;
+  if($('pk'))$('pk').onclick=()=>{(V.sh=V.sh||{})[i]=1;q(1)};
+  on('.op button',b=>{if(sh)return;const o=+b.dataset.o;if(V.e!=null){const a=xs().a;if(a[id(i)]===o)delete a[id(i)];else a[id(i)]=o}else{if(V.fr)V.fr[i]=o;S.ans[id(i)]=o}save();q(1)});
+  if(live)tick=setInterval(()=>{if(document.hidden)return;const r=xs();r.s=(r.s||0)+1;if($('tk'))$('tk').textContent=mmss(r.s);if(r.s%15==0)save()},1000);
+  if(sh)tools(i,d);if(!keep)scrollTo(0,0);
 }
-function finish(e){
-  const r=S.exam[EX[e].id],n=range(e).filter(i=>D[i].k!=null).length||1;let c=0,w=0;
-  range(e).forEach(i=>{const m=r.a[id(i)];if(m!=null){if(okk(D[i],m))c++;else if(isBad(D[i],m))w++;}});
-  r.done=true;r.c=c;r.w=w;r.pct=Math.round((3*c-w)/(3*n)*1000)/10;save();result(e);
-}
+const mapCls=(j,k)=>{const m=mine(j);return(k==V.p?'cur ':'')+(S.star[id(j)]?'s ':'')+(m==null?'':shown(j)?isBad(D[j],m)?'bad':'ok':'a')};
+function map(){const live=V.e!=null&&!xs().done,n=live?Object.keys(xs().a).length:0;sheet(`<h3>${live?`${fa(n)} از ${fa(V.l.length)} سؤال را جواب داده‌ای`:'سؤال‌ها'}</h3><div class="gr">${V.l.map((j,k)=>`<button data-k="${k}" class="${mapCls(j,k)}">${fa(V.t?k+1:j-EX[exOf(j)].st+1)}</button>`).join('')}</div>${live?'<div class="bt"><button class="nb dk" id="fz">پایان آزمون و دیدن نتیجه</button></div>':''}`,b=>{on('[data-k]',x=>{V.p=+x.dataset.k;shut();q()},b);if($('fz'))$('fz').onclick=()=>{shut();finish(V.e)};const c=b.querySelector('.cur');c&&c.scrollIntoView({block:'center'})})}
+function look(){const i=V.l[V.p];sheet(`<h3>اندازه و رنگ</h3><div class="fx"><span>اندازهٔ متن و عکس</span><div class="md">${[100,140,180].map((z,k)=>`<button data-z="${z}" class="${U.zoom==z?'on':''}">${['معمولی','بزرگ','خیلی بزرگ'][k]}</button>`).join('')}</div></div><div class="fx"><span>رنگ صفحه</span><div class="md">${[['light','روز'],['dark','شب']].map(([k,t])=>`<button data-th="${k}" class="${curT()==k?'on':''}">${t}</button>`).join('')}</div></div>${V.e==null&&S.ans[id(i)]!=null?'<div class="bt"><button class="nb" id="cl">این سؤال را از نو بزنم</button></div>':''}`,b=>{on('[data-z]',x=>{U.zoom=+x.dataset.z;saveU();ui();look()},b);on('[data-th]',x=>{U.theme=x.dataset.th;saveU();ui();look()},b);if($('cl'))$('cl').onclick=()=>{delete S.ans[id(i)];if(V.fr)delete V.fr[i];if(V.sh)delete V.sh[i];save();shut();q()}})}
+function finish(e){const r=S.exam[EX[e].id],n=rng(e).filter(i=>D[i].k!=null).length||1;let c=0,w=0;rng(e).forEach(i=>{const m=r.a[id(i)];if(m!=null){if(okk(D[i],m))c++;else if(isBad(D[i],m))w++}});Object.assign(r,{done:true,c,w,pct:Math.round((3*c-w)/(3*n)*1000)/10});save();result(e)}
 function result(e){
-  const r=S.exam[EX[e].id],n=range(e).filter(i=>D[i].k!=null).length;V.exam=e;V.list=range(e);V.title=null;
-  const C=2*Math.PI*64,f=Math.max(0,r.pct)/100;
-  app.innerHTML=`<div class="top"><div class="r1"><button class="ib" id="hm">${IC.back}</button><div class="ttl">نتیجهٔ ${exName(e)}</div></div></div>
-  <div class="res"><div class="ring"><svg width="150" height="150"><circle cx="75" cy="75" r="64" stroke="var(--soft)" stroke-width="12" fill="none"/><circle cx="75" cy="75" r="64" stroke="${r.pct<0?'var(--bad)':'var(--acc)'}" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${C*f} ${C}"/></svg><div><b>${fa(r.pct)}٪</b><small>با نمرهٔ منفی</small></div></div>
-  <div class="stats"><div><b>${fa(r.c)}</b>درست</div><div><b>${fa(r.w)}</b>غلط</div><div><b>${fa(n-r.c-r.w)}</b>نزده</div></div>
-  <div class="note">هر سه جواب غلط، یک جواب درست را خنثی می‌کند.</div></div>`;
-  footer(`<button class="nb" id="again">دوباره بزن</button><button class="nb pri" id="rvw">مرور با پاسخ‌ها</button>`);
-  $('hm').onclick=home;
-  $('rvw').onclick=()=>{V.pos=0;q()};
-  $('again').onclick=()=>{S.exam[EX[e].id]={a:{},done:false};save();V.pos=0;q()};
-  window.scrollTo(0,0);
+  clearInterval(tick);const x=EX[e],r=S.exam[x.id],n=rng(e).filter(i=>D[i].k!=null).length,wr=rng(e).filter(i=>r.a[id(i)]!=null&&isBad(D[i],r.a[id(i)]));V={l:rng(e),p:0,e,t:null};
+  app.innerHTML=`<div class="tp"><div class="r"><button class="ib" id="hm">${IC.back}</button><div class="t">نتیجه<small>${x.s} • ${x.t}</small></div></div></div><div class="cd rs"><div class="rg">${ring(Math.max(0,r.pct)/100,150)}<b>${fa(r.pct)}٪</b></div><div class="g4"><div><b>${fa(r.c)}</b>درست</div><div><b>${fa(r.w)}</b>غلط</div><div><b>${fa(n-r.c-r.w)}</b>نزده</div>${r.s?`<div><b>${mmss(r.s)}</b>زمان</div>`:''}</div><p>با نمرهٔ منفی: هر سه غلط یک درست را خنثی می‌کند.</p></div>${wr.length?`<button class="pk" id="ow">فقط مرور ${fa(wr.length)} غلط</button>`:''}<div class="ft"><div><button class="nb" id="ag">دوباره بزن</button><button class="nb pri" id="rw">مرور با پاسخ‌ها</button></div></div>`;
+  ui();$('hm').onclick=home;$('rw').onclick=()=>q();if($('ow'))$('ow').onclick=()=>{V.l=wr;V.t='غلط‌های '+x.t;q()};$('ag').onclick=()=>{S.exam[x.id]={a:{},done:false,s:0};save();V.l=rng(e);q()};scrollTo(0,0);
 }
-applyT();setZ();
-(()=>{const l=S.last;if(l){const L=l.l.map(k=>idx[k]).filter(i=>i!=null),e=l.e?EX.findIndex(x=>x.id==l.e):null;
-  if(L.length&&e!==-1&&(e==null||S.exam[l.e])){V={list:L,pos:Math.min(l.p,L.length-1),exam:e,title:l.t};return q()}}home()})();
+
+/* ── ماژیک: خط‌های متن را داخل عکس پیدا می‌کند تا کشیدن انگشت مثل انتخاب متن کار کند ── */
+const LC=new WeakMap;
+function lines(m){
+  if(LC.has(m))return LC.get(m);let out=null;
+  try{const w=m.naturalWidth,h=m.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(m,0,0);const p=g.getImageData(0,0,w,h).data,L=new Uint8Array(w*h),H=new Uint32Array(256);
+    for(let i=0;i<L.length;i++){L[i]=(p[i*4]*3+p[i*4+1]*6+p[i*4+2])/10;H[L[i]]++}
+    let bg=255,b=0;for(let v=120;v<256;v++)if(H[v]>b){b=H[v];bg=v}const th=bg-62,col=new Uint32Array(w);
+    for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++)if(L[i]<th)col[x]++;
+    const okc=col.map(v=>h>110&&v>h*.6?0:1),rw=new Uint32Array(h);for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++)if(L[i]<th&&okc[x])rw[y]++;
+    let s=[],a=-1;const mn=Math.max(1,w*.003);for(let y=0;y<=h;y++){const t=y<h&&rw[y]>mn;if(t&&a<0)a=y;if(!t&&a>=0){s.push([a,y]);a=-1}}
+    if(s.length){const med=(A=>A[A.length>>1])(s.map(v=>v[1]-v[0]).filter(v=>v>5).sort((x,y)=>x-y))||12;
+      const M=[];for(const v of s){const l=M[M.length-1];if(l&&(v[1]-v[0]<med*.5||l[1]-l[0]<med*.5)&&v[0]-l[1]<med*.45&&v[1]-l[0]<med*1.7)l[1]=v[1];else M.push([...v])}
+      out=[];for(const v of M){const t=v[1]-v[0];if(t<med*.3)continue;const k=Math.round(t/(med*1.25));if(k<2||t<med*1.75){out.push(v);continue}let y0=v[0];for(let j=1;j<k;j++){const c=v[0]+t*j/k,r=t/k*.3;let by=c|0,bv=1e9;for(let y=Math.ceil(c-r);y<c+r;y++)if(rw[y]<bv){bv=rw[y];by=y}out.push([y0,by]);y0=by}out.push([y0,v[1]])}
+      out=out.map(([y0,y1])=>{let x0=w,x1=0;for(let y=y0;y<y1;y++)for(let x=0;x<w;x++)if(L[y*w+x]<th&&okc[x]){if(x<x0)x0=x;if(x>x1)x1=x}return[Math.max(0,y0-3)/h,Math.min(h,y1+3)/h,Math.max(0,x0-4)/w,Math.min(w,x1+5)/w]});
+    }}catch(e){out=null}
+  if(out&&!out.length)out=null;LC.set(m,out);return out;
+}
+function pick(L,a,b){ // a,b نقطهٔ شروع و پایان بین ۰ و ۱
+  if(!L){const x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]);return[[x,y,Math.abs(a[0]-b[0]),Math.max(.02,Math.abs(a[1]-b[1]))]]}
+  const near=y=>{let k=0,d=9;L.forEach((l,i)=>{const e=y<l[0]?l[0]-y:y>l[1]?y-l[1]:0;if(e<d){d=e;k=i}});return k};let i=near(a[1]),j=near(b[1]);
+  if(i==j){const l=L[i],x0=Math.max(l[2],Math.min(a[0],b[0])),x1=Math.min(l[3],Math.max(a[0],b[0]));return x1>x0?[[x0,l[0],x1-x0,l[1]-l[0]]]:[]}
+  if(i>j){[i,j]=[j,i];[a,b]=[b,a]}const o=[];
+  for(let k=i;k<=j;k++){const l=L[k],x0=k==j?Math.max(l[2],Math.min(l[3],b[0])):l[2],x1=k==i?Math.min(l[3],Math.max(l[2],a[0])):l[3];if(x1-x0>.008)o.push([x0,l[0],x1-x0,l[1]-l[0]])}return o;
+}
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5),box=(r,c='')=>`<u class="${c}" style="left:${r[0]/10}%;top:${r[1]/10}%;width:${r[2]/10}%;height:${r[3]/10}%"></u>`;
+function seg(el){ // متن تایپی را جمله‌جمله می‌کند تا با یک لمس هایلایت شود
+  const B='P,DIV,LI,TD,TH,UL,OL,TABLE,TR,TBODY,THEAD,H3,H4';let n=0;
+  (function go(e){if([...e.children].some(c=>c.matches(B))){[...e.childNodes].forEach(c=>{if(c.nodeType==1){if(c.matches(B))go(c)}});return}if(!e.textContent.trim())return;
+    const K=[...e.childNodes];let s=null;const nw=()=>{s=document.createElement('span');s.dataset.m=n++;e.append(s)};K.forEach(c=>c.remove());nw();
+    for(const c of K){if(c.nodeType==3){const T=c.data.split(/(?<=[.؟!؛])(?=\s)/);T.forEach((t,i)=>{if(i&&s.textContent.trim().length>2)nw();s.append(t)})}else s.append(c)}})(el);
+}
+function tools(i,d){
+  const qi=d.i;
+  $('tm').onclick=()=>{U.mark=U.mark?0:1;saveU();ui();$('tm').classList.toggle('on',!!U.mark);toast(U.mark?'انگشتت را روی خط بکش':'ماژیک خاموش شد')};
+  $('ta').onclick=()=>{const k='a:'+qi;S.nt[k]=S.nt[k]?0:{q:qi,all:1};save();q(1);toast(S.nt[k]?'کل پاسخ به نکته‌ها رفت':'از نکته‌ها برداشته شد')};
+  $('tn').onclick=()=>{const k='n:'+qi,o=S.nt[k];sheet(`<h3>یادداشت من</h3><textarea id="ta2" placeholder="هرچی لازم داری بنویس یا بچسبان"></textarea><div class="bt"><button class="nb pri" id="ok">ذخیره</button><button class="nb" id="no">بستن</button></div>`,()=>{const t=$('ta2');t.value=o?o.n:'';t.focus();$('no').onclick=shut;$('ok').onclick=()=>{const v=t.value.trim();S.nt[k]=v?{q:qi,n:v}:0;save();shut();q(1)}})};
+  const N=()=>(kept()[qi]||[]);
+  app.querySelectorAll('[data-sg]').forEach(el=>{const p=el.dataset.sg;seg(el);el.querySelectorAll('[data-m]').forEach(s=>{const k=`t:${qi}:${p}:${s.dataset.m}`;s.classList.toggle('mm',!!S.nt[k]);s.onclick=()=>{if(!U.mark)return;S.nt[k]=S.nt[k]?0:{q:qi,p,m:+s.dataset.m,h:s.innerHTML.trim()};save();s.classList.toggle('mm',!!S.nt[k])}})});
+  app.querySelectorAll('.iw[data-p]').forEach(w=>{const p=w.dataset.p,m=w.firstChild,draw=()=>{w.querySelectorAll('u').forEach(u=>u.remove());N().filter(n=>n.p==p&&n.r).forEach(n=>w.insertAdjacentHTML('beforeend',n.r.map(r=>box(r)).join('')))};draw();
+    let a=null,cur=[];const pt=e=>{const b=w.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),Math.min(1,Math.max(0,(e.clientY-b.top)/b.height))]};
+    const clr=()=>w.querySelectorAll('u.lv').forEach(u=>u.remove());
+    w.onpointerdown=e=>{if(!U.mark||e.button)return;a=pt(e);cur=[];w.setPointerCapture(e.pointerId)};
+    w.onpointermove=e=>{if(!a)return;const b=pt(e),B=w.getBoundingClientRect();if(!cur.length&&Math.hypot((b[0]-a[0])*B.width,(b[1]-a[1])*B.height)<8)return;cur=pick(lines(m),a,b).map(r=>r.map(v=>Math.round(v*1000)));clr();w.insertAdjacentHTML('beforeend',cur.map(r=>box(r,'lv')).join(''))};
+    w.onpointercancel=()=>{a=null;cur=[];clr()};
+    w.onpointerup=e=>{if(!a)return;const s=a;a=null;clr();if(cur.length){const k='m:'+nid();S.nt[k]={q:qi,p,r:cur};cur=[];save();draw();return}
+      const hit=N().find(n=>n.p==p&&n.r&&n.r.some(r=>s[0]*1000>=r[0]&&s[0]*1000<=r[0]+r[2]&&s[1]*1000>=r[1]&&s[1]*1000<=r[1]+r[3]));if(hit){S.nt[hit.id]=0;save();draw();toast('هایلایت پاک شد')}};
+  });
+}
+addEventListener('keydown',e=>{if(!V||/TEXTAREA|INPUT/.test(e.target.tagName))return;if(e.key=='Escape')return shut();if(ov.firstChild)return;const g=k=>{const b=$(k);b&&!b.disabled&&b.click()};if(e.key=='ArrowLeft')g('nx');else if(e.key=='ArrowRight')g('pv');else if(/^[1-4]$/.test(e.key)){const b=app.querySelector(`.op [data-o="${e.key-1}"]`);b&&b.click()}});
+addEventListener('pagehide',()=>{if(V&&V.e!=null)save()});
+ui();lastQ&&lastQ.l&&(J(P.get(KEY+':pos'))||{}).l&&lastQ.l.some(k=>k in idx)?resume():home();
 </script>
 </body>
 </html>
