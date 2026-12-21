@@ -12,7 +12,7 @@ H = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(H); sys.p
 import exambook
 PIN, PUB = os.environ.get('PIN', ''), os.environ.get('PUB', '')
 NEW = {'neuro': ('نورولوژی', '#51508f', 'brain'), 'uro': ('ارولوژی', '#a0522d', 'kidney'), 'derm': ('پوست', '#b06a52', 'drop'), 'ent': ('گوش و حلق و بینی', '#3c7a72', 'headphones'),
-       'psych': ('روان‌پزشکی', '#7b5ea7', 'brain'), 'radio': ('رادیولوژی', '#4a5a6a', 'bone'), 'pharma': ('فارماکولوژی', '#4b7f3a', 'pill'), 'epi': ('آمار و اپیدمیولوژی', '#5d6b2f', 'book')}
+       'psych': ('روان‌پزشکی', '#7b5ea7', 'brain'), 'radio': ('رادیولوژی', '#4a5a6a', 'bone'), 'pharma': ('فارماکولوژی', '#4b7f3a', 'pill'), 'epi': ('آمار و اپیدمیولوژی', '#5d6b2f', 'book'), 'ethics': ('اخلاق پزشکی', '#7a6a4f', 'book')}
 fa = lambda n: str(n).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
 
 

@@ -65,7 +65,9 @@ html.mk .iw{touch-action:pan-y;cursor:crosshair}html.mk .im{overflow-x:hidden}ht
 .tx table{border-collapse:collapse;width:100%;font-size:.93em;line-height:1.8;margin:6px 0}.tx th,.tx td{border:1px solid var(--line);padding:6px 9px;text-align:right;vertical-align:top}.tx th{background:var(--soft)}.tw{overflow-x:auto}
 .algo .st{position:relative;background:var(--soft);border-radius:14px;padding:9px 13px;margin:8px 0;overflow:visible}.algo .k{display:block;font-weight:700;color:var(--acc);font-size:.88em}.algo .end{background:var(--oks)}.algo .end .k{color:var(--ok)}.algo .warn{background:var(--bads)}.algo .warn .k{color:var(--bad)}
 .algo .arrow{height:16px;font-size:0;position:relative}.algo .arrow:before{content:"";position:absolute;right:50%;top:-4px;height:20px;width:2px;background:var(--am)}.algo .split,.algo .br{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin:8px 0}.algo .split>div{border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:12px;padding:8px 11px}.algo .h{display:block;font-weight:700;color:var(--acc)}.algo ul{margin:4px 0;padding-right:18px}.algo .chips{display:flex;flex-wrap:wrap}.algo .chip{white-space:normal}
-.tx .mt{color:var(--sub);font-size:.86em}
+.tx hr{border:0;border-top:1px solid var(--line);margin:12px 0}.tx .mt{color:var(--sub);font-size:.86em}
+.tx .c1{color:var(--bad)}.tx .c2{color:var(--ok)}.tx .c3{color:#c4761a}.tx .c4{color:#8a5cb8}.tx .cap{text-align:center;color:var(--sub);font-size:.88em;line-height:1.85}.tx sup,.tx sub{line-height:0;font-size:.72em}.tx img,.otx img{cursor:zoom-in}.tx .ln{margin:6px auto 6px 0;border-radius:4px}.otx img{max-width:100%;border-radius:10px;display:block}
+.zi{position:fixed;inset:0;z-index:30;background:rgba(12,14,16,.93);overflow:auto;direction:ltr;overscroll-behavior:contain}.zi img{display:block;margin:auto;min-height:0;max-width:none;background:#fff}.zi div{min-width:100%;min-height:100%;width:max-content;display:grid;place-items:center;padding:56px 0 24px;box-sizing:border-box}.zi button{position:fixed;top:12px;right:14px;z-index:1;background:#fff;color:#111;border-radius:99px;padding:6px 18px;font-weight:700;font-size:13.5px}
 .mm{border-radius:4px;background:var(--mk);box-decoration-break:clone;-webkit-box-decoration-break:clone}html.mk [data-m]{cursor:pointer}
 details.cd summary{cursor:pointer;color:var(--sub);font-weight:700;font-size:13.5px;padding:1px 6px;list-style:none;display:flex;align-items:center;gap:8px}details.cd summary::-webkit-details-marker{display:none}details[open].cd summary{margin-bottom:10px}
 .my{white-space:pre-wrap;unicode-bidi:plaintext;background:var(--mks);border-radius:16px;padding:10px 14px;margin-bottom:12px}.my b{display:block;font-size:12.5px;color:var(--sub)}
@@ -196,7 +198,7 @@ function ans(d){
   +(my?`<div class="my"><b>یادداشت من</b>${my.n.replace(/[&<]/g,c=>c=='&'?'&amp;':'&lt;')}</div>`:'')+(d.note?`<div class="nt"><b>نکتهٔ رفرنس جدید</b><div data-sg="n">${d.note}</div></div>`:'')
   +`<div class="cd"><div class="ah"><span>پاسخ تشریحی</span><em>${keyT(d)}</em></div>${d.h?`<div class="tx" data-sg="x">${d.x}</div>`:imgs(d.a,'a')}</div>`
   +(d.ref?`<details class="cd"><summary>${IC.doc}${d.ref.t}</summary><div class="tx" data-sg="r">${d.ref.h}</div></details>`:'')
-  +(d.old?`<details class="cd"><summary>${IC.rev}نسخهٔ قدیمی سؤال و پاسخ</summary>${imgs(d.old.q,'oq')}${imgs(d.old.a,'oa')}</details>`:'');
+  +(d.old?`<details class="cd"><summary>${IC.rev}نسخهٔ قدیمی سؤال و پاسخ</summary>${d.old.h?`<div class="tx">${d.old.h}${d.old.o.map((o,k)=>`<p><b>${lab(d,k)}) </b>${o}</p>`).join('')}<hr>${d.old.x}</div>`:imgs(d.old.q,'oq')+imgs(d.old.a,'oa')}</details>`:'');
 }
 function q(keep){
   clearInterval(tick);const i=V.l[V.p],d=D[i],m=mine(i),sh=shown(i),e=exOf(i),live=V.e!=null&&!xs().done,no=i-EX[e].st+1;
@@ -272,6 +274,8 @@ function tools(i,d){
       const hit=N().find(n=>n.p==p&&n.r&&n.r.some(r=>s[0]*1000>=r[0]&&s[0]*1000<=r[0]+r[2]&&s[1]*1000>=r[1]&&s[1]*1000<=r[1]+r[3]));if(hit){S.nt[hit.id]=0;save();draw();toast('هایلایت پاک شد')}};
   });
 }
+// عکس و جدول داخل متن تایپی با یک لمس بزرگ می‌شود
+document.addEventListener('click',e=>{const m=e.target;if(m.tagName!='IMG'||U.mark||!m.closest('.tx'))return;const w=innerWidth,W=Math.max(w,Math.min(m.naturalWidth/1.15,w*2.6));ov.innerHTML=`<div class="zi"><button>بستن</button><div><img src="${m.src}" style="width:${W}px" alt=""></div></div>`;const z=ov.firstChild;z.scrollLeft=z.scrollWidth;z.onclick=e=>{if(e.target.tagName!='IMG')shut()}});
 addEventListener('keydown',e=>{if(!V||/TEXTAREA|INPUT/.test(e.target.tagName))return;if(e.key=='Escape')return shut();if(ov.firstChild)return;const g=k=>{const b=$(k);b&&!b.disabled&&b.click()};if(e.key=='ArrowLeft')g('nx');else if(e.key=='ArrowRight')g('pv');else if(/^[1-4]$/.test(e.key)){const b=app.querySelector(`.op [data-o="${e.key-1}"]`);b&&b.click()}});
 addEventListener('pagehide',()=>{if(V&&V.e!=null)save()});
 ui();lastQ&&lastQ.l&&(J(P.get(KEY+':pos'))||{}).l&&lastQ.l.some(k=>k in idx)?resume():home();
