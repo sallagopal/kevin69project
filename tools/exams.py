@@ -3,6 +3,7 @@
   PIN='رمز شخصی' PUB='رمز عمومی' python3 tools/exams.py list
   PIN=… PUB=… python3 tools/exams.py open COURSE out.html           (نسخهٔ کامل خود سلا)
   PIN=… PUB=… python3 tools/exams.py add COURSE sets.json [--pub]   (سِت جدید؛ --pub یعنی مهران هم ببینه، مثل تایمکس)
+  PIN=… PUB=… python3 tools/exams.py publish [COURSE …]             (کتاب کامل رو برای رمز عمومی هم می‌ذاره؛ بعد از هر add بزن. pw یعنی غلط‌های قبلی سلا توی نسخهٔ عمومی نمی‌ره)
   PIN=… PUB=… python3 tools/exams.py rebuild [COURSE …]             (بعد از عوض شدن قالب exambook.html)
 sets.json = [{"id":شناسهٔ یکتا,"s":منبع,"t":عنوان,"q":[سؤال‌ها طبق exambook.py]}] ؛ سِتی که id تکراری داشته باشه جای قبلی می‌شینه.
 هر درس یک کتاب مخفی کامل داره (exam-COURSE) و اگه منبع عمومی داشته باشه یک کتاب عمومی هم داره؛ rep توی کتاب مخفی، نسخهٔ عمومی رو از دید سلا برمی‌داره.
@@ -57,6 +58,13 @@ def main(a):
             pid = m.get('rep') or 'timex-' + c; m['rep'] = pid; pm = p.get(pid) or dict(id=pid, color=m['color'], icon=m['icon'], path=pid + '.html')
             pb = read(p[pid], PUB) if pid in p else dict(book, id=pid, sets=[], docs=[]); merge(pb, sets); put(pb, pm, False)
         put(book, m, True)
+    elif a[0] == 'publish':
+        for i in [b for b in hid() if b.startswith('exam-') and (len(a) == 1 or b[5:] in a[1:])]:
+            m, p = hid()[i], pub(); book = read(m, PIN); pid = m.get('rep') or 'timex-' + i[5:]; pm = p.get(pid) or dict(id=pid, color=m['color'], icon=m['icon'], path=pid + '.html')
+            old = read(p[pid], PUB) if pid in p else dict(key=book['key'], mig=[])
+            pb = dict(book, id=pid, key=old['key'], mig=old.get('mig', []), sets=[dict(s, q=[{k: v for k, v in q.items() if k != 'pw'} for q in s['q']]) for s in book['sets']])
+            put(pb, pm, False)
+            if m.get('rep') != pid: m['rep'] = pid; put(book, m, True)
     elif a[0] == 'rebuild':
         h, p = hid(), pub()
         for b in list(h.values()):
