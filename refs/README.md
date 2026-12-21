@@ -1,0 +1,7 @@
+# فایل‌های کاری قفل‌دار
+
+- `changes/*.bin`: متن تغییرات رفرنس ۱۴۰۵ برای هر درس (pulm ریه، nephro کلیه، endo غدد، gi گوارش، heme خون، rheum روماتولوژی، surg جراحی).
+- `exams/guide.bin`: دستور کار و اسکریپت‌های «آزمون هر درس».
+- `uro/`: بازنویسی ارولوژی.
+
+باز کردن: `REF_PIN='…' python3 tools/ref.py open refs/changes/pulm.bin OUT` (بیرون از ریپو).

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f4ef">
+<title>/*TITLE*/</title>
+<style>
+/*FONTS*/
+:root{
+  --bg:#f5f4ef;--card:#fff;--ink:#1d2320;--mut:#8a918c;--soft:#eceae3;
+  --acc:#1f6b5c;--acc-soft:#e3efeb;--ok:#2c8a5a;--ok-soft:#e2f2e8;--bad:#c2463a;--bad-soft:#f8e4e1;--sel:#2b5b8a;--sel-soft:#e4ecf5;
+  --bar:#dedcd4;--fade:rgba(245,244,239,0);--imgf:none;
+  --r:18px;--sh:0 1px 2px rgba(30,40,35,.05),0 6px 20px rgba(30,40,35,.05);
+}
+html[data-t=dark]{--bg:#141816;--card:#1d2321;--ink:#e6eae7;--mut:#8d9691;--soft:#2a312e;--acc:#5fb39d;--acc-soft:#22352f;--ok:#5cc28b;--ok-soft:#1f3529;--bad:#e8776b;--bad-soft:#3a2522;--sel:#7fb0e0;--sel-soft:#1f2c3a;--bar:#2f3633;--fade:rgba(20,24,22,0);--imgf:invert(.88) hue-rotate(180deg) contrast(1.05);--sh:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{transition:background .25s,color .25s}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:Estedad,Tahoma,sans-serif;font-size:15px;line-height:1.8}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:disabled{opacity:.3;cursor:default}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 110px}
+
+/* home */
+.hero{padding:22px 4px 18px}
+.hero h1{font-weight:900;font-size:24px;line-height:1.3;margin:0;letter-spacing:-.3px}
+.hero p{margin:4px 0 0;color:var(--mut);font-weight:300}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;margin:0 0 18px}
+.seg button{flex:1;padding:9px 0;border-radius:11px;color:var(--mut);font-weight:700;font-size:14px;transition:.2s}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.list{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;text-align:right;border-bottom:1px solid var(--soft)}
+.row:last-child{border-bottom:0}
+.num{width:38px;height:38px;border-radius:12px;background:var(--acc-soft);color:var(--acc);font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
+.row .mid{flex:1;min-width:0}
+.row b{display:block;font-weight:700;font-size:15px;line-height:1.5}
+.row small{color:var(--mut);font-size:12.5px}
+.prog{height:4px;background:var(--soft);border-radius:4px;margin-top:6px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.score{font-weight:900;color:var(--acc);font-size:15px}
+.chev{color:#c4c8c3;font-size:18px}
+.links{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.chip{background:var(--card);box-shadow:var(--sh);border-radius:12px;padding:9px 14px;font-size:13.5px;font-weight:700}
+.chip em{font-style:normal;color:var(--mut);font-weight:400;margin-right:4px}
+.chip.ghost{background:none;box-shadow:none;color:var(--mut);font-weight:400}
+
+/* question */
+.top{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 80%,var(--fade));padding:10px 0 12px;margin:-16px 0 4px}
+.top .r1{display:flex;align-items:center;gap:6px}
+.top .r1,.hero{padding-left:max(0px,calc(92px - max(0px,(100vw - 760px)/2)))}
+.ib{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--card);box-shadow:var(--sh);font-size:17px;flex:none}
+.ib svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib.on{color:#c79a1e}.ib.on svg{fill:currentColor}
+.ttl{flex:1;font-weight:700;font-size:15px;padding:0 6px;line-height:1.3}
+.ttl small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.zt{font-size:12px;font-weight:700}
+.bars{display:flex;gap:3px;margin-top:10px}
+.bars i{flex:1;height:6px;border-radius:6px;background:var(--bar);cursor:pointer}
+.bars i.a{background:#9fb6cf}.bars i.ok{background:var(--ok)}.bars i.bad{background:var(--bad)}
+.bars i.cur{outline:2px solid var(--ink);outline-offset:1px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:10px 6px;overflow-x:auto;margin-bottom:14px}
+.card img{display:block;width:var(--z,100%);max-width:none;height:auto;filter:var(--imgf)}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 16px}
+.opts button{background:var(--card);box-shadow:var(--sh);border-radius:16px;padding:13px 0;font-weight:900;font-size:18px;border:2px solid transparent;transition:.15s}
+.opts button.sel{border-color:var(--sel);background:var(--sel-soft);color:var(--sel)}
+.opts button.ok{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.opts button.bad{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.ahead{display:flex;align-items:center;justify-content:space-between;padding:2px 8px 8px;font-weight:700;font-size:14px}
+.tag{background:var(--ok-soft);color:var(--ok);border-radius:10px;padding:2px 12px;font-size:13px;font-weight:700}
+.peek{display:block;margin:0 auto 14px;color:var(--acc);font-weight:700;font-size:14px;padding:8px 16px}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(var(--fade),var(--bg) 35%)}
+.foot .in{max-width:760px;margin:0 auto;display:flex;gap:10px}
+.nb{flex:1;background:var(--card);box-shadow:var(--sh);border-radius:14px;padding:12px 0;font-weight:700}
+html[data-t=dark] .nb.pri{color:#0f1a16}
+.nb.pri{background:var(--acc);color:#fff}
+.nb.warn{background:var(--ink);color:var(--bg)}
+.hero{display:flex;align-items:flex-start;gap:10px}.hero .tx{flex:1}
+
+/* result */
+.res{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:26px 18px;text-align:center;margin:10px 0 14px}
+.ring{position:relative;width:150px;height:150px;margin:0 auto 14px}
+.ring svg{transform:rotate(-90deg)}
+.ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring b{font-weight:900;font-size:32px;line-height:1}
+.ring small{color:var(--mut);font-size:12px;margin-top:4px}
+.stats{display:flex;justify-content:center;gap:24px}
+.stats div{font-size:13px;color:var(--mut)}
+.stats b{display:block;font-size:20px;font-weight:900;color:var(--ink)}
+.note{color:var(--mut);font-size:12px;font-weight:300;margin-top:14px}
+.empty{text-align:center;color:var(--mut);padding:30px 0}
+.sec{font-weight:900;font-size:17px;margin:22px 4px 10px;display:flex;align-items:center;gap:8px}
+.sec:before{content:"";width:6px;height:18px;border-radius:4px;background:var(--acc)}
+.sec small{color:var(--mut);font-weight:400;font-size:12.5px}
+.bdg{display:inline-block;border-radius:10px;padding:3px 12px;font-size:12.5px;font-weight:700;margin:0 0 8px}
+.bdg.up{background:var(--sel-soft);color:var(--sel)}.bdg.rm{background:var(--soft);color:var(--mut)}
+.nt{background:var(--sel-soft);border-right:4px solid var(--sel);border-radius:14px;padding:12px 14px;margin:0 0 14px;line-height:2}.nt b{display:block;color:var(--sel);font-size:13.5px}
+.tx{padding:6px 12px;font-size:calc(15.5px*var(--zf,1));line-height:2.05}.tx p{margin:0 0 8px}.tx .lab{direction:ltr;text-align:left;font-weight:700}.tx ol{list-style:none;margin:8px 0 0;padding:0}.tx li{margin:4px 0}.tx li b{color:var(--acc)}
+.old summary{cursor:pointer;color:var(--mut);font-weight:700;font-size:13.5px;padding:4px 10px}.old img{opacity:.75}
+.num{font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="foot" id="foot" style="display:none"><div class="in" id="footin"></div></div>
+<script>
+const BK=/*BOOK*/;
+const D=BK.q,EX=BK.sets;
+
+const LL=['الف','ب','ج','د'],LN=['۱','۲','۳','۴'];const lab=(d,o)=>(d.n?LN:LL)[o];
+const ks=d=>d.k==null?[]:[].concat(d.k);const okk=(d,o)=>ks(d).includes(o);const isBad=(d,o)=>d.k!=null&&!okk(d,o);const keyT=d=>d.k==null?'بدون کلید قطعی':ks(d).length==4?'هر چهار گزینه':'گزینهٔ '+ks(d).map(k=>lab(d,k)).join(' و ');
+const sec=[...new Set(EX.map(x=>x.s))];EX.forEach(x=>{x.e=EX.filter(y=>y.s==x.s).indexOf(x)+1});
+const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]).replace('.','٫').replace('-','−');
+const KEY=window.__KEY||BK.key;
+let S={mode:'practice',ans:{},exam:{},star:{},zoom:100,theme:null};
+try{const s=localStorage.getItem(KEY);if(s)S=Object.assign(S,JSON.parse(s));}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const curT=()=>S.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+const applyT=()=>{const d=curT();document.documentElement.dataset.t=d;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d=='dark'?'#141816':'#f5f4ef';document.querySelectorAll('.tb').forEach(b=>b.innerHTML=d=='dark'?IC.sun:IC.moon)};
+const togT=()=>{S.theme=curT()=='dark'?'light':'dark';save();applyT()};
+const setZ=()=>{document.documentElement.style.setProperty('--z',S.zoom+'%');document.documentElement.style.setProperty('--zf',1+(S.zoom-100)/250)};
+let V={list:[],pos:0,exam:null,title:''};
+const $=id=>document.getElementById(id);
+const app=$('app'),foot=$('foot'),footin=$('footin');
+const img=b=>`<img loading="lazy" alt="" src="data:image/webp;base64,${b}">`;
+const range=e=>Array.from({length:EX[e].n},(_,i)=>EX[e].st+i);
+const exOf=i=>EX.findIndex(x=>i>=x.st&&i<x.st+x.n);
+const exName=e=>EX[e].t;
+const id=i=>D[i].i;
+const idx={};D.forEach((d,i)=>idx[d.i]=i);
+const IC={
+  back:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  moon:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+  star:'<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>'
+};
+function footer(h){if(!h){foot.style.display='none';return}foot.style.display='block';footin.innerHTML=h;}
+function row(e){
+  const r=S.exam[EX[e].id],n=EX[e].n;let sub,right='<span class="chev">‹</span>',pr=0;
+  if(S.mode=='exam'){
+    if(r&&r.done){sub=`درست ${fa(r.c)} • غلط ${fa(r.w)}`;right=`<span class="score">${fa(r.pct)}٪</span>`;pr=100;}
+    else if(r){const k=Object.keys(r.a).length;sub=`نیمه‌کاره • ${fa(k)} از ${fa(n)}`;pr=k/n*100;}
+    else sub='شروع نشده';
+  }else{
+    const ids=range(e).filter(i=>S.ans[id(i)]!=null),c=ids.filter(i=>okk(D[i],S.ans[id(i)])).length;
+    sub=ids.length?`${fa(ids.length)} از ${fa(n)} • ${fa(c)} درست`:'شروع نشده';pr=ids.length/n*100;
+  }
+  return `<button class="row" data-e="${e}"><span class="num">${fa(EX[e].e)}</span><span class="mid"><b>${EX[e].t}</b><small>${sub}</small>${pr?`<div class="prog"><i style="width:${pr}%"></i></div>`:''}</span>${right}</button>`;
+}
+function home(){
+  footer('');
+  let h=`<div class="hero"><div class="tx"><h1>${BK.title}</h1><p>${fa(D.length)} سؤال • پاسخ تشریحی زیر هر سؤال</p></div><button class="ib tb" id="th"></button></div>
+  <div class="seg"><button data-m="practice" class="${S.mode=='practice'?'on':''}">تمرین</button><button data-m="exam" class="${S.mode=='exam'?'on':''}">آزمون</button></div>`;
+  for(const s of sec){
+    const es=EX.map((x,i)=>i).filter(i=>EX[i].s==s);
+    h+=`<div class="sec">${s}<small>${fa(es.reduce((a,i)=>a+EX[i].n,0))} سؤال</small></div><div class="list">${es.map(row).join('')}${(BK.docs||[]).map((d,i)=>d.s==s?`<button class="row" data-d="${i}"><span class="num">✎</span><span class="mid"><b>${d.t}</b><small>نکته‌ها</small></span><span class="chev">‹</span></button>`:'').join('')}</div>`;
+  }
+  const nb=Object.keys(S.star).filter(k=>S.star[k]&&k in idx).length;
+  const nw=Object.keys(S.ans).filter(k=>k in idx&&isBad(D[idx[k]],S.ans[k])).length;
+  const nu=D.filter(d=>d.h||d.note).length;
+  h+=`<div class="links"><button class="chip" id="bs">نشان‌دارها<em>${fa(nb)}</em></button><button class="chip" id="bw">غلط‌های تمرین<em>${fa(nw)}</em></button>${nu?`<button class="chip" id="bu">تغییرکرده‌ها در رفرنس جدید<em>${fa(nu)}</em></button>`:''}<button class="chip ghost" id="rs">پاک کردن همه</button></div>`;
+  app.innerHTML=h;
+  applyT();$('th').onclick=togT;
+  app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;save();home()});
+  app.querySelectorAll('.row').forEach(b=>b.onclick=()=>b.dataset.d!=null?doc(+b.dataset.d):openExam(+b.dataset.e));
+  $('bs').onclick=()=>{const l=Object.keys(S.star).filter(k=>S.star[k]&&k in idx).map(k=>idx[k]).sort((a,b)=>a-b);if(l.length)openList(l,'نشان‌دارها')};
+  $('bw').onclick=()=>{const l=Object.keys(S.ans).filter(k=>k in idx&&isBad(D[idx[k]],S.ans[k])).map(k=>idx[k]).sort((a,b)=>a-b);if(l.length)openList(l,'غلط‌های تمرین')};
+  if($('bu'))$('bu').onclick=()=>openList(D.map((d,i)=>i).filter(i=>D[i].h||D[i].note),'تغییرکرده‌ها');
+  let arm=0;$('rs').onclick=()=>{if(Date.now()-arm<4000){S.ans={};S.exam={};save();home()}else{arm=Date.now();$('rs').textContent='برای پاک شدن دوباره بزن'}};
+  window.scrollTo(0,0);
+}
+function doc(i){const d=BK.docs[i];app.innerHTML=`<div class="top"><div class="r1"><button class="ib" id="hm">${IC.back}</button><div class="ttl">${d.t}</div><button class="ib tb" id="th"></button></div></div><div class="card">${d.im.map(img).join('')}</div>`;footer('');applyT();$('th').onclick=togT;$('hm').onclick=home;window.scrollTo(0,0)}
+function openExam(e){
+  V.list=range(e);V.pos=0;V.title=null;V.ex=e;
+  if(S.mode=='exam'){V.exam=e;const x=EX[e].id;if(!S.exam[x])S.exam[x]={a:{},done:false};save();if(S.exam[x].done)return result(e);}
+  else V.exam=null;
+  q();
+}
+function openList(l,t){V.list=l;V.pos=0;V.title=t;V.exam=null;q();}
+const xs=()=>S.exam[EX[V.exam].id];
+const mine=i=>V.exam!=null?xs().a[id(i)]:S.ans[id(i)];
+const shown=i=>V.exam!=null?xs().done:S.ans[id(i)]!=null;
+const noteB=d=>d.note?`<div class="nt"><b>نکتهٔ رفرنس جدید</b>${d.note}</div>`:'';
+const ansBlock=d=>`${noteB(d)}<div class="card"><div class="ahead"><span>پاسخ تشریحی</span><span class="tag">${keyT(d)}</span></div>${d.h?`<div class="tx">${d.x}</div>`:d.a.map(img).join('')}</div>`+(d.old?`<details class="card old"><summary>نسخهٔ قدیمی سؤال و پاسخ</summary>${d.old.q.concat(d.old.a).map(img).join('')}</details>`:'');
+const badge=d=>d.h?'<div class="bdg up">بازنویسی‌شده بر اساس رفرنس جدید</div>':d.r?'<div class="bdg rm">نکتهٔ این سؤال از رفرنس جدید حذف شده</div>':'';
+const qBody=d=>d.h?`<div class="tx">${d.h}<ol>${d.o.map((o,i)=>`<li><b>${lab(d,i)})</b> ${o}</li>`).join('')}</ol></div>`:d.q.map(img).join('');
+function q(keep){
+  const i=V.list[V.pos],d=D[i],m=mine(i),sh=shown(i),e=exOf(i),qn=i-EX[e].st+1;
+  const head=V.title?V.title:exName(e);
+  const sub=V.title?`${exName(e)} • سؤال ${fa(qn)} — ${fa(V.pos+1)} از ${fa(V.list.length)}`:`سؤال ${fa(qn)} از ${fa(EX[e].n)}`;
+  let h=`<div class="top"><div class="r1"><button class="ib" id="hm">${IC.back}</button><div class="ttl">${head}<small>${sub}</small></div>
+  <button class="ib tb" id="th"></button><button class="ib zt" id="zm">×${fa((S.zoom/100).toString())}</button><button class="ib ${S.star[id(i)]?'on':''}" id="st">${IC.star}</button></div>`;
+  h+=`<div class="bars">`+V.list.map((j,k)=>{const mm=mine(j);let c=k==V.pos?'cur ':'';if(mm!=null)c+=shown(j)?(isBad(D[j],mm)?'bad':'ok'):'a';return`<i class="${c}" data-k="${k}"></i>`}).join('')+`</div></div>`;
+  h+=`${badge(d)}<div class="card">${qBody(d)}</div><div class="opts">`;
+  for(let o=0;o<4;o++){let c='';if(sh){if(okk(d,o))c='ok';else if(o==m)c=d.k==null?'sel':'bad';}else if(o==m)c='sel';h+=`<button data-o="${o}" class="${c}">${lab(d,o)}</button>`;}
+  h+=`</div>`;
+  if(sh)h+=ansBlock(d);
+  else if(V.exam==null)h+=`<button class="peek" id="rv">نمایش پاسخ بدون جواب دادن</button><div id="slot"></div>`;
+  app.innerHTML=h;
+  const inExam=V.exam!=null&&!xs().done;
+  footer(`<button class="nb" id="pv" ${V.pos==0?'disabled':''}>قبلی</button>`+(inExam?`<button class="nb warn" id="fin">پایان آزمون</button>`:'')+`<button class="nb pri" id="nx" ${V.pos==V.list.length-1?'disabled':''}>بعدی</button>`);
+  applyT();$('th').onclick=togT;
+  $('hm').onclick=home;
+  $('zm').onclick=()=>{S.zoom=S.zoom==100?140:S.zoom==140?180:100;save();setZ();$('zm').textContent='×'+fa((S.zoom/100).toString())};
+  $('st').onclick=()=>{S.star[id(i)]=!S.star[id(i)];save();$('st').classList.toggle('on',!!S.star[id(i)])};
+  app.querySelectorAll('.bars i').forEach(x=>x.onclick=()=>{V.pos=+x.dataset.k;q()});
+  app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
+    if(sh)return;const o=+b.dataset.o;
+    if(V.exam!=null){const a=xs().a;if(a[id(i)]===o)delete a[id(i)];else a[id(i)]=o;}
+    else S.ans[id(i)]=o;
+    save();q(true);
+  });
+  const rv=$('rv');if(rv)rv.onclick=()=>{rv.remove();$('slot').outerHTML=ansBlock(d)};
+  $('pv').onclick=()=>{V.pos--;q()};
+  $('nx').onclick=()=>{V.pos++;q()};
+  const fin=$('fin');if(fin)fin.onclick=()=>{
+    if(fin.dataset.arm)finish(V.exam);
+    else{fin.dataset.arm=1;fin.textContent=`${fa(Object.keys(xs().a).length)} از ${fa(EX[V.exam].n)} • تأیید`;}
+  };
+  if(!keep)window.scrollTo(0,0);
+}
+function finish(e){
+  const r=S.exam[EX[e].id],n=range(e).filter(i=>D[i].k!=null).length||1;let c=0,w=0;
+  range(e).forEach(i=>{const m=r.a[id(i)];if(m!=null){if(okk(D[i],m))c++;else if(isBad(D[i],m))w++;}});
+  r.done=true;r.c=c;r.w=w;r.pct=Math.round((3*c-w)/(3*n)*1000)/10;save();result(e);
+}
+function result(e){
+  const r=S.exam[EX[e].id],n=range(e).filter(i=>D[i].k!=null).length;V.exam=e;V.list=range(e);V.title=null;
+  const C=2*Math.PI*64,f=Math.max(0,r.pct)/100;
+  app.innerHTML=`<div class="top"><div class="r1"><button class="ib" id="hm">${IC.back}</button><div class="ttl">نتیجهٔ ${exName(e)}</div></div></div>
+  <div class="res"><div class="ring"><svg width="150" height="150"><circle cx="75" cy="75" r="64" stroke="var(--soft)" stroke-width="12" fill="none"/><circle cx="75" cy="75" r="64" stroke="${r.pct<0?'var(--bad)':'var(--acc)'}" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${C*f} ${C}"/></svg><div><b>${fa(r.pct)}٪</b><small>با نمرهٔ منفی</small></div></div>
+  <div class="stats"><div><b>${fa(r.c)}</b>درست</div><div><b>${fa(r.w)}</b>غلط</div><div><b>${fa(n-r.c-r.w)}</b>نزده</div></div>
+  <div class="note">هر سه جواب غلط، یک جواب درست را خنثی می‌کند.</div></div>`;
+  footer(`<button class="nb" id="again">دوباره بزن</button><button class="nb pri" id="rvw">مرور با پاسخ‌ها</button>`);
+  $('hm').onclick=home;
+  $('rvw').onclick=()=>{V.pos=0;q()};
+  $('again').onclick=()=>{S.exam[EX[e].id]={a:{},done:false};save();V.pos=0;q()};
+  window.scrollTo(0,0);
+}
+applyT();setZ();home();
+</script>
+</body>
+</html>
