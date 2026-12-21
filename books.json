@@ -68,7 +68,8 @@
       "icon": "drop",
       "path": "urology-atropine-2.html",
       "enc": 1,
-      "file": "uro-atropine-2.bin"
+      "file": "uro-atropine-2.bin",
+      "v": 2
     },
     {
       "id": "infectious",
