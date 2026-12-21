@@ -148,6 +148,7 @@ function row(e){
   return `<button class="row" data-e="${e}"><span class="num">${fa(EX[e].e)}</span><span class="mid"><b>${EX[e].t}</b><small>${sub}</small>${pr?`<div class="prog"><i style="width:${pr}%"></i></div>`:''}</span>${right}</button>`;
 }
 function home(){
+  S.last=null;save();
   footer('');
   let h=`<div class="hero"><div class="tx"><h1>${BK.title}</h1><p>${fa(D.length)} سؤال • پاسخ تشریحی زیر هر سؤال</p></div><button class="ib tb" id="th"></button></div>
   <div class="seg"><button data-m="practice" class="${S.mode=='practice'?'on':''}">تمرین</button><button data-m="exam" class="${S.mode=='exam'?'on':''}">آزمون</button></div>`;
@@ -217,6 +218,7 @@ function q(keep){
     if(fin.dataset.arm)finish(V.exam);
     else{fin.dataset.arm=1;fin.textContent=`${fa(Object.keys(xs().a).length)} از ${fa(EX[V.exam].n)} • تأیید`;}
   };
+  S.last={l:V.list.map(id),p:V.pos,t:V.title,e:V.exam!=null?EX[V.exam].id:null};save();
   if(!keep)window.scrollTo(0,0);
 }
 function finish(e){
@@ -237,7 +239,9 @@ function result(e){
   $('again').onclick=()=>{S.exam[EX[e].id]={a:{},done:false};save();V.pos=0;q()};
   window.scrollTo(0,0);
 }
-applyT();setZ();home();
+applyT();setZ();
+(()=>{const l=S.last;if(l){const L=l.l.map(k=>idx[k]).filter(i=>i!=null),e=l.e?EX.findIndex(x=>x.id==l.e):null;
+  if(L.length&&e!==-1&&(e==null||S.exam[l.e])){V={list:L,pos:Math.min(l.p,L.length-1),exam:e,title:l.t};return q()}}home()})();
 </script>
 </body>
 </html>
