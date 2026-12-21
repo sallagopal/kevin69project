@@ -5,3 +5,4 @@
 - `uro/`: بازنویسی ارولوژی.
 
 باز کردن: `REF_PIN='…' python3 tools/ref.py open refs/changes/pulm.bin OUT` (بیرون از ریپو).
+- `inf-sum/guide.bin`: دستور کار، تقسیم چت‌ها و ابزار جمع‌بندی «بانک سؤال عفونی» (از `GUIDE.md` شروع کن).
