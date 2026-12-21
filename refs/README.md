@@ -7,3 +7,4 @@
 باز کردن: `REF_PIN='…' python3 tools/ref.py open refs/changes/pulm.bin OUT` (بیرون از ریپو).
 - `inf-sum/guide.bin`: دستور کار، تقسیم چت‌ها و ابزار جمع‌بندی «بانک سؤال عفونی» (از `GUIDE.md` شروع کن).
 - `nephro-sum/guide.bin`: دستور کار، متن کتاب، کلیدها و قالب «جمع‌بندی نفرولوژی» (از `GUIDE.md` شروع کن).
+- `neuro-sum/guide.bin`: دستور کار، تقسیم چت‌ها و ابزار «جمع‌بندی نورولوژی» (از `GUIDE.md` شروع کن).
