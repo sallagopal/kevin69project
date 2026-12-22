@@ -91,6 +91,7 @@ h1{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highligh
 <div class="acts">
 <button class="btn" id="upd" type="button"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg>بروزرسانی</button>
 <button class="btn pri" id="inst" type="button" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>نصب برنامه</button>
+<button class="btn" id="sync" type="button" hidden><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 18Z"/><path d="m10 13.5 2 2 3.5-3.5"/></svg>همگام‌سازی</button>
 <span class="stat" id="stat"></span>
 </div>
 <section id="cont" aria-label="در حال مطالعه" hidden></section>
@@ -175,7 +176,7 @@ function checkStale(){if(!staleKey)return;staleKey=false;askPin(null);$('pinm').
 function setData(data){
  PUB=Array.isArray(data&&data.books)?data.books:[];LOCK=(data&&data.lock)||null;
 }
-async function rebuild(){await openHidden();const rep=new Set(HID.map(b=>b.rep));BOOKS=[...PUB.filter(b=>!rep.has(b.id)),...HID];}
+async function rebuild(){await openHidden();const rep=new Set(HID.map(b=>b.rep));BOOKS=[...PUB.filter(b=>!rep.has(b.id)),...HID];await initSync()}
 const locked=b=>b.enc===1&&!K.s;
 const bookUrl=b=>'../books/'+encodeURIComponent(b.file)+'?v='+encodeURIComponent(b.v||1);
 
@@ -184,7 +185,8 @@ function net(){document.body.classList.toggle('offline',!navigator.onLine)}
 addEventListener('online',net);addEventListener('offline',net);net();
 
 // ── در حال مطالعه: آخرین زمان خوندن هر کتاب ──
-const who=()=>K.p?'lib-ex-recent:':'lib-ex-recent:';
+const who=()=>RP;
+const RP='lib-ex-recent:',DP='lib-ex-d:';
 let cur=null;
 const touch=id=>store.set(who()+id,Date.now());
 function reading(){
@@ -209,6 +211,7 @@ function render(){
  const groups=[...new Set(list.map(b=>b.shelf))];
  $('shelves').innerHTML=list.length?groups.map(g=>`<h2>${esc(g)}</h2><div class="shelf">${list.filter(b=>b.shelf===g).map(b=>card(b)).join('')}</div>`).join('')
   :`<p class="empty">${BOOKS.length?'کتابی با این اسم پیدا نشد.':'هنوز کتابی دانلود نشده. اینترنت رو وصل کن و «بروزرسانی» رو بزن.'}</p>`;
+ $('sync').hidden=!SYNC;
  $('count').textContent=fa(BOOKS.length)+' درس'+(navigator.onLine?'':' · آفلاین');
  const now=v?[]:reading();$('cont').hidden=!now.length;
  $('cont').innerHTML=now.length?`<h2>در حال مطالعه</h2><div class="strip">${now.map(([b,t])=>card(b,ago(t))).join('')}</div>`:'';
@@ -258,6 +261,9 @@ $('upd').onclick=()=>update(false);
 let fromShelf=false;
 function open(id){const b=byId(id);if(b&&locked(b))return askPin(id);if(location.hash!=='#'+id){fromShelf=true;location.hash=id}else route()}
 let blobUrl=null,loading=0;
+// حافظهٔ کتاب‌ها با پیشوند جدا، تا اگه کتابخونهٔ اصلی هم روی همین دستگاه بود قاطی نشن
+const SHIM='(function(){var P='+JSON.stringify(DP)+',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){s.call(this,P+k,v)};S.removeItem=function(k){r.call(this,P+k)}})();';
+try{if(!store.get('lib-ex-mv')){if(!store.get('lib-ks')&&!store.get('lib-kp'))for(const k of Object.keys(localStorage))if(!/^(lib-|recent-)/.test(k)&&store.get(DP+k)==null)store.set(DP+k,store.get(k));store.set('lib-ex-mv','1')}}catch(e){}
 const bookKey=async b=>{const m=b.enc===2?K.p:K.s;return b.k?aes(await dec(m,ub(b.k))):m};
 const gunz=buf=>new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 async function bookSrc(b){
@@ -269,7 +275,7 @@ async function bookSrc(b){
  if(b.z)raw=await gunz(raw);
  let html=new TextDecoder().decode(raw);
  const dir=location.pathname.replace(/[^/]*$/,'');
- const inj='<script>window.__BOOKPATH='+JSON.stringify(dir+'books/'+(b.path||b.file))+'<\/script>';
+ const inj='<script>'+SHIM+'window.__BOOKPATH='+JSON.stringify(dir+'books/'+(b.path||b.file))+'<\/script>';
  const m=html.match(/<head\b[^>]*>/i)||html.match(/<html\b[^>]*>/i);
  html=m?html.slice(0,m.index+m[0].length)+inj+html.slice(m.index+m[0].length):inj+html;
  if(blobUrl)URL.revokeObjectURL(blobUrl);
@@ -281,6 +287,7 @@ async function route(){
  const r=$('reader'),f=$('frame');
  if(b&&locked(b)){location.hash='';askPin(b.id);return}
  if(b){
+  if(!$('reader').classList.contains('on')&&SYNC){toast('در حال باز کردن…');await pullFirst();if(decodeURIComponent(location.hash.slice(1))!==id)return}
   const key=b.id+'@'+(b.v||1);
   if(f.dataset.book!==key){
    const n=++loading;
@@ -292,7 +299,7 @@ async function route(){
   r.classList.add('on');r.setAttribute('aria-hidden','false');$('ctl').hidden=false;document.body.classList.add('reading');document.title=b.title;
  }else{
   if(cur){touch(cur);cur=null}
-  r.classList.remove('on');r.setAttribute('aria-hidden','true');$('ctl').hidden=true;document.body.classList.remove('reading');document.title='آزمون‌ها';exitFull();render();
+  r.classList.remove('on');r.setAttribute('aria-hidden','true');$('ctl').hidden=true;document.body.classList.remove('reading');document.title='آزمون‌ها';exitFull();render();sync();
  }
 }
 addEventListener('hashchange',route);
@@ -318,7 +325,7 @@ function askPin(id){
 const closePin=()=>{$('pin').hidden=true;pinFor=null};
 $('pinx').onclick=closePin;
 $('pin').addEventListener('click',e=>{if(e.target.id==='pin')closePin()});
-$('pinlock').onclick=async()=>{['lib-ex-ks','lib-ex-kp','lib-ex-sync','lib-ex-sync-f','lib-ex-sync-gf'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});K.s=K.p=null;await rebuild();closePin();render();toast('قفل شد 🔒')};
+$('pinlock').onclick=async()=>{['lib-ex-ks','lib-ex-kp','lib-ex-sync','lib-ex-sync-f','lib-ex-sync-gf'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});K.s=K.p=null;SYNC=null;await rebuild();closePin();render();toast('قفل شد 🔒')};
 $('pinf').onsubmit=async e=>{
  e.preventDefault();
  const pin=$('pini').value.trim(),msg=$('pinm');
@@ -340,7 +347,7 @@ $('pinf').onsubmit=async e=>{
   const go=pinFor;closePin();render();
   toast('باز شد ✓ آزمون‌ها دارن دانلود می‌شن…');
   if(navigator.onLine)update(true);
-  if(go&&byId(go))open(go);
+  if(go&&byId(go))open(go);else sync();
  }finally{$('pinok').disabled=false}
 };
 document.querySelector('h1').addEventListener('click',()=>{
@@ -348,7 +355,87 @@ document.querySelector('h1').addEventListener('click',()=>{
  if(taps.length>=5){taps=[];askPin(null)}
 });
 
-addEventListener('visibilitychange',()=>{if(document.hidden&&cur)touch(cur)});
+// ── همگام‌سازی خودکار ──
+// تنظیماتش (LOCK.y) با رمز همین نسخه قفله؛ کاربر هیچ کاری نمی‌کنه. جواب‌ها رمزنگاری‌شده توی یه مخزن خصوصی جدا می‌رن (tools/share.py set-sync).
+let SYNC=null,syncQ=Promise.resolve(),lastPull=0;
+const b64=a=>{a=new Uint8Array(a);let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)};
+const hh=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(b>>>0).toString(36)+'.'+(a>>>0).toString(36)+'.'+s.length};
+function mg(a,b){ // a = این دستگاه، b = اون یکی؛ هیچ‌چیزی گم نشه
+ if(Array.isArray(a)&&Array.isArray(b)){
+  const key=x=>x&&typeof x==='object'&&!Array.isArray(x)&&x.id!=null?'i'+x.id:'j'+JSON.stringify(x);
+  const m=new Map(b.map(x=>[key(x),x]));
+  for(const x of a){const k=key(x);m.set(k,m.has(k)?mg(x,m.get(k)):x)}
+  return[...m.values()];
+ }
+ if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b)){
+  const o={...b};for(const k in a)o[k]=k in b?mg(a[k],b[k]):a[k];return o;
+ }
+ return a;
+}
+function merge(lv,rv){try{return JSON.stringify(mg(JSON.parse(lv),JSON.parse(rv)))}catch(e){return lv}}
+const zip=buf=>new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+async function initSync(){
+ SYNC=null;if(!K.s||!LOCK||!LOCK.y||!('CompressionStream' in window))return;
+ try{const c=JSON.parse(new TextDecoder().decode(await dec(K.s,ub(LOCK.y))));SYNC={t:c.t,r:c.r,g:c.r+'|'+c.k.slice(0,8),k:await subtle.importKey('raw',ub(c.k),'AES-GCM',false,['encrypt','decrypt'])}}catch(e){}
+}
+const gh=(S,opt={},acc='application/vnd.github+json')=>fetch('https://api.github.com/repos/'+S.r+'/contents/sync.bin',{...opt,cache:'no-store',headers:{Authorization:'Bearer '+S.t,Accept:acc}});
+const mine=k=>k.startsWith(DP)||k.startsWith(RP);
+const localData=()=>{const o={};try{for(const k of Object.keys(localStorage))if(mine(k)&&!/:(pos|cvh2)$/.test(k))o[k]=localStorage.getItem(k)}catch(e){}return o};
+const getBase=S=>{try{const b=JSON.parse(store.get('lib-ex-sync-base')||'{}');return b.g===S.g&&b.h?b.h:{}}catch(e){return{}}};
+function dirty(){if(!SYNC)return false;const L=localData(),B=getBase(SYNC);for(const k in L)if(hh(L[k])!==B[k])return true;return false}
+async function readRemote(S){
+ const r=await gh(S);if(r.status===404)return{sha:null,d:{}};if(!r.ok)throw new Error('gh'+r.status);
+ const j=await r.json();let c;
+ if(j.content)c=ub(j.content.replace(/\s/g,''));
+ else{const q=await gh(S,{},'application/vnd.github.raw+json');if(!q.ok)throw new Error('gh'+q.status);c=await q.arrayBuffer()}
+ return{sha:j.sha,d:JSON.parse(new TextDecoder().decode(await gunz(await dec(S.k,c))))};
+}
+async function runSync(){
+ const S=SYNC;if(!S)return 0;
+ const {sha,d:R}=await readRemote(S),reading=$('reader').classList.contains('on');
+ const L=localData(),B=getBase(S),nb={...B},out={...R};let push=false,applied=0,moved=false;
+ for(const k of new Set([...Object.keys(L),...Object.keys(R)])){
+  const lv=L[k]??null,rv=R[k]??null;
+  if(lv===rv){nb[k]=hh(lv);continue}
+  const lc=lv!=null&&hh(lv)!==B[k],rc=rv!=null&&hh(rv)!==B[k];
+  const v=lv==null?rv:rv==null?lv:k.startsWith(RP)?String(Math.max(+lv||0,+rv||0)):lc&&!rc?lv:rc&&!lc?rv:merge(lv,rv);
+  if(v!==rv){out[k]=v;push=true}
+  if(v!==lv){
+   if(reading)continue; // کتاب بازه؛ بعد از بستنش اعمال می‌شه
+   if(localStorage.getItem(k)!==lv)continue;
+   try{localStorage.setItem(k,v)}catch(e){continue}
+   if(k.startsWith(RP))moved=true;else applied++;
+  }
+  nb[k]=hh(v);
+ }
+ if(push){
+  const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await subtle.encrypt({name:'AES-GCM',iv},S.k,await zip(new TextEncoder().encode(JSON.stringify(out))))),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);
+  const r=await gh(S,{method:'PUT',body:JSON.stringify({message:'sync',content:b64(o),...(sha?{sha}:{})})});if(!r.ok)throw new Error('gh'+r.status);
+ }
+ store.set('lib-ex-sync-base',JSON.stringify({g:S.g,h:nb}));
+ if(!reading)lastPull=Date.now();
+ if(applied)$('frame').dataset.book='';
+ if(moved&&!$('reader').classList.contains('on'))render();
+ return applied;
+}
+function sync(loud){
+ if(!SYNC)return Promise.resolve();
+ if(!navigator.onLine){if(loud)toast('اینترنت وصل نیست؛ جواب‌ها روی همین دستگاه می‌مونن تا وصل بشی.');return Promise.resolve()}
+ const btn=$('sync');
+ return syncQ=syncQ.then(async()=>{
+  btn.setAttribute('aria-busy','true');
+  try{
+   let n;try{n=await runSync()}catch(e){if(!/gh(409|422)/.test(e.message))throw e;n=await runSync()} // اون یکی دستگاه همون لحظه نوشته
+   btn.classList.add('ok');btn.classList.remove('bad');if(loud)toast(n?'همگام شد ✓ جواب‌های اون یکی دستگاه اومد.':'همگام شد ✓');
+  }catch(e){btn.classList.add('bad');btn.classList.remove('ok');if(loud)toast('همگام‌سازی نشد؛ جواب‌هات روی همین دستگاه محفوظه. ('+String(e&&e.message).slice(0,40)+')')}
+  finally{btn.removeAttribute('aria-busy')}
+ });
+}
+async function pullFirst(){if(SYNC&&navigator.onLine&&Date.now()-lastPull>30000)await Promise.race([sync(),new Promise(r=>setTimeout(r,4000))])}
+addEventListener('visibilitychange',()=>{if(document.hidden&&cur)touch(cur);if(document.hidden?dirty():!$('reader').classList.contains('on'))sync()});
+addEventListener('online',()=>sync());
+setInterval(()=>{if(!document.hidden&&dirty())sync()},60000);
+$('sync').onclick=()=>sync(true);
 
 let prompt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;$('inst').hidden=false});
@@ -364,7 +451,7 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catc
  if(local){setData(local);await rebuild()}
  render();route();checkStale();
  if(!K.s)askPin(null);
- if(navigator.onLine)update(true).then(()=>{checkStale()});
+ if(navigator.onLine)update(true).then(()=>{checkStale();sync()});
 })();
 }
 </script>

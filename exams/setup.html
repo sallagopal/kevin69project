@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>روشن کردن همگام‌سازی</title><link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#111214;color:#ecebe6;font:16px/1.9 Estedad,Tahoma,sans-serif;padding:28px 18px 60px}
+main{max-width:460px;margin:auto}h1{font-size:25px;font-weight:900;margin:0 0 18px}
+section{background:#1b1c20;border:1px solid #2a2b31;border-radius:18px;padding:16px 18px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 6px}p{margin:0 0 12px;color:#b4b5bb;font-size:15px}b{color:#ecebe6}
+a.b,button{display:block;width:100%;text-align:center;border:0;border-radius:14px;padding:12px;font:inherit;font-weight:700;background:#ecebe6;color:#111214;text-decoration:none;cursor:pointer}
+input,textarea{width:100%;border:1px solid #3a3b42;border-radius:12px;background:#111214;color:inherit;direction:ltr;font:16px ui-monospace,monospace;padding:12px;margin-bottom:10px}
+textarea{height:120px;font-size:13px;word-break:break-all}#m{margin:10px 0 0}#m.e{color:#ff9a9a}[hidden]{display:none}
+</style></head><body><main>
+<h1>روشن کردن همگام‌سازی</h1>
+<section><h2>۱. مخزن خصوصی بساز</h2><p>اسمش از قبل پر شده. فقط ببین روی <bdi>Private</bdi> باشه و دکمهٔ سبز آخر صفحه رو بزن.</p>
+<a class="b" target="_blank" rel="noopener" href="https://github.com/new?name=exam-sync&visibility=private">ساختن مخزن</a></section>
+<section><h2>۲. توکن بگیر</h2><p>توی بخش <bdi>Repository access</bdi> گزینهٔ <b><bdi>Only select repositories</bdi></b> رو بزن و فقط <b><bdi>exam-sync</bdi></b> رو انتخاب کن. بعد <bdi>Generate token</bdi> رو بزن و توکن رو کپی کن.</p>
+<a class="b" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=exam-sync&description=exam+answers+sync&expires_in=none&contents=write">گرفتن توکن</a></section>
+<section><h2>۳. اینجا بچسبون</h2><form id="f"><input id="p" type="password" autocomplete="off" placeholder="رمز نسخهٔ آزمون‌ها" dir="rtl" aria-label="رمز نسخهٔ آزمون‌ها">
+<input id="t" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="توکن"><button id="g">بررسی و ساختن کد</button></form>
+<p id="m" role="status"></p><div id="o" hidden><textarea id="c" readonly aria-label="کد"></textarea><button id="k" type="button">کپی کد</button></div></section>
+</main><script>
+const $=i=>document.getElementById(i),R='sallagopal/exam-sync',sb=crypto.subtle,ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+const say=(t,e)=>{$('m').textContent=t;$('m').className=e?'e':''};
+$('f').onsubmit=async e=>{e.preventDefault();const p=$('p').value.trim(),t=$('t').value.trim();if(!p||!t)return say('رمز و توکن رو هر دو بزن.',1);
+ $('g').disabled=true;$('o').hidden=true;say('یه لحظه…');
+ try{
+  const L=(await(await fetch('books.json?t='+Date.now(),{cache:'no-store'})).json()).lock;
+  const base=await sb.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);
+  const k=await sb.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:ub(L.ss),iterations:L.iter},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const c=ub(L.chk);try{await sb.decrypt({name:'AES-GCM',iv:c.slice(0,12)},k,c.slice(12))}catch(_){return say('رمز نسخهٔ آزمون‌ها اشتباهه.',1)}
+  const H={Authorization:'Bearer '+t,Accept:'application/vnd.github+json'},A='https://api.github.com/repos/'+R;
+  if(!t.startsWith('github_pat_'))return say('این توکن از نوع قدیمیه و به همهٔ حسابت دسترسی داره. توکن رو از دکمهٔ مرحلهٔ ۲ بگیر.',1);
+  const r=await fetch(A,{headers:H,cache:'no-store'});if(r.status===401)return say('توکن درست کپی نشده.',1);if(!r.ok)return say('مخزن پیدا نشد. مرحلهٔ ۱ رو زدی و توی توکن همون مخزن رو انتخاب کردی؟',1);
+  if(!(await r.json()).private)return say('مخزن عمومیه. باید خصوصی (Private) باشه.',1);
+  const o=await fetch('https://api.github.com/repos/sallagopal/kevin69project/collaborators?per_page=1',{headers:H,cache:'no-store'});if(o.ok)return say('این توکن به کتابخونه هم دسترسی داره. توکن تازه بگیر و فقط exam-sync رو انتخاب کن.',1);
+  const U=A+'/contents/check.txt',q=await fetch(U,{headers:H,cache:'no-store'});
+  const w=await fetch(U,{method:'PUT',headers:H,body:JSON.stringify({message:'check',content:btoa('ok '+Date.now()),...(q.ok?{sha:(await q.json()).sha}:{})})});
+  if(!w.ok)return say('توکن اجازهٔ نوشتن نداره. دسترسی Contents باید روی Read and write باشه.',1);
+  const iv=crypto.getRandomValues(new Uint8Array(12)),x=new Uint8Array(await sb.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify({t,r:R,k:b64(crypto.getRandomValues(new Uint8Array(32)))})))),z=new Uint8Array(12+x.length);z.set(iv);z.set(x,12);
+  $('c').value=b64(z);$('o').hidden=false;$('t').value='';say('درسته ✓ این کد رو برای Claude بفرست.');
+ }catch(_){say('اینترنت یا گیت‌هاب در دسترس نیست. دوباره امتحان کن.',1)}finally{$('g').disabled=false}};
+$('k').onclick=async()=>{$('c').select();try{await navigator.clipboard.writeText($('c').value);say('کپی شد ✓')}catch(e){}};
+</script></body></html>
