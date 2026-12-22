@@ -48,7 +48,9 @@ h2:after{content:"";flex:1;height:1px;background:var(--ln)}
 .empty{color:var(--mut);padding:40px 0;text-align:center}
 #reader{position:fixed;inset:0;z-index:10;background:var(--bg);display:none}
 #reader.on{display:block}
-#reader iframe{width:100%;height:100%;border:0;display:block;background:#fff}
+#reader iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+#wait{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);color:var(--ink,inherit);font-weight:700}
+#wait[hidden]{display:none}
 .ctl{position:fixed;z-index:11;top:12px;left:12px;display:flex;gap:6px;opacity:.7;transition:opacity .2s}
 .ctl:hover,.ctl:focus-within{opacity:1}
 .ctl button{width:40px;height:40px;border:0;border-radius:99px;background:#111d;color:#fff;box-shadow:0 0 0 1px #fff3;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px)}
@@ -99,7 +101,7 @@ h1{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highligh
 </div>
 
 <div id="reader" aria-hidden="true">
-<iframe id="frame" title="کتاب" allow="fullscreen; clipboard-write; web-share" allowfullscreen></iframe>
+<iframe id="frame" title="کتاب" allow="fullscreen; clipboard-write; web-share" allowfullscreen></iframe><div id="wait" role="status" hidden>در حال باز کردن…</div>
 </div>
 <div class="ctl" id="ctl" hidden>
 <button type="button" id="back" aria-label="بازگشت به آزمون‌ها"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10"/></svg></button>
@@ -269,30 +271,56 @@ async function bookSrc(b){
  if(b.z)raw=await gunz(raw);
  let html=new TextDecoder().decode(raw);
  const dir=location.pathname.replace(/[^/]*$/,'');
- const inj='<script>'+SHIM+'window.__BOOKPATH='+JSON.stringify(dir+'books/'+(b.path||b.file))+'<\/script>';
+ const inj='<script>window.__in=1;'+SHIM+'window.__BOOKPATH='+JSON.stringify(dir+'books/'+(b.path||b.file))+'<\/script>';
  const m=html.match(/<head\b[^>]*>/i)||html.match(/<html\b[^>]*>/i);
  html=m?html.slice(0,m.index+m[0].length)+inj+html.slice(m.index+m[0].length):inj+html;
- if(blobUrl)URL.revokeObjectURL(blobUrl);
- return blobUrl=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+ return html;
+}
+// کتاب با آدرس blob باز می‌شه. اگه مرورگری (بعضی آیفون‌ها، مرورگر داخل تلگرام) اون رو سفید گذاشت، همون کتاب با srcdoc توی یه قاب تازه باز می‌شه.
+const sleep=t=>new Promise(r=>setTimeout(r,t));
+async function show(html,key,n){
+ $('wait').hidden=false;
+ const frame=()=>{const o=$('frame'),f=o.cloneNode(false);f.removeAttribute('srcdoc');f.removeAttribute('src');delete f.dataset.book;return[o,f]};
+ const seen=(k,f)=>{try{return !!f.contentWindow[k]}catch(e){return false}};
+ const ready=f=>{try{return f.contentWindow.__in&&f.contentDocument.readyState!=='loading'}catch(e){return false}};
+ let f=$('frame'),sd=!!store.get('lib-ex-sd');
+ if(!sd){
+  if(f.hasAttribute('srcdoc')){const[o,x]=frame();o.replaceWith(x);f=x}
+  try{delete f.contentWindow.__in}catch(e){}
+  if(blobUrl)URL.revokeObjectURL(blobUrl);
+  f.contentWindow.location.replace(blobUrl=URL.createObjectURL(new Blob([html],{type:'text/html'})));
+  for(let i=0;i<30&&!seen('__in',f);i++){await sleep(100);if(n!==loading)return}
+  sd=!seen('__in',f);
+ }
+ if(sd){
+  const[o,x]=frame();x.srcdoc=html;o.replaceWith(x);f=x;
+  for(let i=0;i<150&&!seen('__in',f);i++){await sleep(100);if(n!==loading)return}
+  if(!seen('__in',f))throw new Error('frame');
+  store.set('lib-ex-sd','1');
+ }
+ f.dataset.book=key;
+ for(let i=0;i<300&&!ready(f);i++){await sleep(100);if(n!==loading)return}
+ $('wait').hidden=true;
 }
 async function route(){
  const id=decodeURIComponent(location.hash.slice(1));
  const b=byId(id);
- const r=$('reader'),f=$('frame');
+ const r=$('reader');
  if(b&&locked(b)){location.hash='';askPin(b.id);return}
  if(b){
   if(!$('reader').classList.contains('on')&&SYNC){toast('در حال باز کردن…');await pullFirst();if(decodeURIComponent(location.hash.slice(1))!==id)return}
   const key=b.id+'@'+(b.v||1);
-  if(f.dataset.book!==key){
+  if($('frame').dataset.book!==key){
    const n=++loading;
    if(b.enc)toast('در حال باز کردن…');
-   try{const src=await bookSrc(b);if(n!==loading)return;f.dataset.book=key;f.contentWindow.location.replace(src);$('toast').style.display='none'}
+   try{const src=await bookSrc(b);if(n!==loading)return;$('toast').style.display='none';show(src,key,n).catch(()=>{if(n!==loading)return;$('wait').hidden=true;location.hash='';toast('کتاب باز نشد؛ برنامه رو کامل ببند و دوباره باز کن.')})}
    catch(e){if(n!==loading)return;toast(navigator.onLine?'کتاب باز نشد؛ «بروزرسانی» رو بزن و دوباره امتحان کن.':'این کتاب هنوز دانلود نشده؛ با اینترنت «بروزرسانی» رو بزن.');location.hash='';return}
   }
   cur=b.id;touch(cur);
   r.classList.add('on');r.setAttribute('aria-hidden','false');$('ctl').hidden=false;document.body.classList.add('reading');document.title=b.title;
  }else{
   if(cur){touch(cur);cur=null}
+  if(!$('wait').hidden){loading++;$('wait').hidden=true;$('frame').dataset.book=''}
   r.classList.remove('on');r.setAttribute('aria-hidden','true');$('ctl').hidden=true;document.body.classList.remove('reading');document.title='آزمون‌ها';exitFull();render();sync();
  }
 }
@@ -334,7 +362,7 @@ $('pinf').onsubmit=async e=>{
   if(e){msg.className='err';msg.textContent=e;return}
   store.set('lib-ex-ks',bu(raw));K.u=k;await rebuild();
   const go=pinFor;closePin();render();
-  toast('باز شد ✓ آزمون‌ها دارن دانلود می‌شن…');
+  toast(unreg?'باز شد ✓ برای ثبت این دستگاه، تا ۳ روز یه بار با VPN بازش کن.':'باز شد ✓ آزمون‌ها دارن دانلود می‌شن…');
   if(navigator.onLine)update(true);
   if(go&&byId(go))open(go);else sync();
  }finally{$('pinok').disabled=false}
@@ -368,7 +396,7 @@ async function initSync(){
  SYNC=null;if(!USER||!('CompressionStream' in window))return;
  try{SYNC=await store4(USER)}catch(e){}
 }
-const gh=(S,opt={},acc='application/vnd.github+json')=>fetch('https://api.github.com/repos/'+S.r+'/contents/'+S.f,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+S.t,Accept:acc}});
+const gh=(S,opt={},acc='application/vnd.github+json')=>fetch('https://api.github.com/repos/'+S.r+'/contents/'+S.f,{...(AbortSignal.timeout?{signal:AbortSignal.timeout(20000)}:{}),...opt,cache:'no-store',headers:{Authorization:'Bearer '+S.t,Accept:acc}});
 const mine=k=>k.startsWith(DP)||k.startsWith(RP);
 const localData=()=>{const o={};try{for(const k of Object.keys(localStorage))if(mine(k)&&!/:(pos|cvh2)$/.test(k))o[k]=localStorage.getItem(k)}catch(e){}return o};
 const getBase=S=>{try{const b=JSON.parse(store.get('lib-ex-sync-base')||'{}');return b.g===S.g&&b.h?b.h:{}}catch(e){return{}}};
@@ -386,7 +414,9 @@ async function writeRemote(S,obj,sha){
 }
 // ── سقف دستگاه ── فهرست دستگاه‌ها رمزنگاری‌شده کنار جواب‌هاست؛ با reset (عوض شدن ep) صفر می‌شه و دستگاهی که ۴۵ روز باز نشده خودش آزاد می‌شه
 // خروجی: '' یعنی مجاز، وگرنه متن خطا. روی دستگاه خود صاحب کتابخونه (رمز شخصی باز) چیزی ثبت نمی‌شه.
+let unreg=false;
 async function device(u,quiet){
+ unreg=false;
  if(store.get('lib-kp')||!('CompressionStream' in window))return'';
  let me=store.get('lib-ex-id');if(!me){me=b64(crypto.getRandomValues(new Uint8Array(9)));store.set('lib-ex-id',me)}
  const S=await store4(u,u.dv),day=864e5,flag=u.dv+u.ep;
@@ -395,15 +425,18 @@ async function device(u,quiet){
   if(d.e===u.ep)for(const i in d.d)if(now-d.d[i]<45*day)D[i]=d.d[i];
   if(!(me in D)&&Object.keys(D).length>=u.lim)return'این رمز روی '+fa(u.lim)+' دستگاه ثبت شده و جا نداره. به کسی که رمز رو بهت داده بگو.';
   if(!D[me]||now-D[me]>7*day){D[me]=now;await writeRemote(S,{e:u.ep,d:D},sha)}
-  store.set('lib-ex-dv',flag);return'';
+  store.set('lib-ex-dv',flag);try{localStorage.removeItem('lib-ex-gr')}catch(e){}return'';
  }catch(e){
   if(/gh(409|422)/.test(e.message)){await new Promise(r=>setTimeout(r,300+Math.random()*900));continue} // دو دستگاه هم‌زمان
-  if(/^gh/.test(e.message)||quiet||store.get('lib-ex-dv')===flag)return''; // مشکل از گیت‌هابه، نه از کاربر
-  return'بار اول اینترنت لازمه و به گیت‌هاب وصل نشد. اینترنت یا VPN رو چک کن و دوباره بزن.';
+  if(/^gh/.test(e.message)||store.get('lib-ex-dv')===flag)return''; // مشکل از گیت‌هابه، نه از کاربر
+  // api.github.com بعضی جاها بدون VPN باز نمی‌شه: تا ۳ روز بدون ثبت هم کار می‌کنه
+  const g=+store.get('lib-ex-gr')||Date.now();store.set('lib-ex-gr',g);
+  if(Date.now()-g<3*day){unreg=true;return''}
+  return'این دستگاه هنوز ثبت نشده. یه بار VPN رو روشن کن و دوباره رمز رو بزن.';
  }
  return quiet?'':'نشد؛ یه بار دیگه بزن.';
 }
-async function checkDevice(){if(!USER||!navigator.onLine)return;const e=await device(USER,true);if(e){forget();await rebuild();lostMsg=e;render();checkStale()}}
+async function checkDevice(){if(!USER)return;const e=await device(USER,true);if(e){forget();await rebuild();lostMsg=e;render();checkStale()}}
 async function runSync(){
  const S=SYNC;if(!S)return 0;
  const {sha,d:R}=await readRemote(S),reading=$('reader').classList.contains('on');

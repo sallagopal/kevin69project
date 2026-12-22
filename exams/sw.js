@@ -1,6 +1,6 @@
 // آزمون‌ها — service worker (آفلاین)
 // برای آپدیتِ خودِ برنامه، فقط عدد SHELL رو یکی بالا ببر.
-const SHELL = 'xshell-v6';
+const SHELL = 'xshell-v7';
 const BOOKS = 'xbooks';
 const SHELL_FILES = ['./', './index.html', './fonts.css', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
