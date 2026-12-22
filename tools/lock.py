@@ -135,7 +135,8 @@ def main(a):
         k, cat = hidden(d, pin)
         meta.setdefault('path', os.path.basename(src))
         meta['enc'] = 2
-        meta.setdefault('file', 'h-' + secrets.token_hex(6) + '.bin')
+        was = next((b for b in cat['books'] if b['id'] == meta['id']), {})
+        meta.setdefault('file', was.get('file') or 'h-' + secrets.token_hex(6) + '.bin')  # نسخهٔ تازه روی همون فایل قبلی می‌ره
         upsert(cat['books'], meta)
         m = next(b for b in cat['books'] if b['id'] == meta['id'])
         write_book(k, prepare(src, m['path']), m)
