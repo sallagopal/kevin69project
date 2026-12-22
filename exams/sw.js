@@ -1,6 +1,6 @@
 // آزمون‌ها — service worker (آفلاین)
 // برای آپدیتِ خودِ برنامه، فقط عدد SHELL رو یکی بالا ببر.
-const SHELL = 'xshell-v3';
+const SHELL = 'xshell-v4';
 const BOOKS = 'xbooks';
 const SHELL_FILES = ['./', './index.html', './fonts.css', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
@@ -25,6 +25,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.pathname.endsWith('/setup.html')) return; // صفحهٔ راه‌اندازی همیشه مستقیم از اینترنت
   const same = url.origin === location.origin;
 
   // فقط خودِ سایت و فونت‌ها؛ بقیه (مثل گیت‌هاب برای همگام‌سازی) همیشه مستقیم از اینترنت
