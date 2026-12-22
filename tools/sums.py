@@ -69,7 +69,9 @@ def mine(d, n): return [f for f in (f'{d}/src/{n:02d}.txt', f'{d}/ch/{n:02d}.htm
 def section(text, n, last):
     h = lambda k: re.search(rf'(?m)^# فصل {fa(k)} —', text)
     a, b = h(n), h(n + 1)
-    if a: return text[a.start():b.start() if b else len(text)]
+    if a:
+        b = b or re.compile(r'(?m)^# فصل [۰-۹]+ —').search(text, a.end())  # شماره‌ها ممکن است پشت‌سرهم نباشند (مثل بخش‌های یک فصل بزرگ)
+        return text[a.start():b.start() if b else len(text)]
     q = lambda k: text.find(f'【فصل {fa(k)} ،')
     a, b = q(n), q(n + 1)
     if a < 0: sys.exit(f'فصل {n} در text.md پیدا نشد')
@@ -82,28 +84,34 @@ def used(t):
         else: r |= set(map(int, m))
     return r
 def cover(d, n):
-    q = next(m['q'] for m in json.load(open(d + '/chapters.json')) if m['n'] == n); f = f'{d}/src/{n:02d}.txt'
+    m = next(m for m in json.load(open(d + '/chapters.json')) if m['n'] == n); q, s0 = m['q'], m.get('s', 1); f = f'{d}/src/{n:02d}.txt'  # s: شمارهٔ اولین سؤال، وقتی یک فصل کتاب چند بخش شده
     if not os.path.exists(f): return
     t = open(f, encoding='utf8').read(); head = set(); body = set()
     for l in t.split('\n'):
         if l.startswith('# ') and l.count('|') > 1: head |= used(l.split('|')[2])
         elif l.startswith('Q ') and ' = ' in l: body |= used(l.rsplit(' = ', 1)[1])
         for x in re.findall(r'\(س ([^)]*)\)', l): body |= used(x)
-    miss = [x for x in range(1, q + 1) if x not in head | body]
-    only = [x for x in range(1, q + 1) if x in head and x not in body]
+    miss = [x for x in range(s0, s0 + q) if x not in head | body]
+    only = [x for x in range(s0, s0 + q) if x in head and x not in body]
     if only: print('این سؤال‌ها فقط در تیتر آمده‌اند؛ دوباره ببین نکته‌شان واقعاً نوشته شده:', *only)
     if miss: sys.exit('این سؤال‌ها هیچ‌جای جمع‌بندی نیامده‌اند: ' + ' '.join(map(str, miss)))
     print(f'هر {q} سؤال فصل {n} شماره خورده است')
 def build(d):
     r = subprocess.run([sys.executable, d + '/build.py'], capture_output=True, text=True); print(r.stdout[-1500:], end='')
     if r.returncode: raise SystemExit(r.stderr[-1200:])
+def label(w, i, xs):
+    """«۱۵-۳» یا «15-3» را به شمارهٔ داخلی همان بخش تبدیل می‌کند"""
+    if not any(re.fullmatch(r'\d+-\d+', en(x)) for x in xs): return xs
+    t = tempfile.mkdtemp(); ref(w, 'open', D(w, i) + '/guide.bin', t); L = {en(m['l']): str(m['n']) for m in json.load(open(t + '/chapters.json')) if m.get('l')}
+    return [L.get(en(x), x) for x in xs]
 def main(a):
     if len(a) < 2: sys.exit(__doc__)
     cmd, i, rest = a[0], a[1], a[2:]; loc = f'{WORK}/{i}'
+    if cmd in ('start', 'shot', 'publish', 'release'): rest = label(ROOT, i, rest)
     if cmd == 'status':
         with Tree() as w:
             t = tempfile.mkdtemp(); ref(w, 'open', D(w, i) + '/guide.bin', t); C = json.load(open(t + '/chapters.json')); dn, cl = done(w, i), claims(w, i)
-        for m in C: print(f"{m['n']:>3} {'آماده' if m['n'] in dn else 'در دست کار' if m['n'] in cl else 'آزاد'}  {m['t']} ({m['q']} سؤال)")
+        for m in C: print(f"{m['n']:>3} {'آماده' if m['n'] in dn else 'در دست کار' if m['n'] in cl else 'آزاد'}  {m['l'] + ' ' if m.get('l') else ''}{m['t']} ({m['q']} سؤال)")
     elif cmd == 'start':
         tok = secrets.token_hex(6); got = []
         def f(w):
