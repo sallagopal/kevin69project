@@ -170,7 +170,7 @@ function checkStale(){if(!lostMsg)return;const t=lostMsg;lostMsg='';location.has
 function setData(data){
  PUB=Array.isArray(data&&data.books)?data.books:[];LOCK=(data&&data.lock)||null;
 }
-async function rebuild(){await openUser();BOOKS=PUB;await initSync()}
+async function rebuild(){await openUser();BOOKS=PUB.filter(b=>!b.x||USER&&USER.x&&USER.x[b.id]);await initSync()}
 const locked=b=>b.enc===1&&!K.s;
 const bookUrl=b=>'../books/'+encodeURIComponent(b.file)+'?v='+encodeURIComponent(b.v||1);
 
@@ -206,7 +206,7 @@ function render(){
  $('shelves').innerHTML=list.length?groups.map(g=>`<h2>${esc(g)}</h2><div class="shelf">${list.filter(b=>b.shelf===g).map(b=>card(b)).join('')}</div>`).join('')
   :`<p class="empty">${BOOKS.length?'کتابی با این اسم پیدا نشد.':'هنوز کتابی دانلود نشده. اینترنت رو وصل کن و «بروزرسانی» رو بزن.'}</p>`;
  $('sync').hidden=!SYNC;$('own').hidden=!USER;$('own').textContent=USER?'نسخهٔ '+USER.name:'';
- $('count').textContent=fa(BOOKS.length)+' درس'+(navigator.onLine?'':' · آفلاین');
+ $('count').textContent=fa(BOOKS.length)+' کتاب'+(navigator.onLine?'':' · آفلاین');
  const now=v?[]:reading();$('cont').hidden=!now.length;
  $('cont').innerHTML=now.length?`<h2>در حال مطالعه</h2><div class="strip">${now.map(([b,t])=>card(b,ago(t))).join('')}</div>`:'';
  const t=store.get('lib-ex-upd');$('stat').textContent=t?'آخرین بروزرسانی: '+new Date(+t).toLocaleDateString('fa-IR'):'';
@@ -258,7 +258,7 @@ let blobUrl=null,loading=0;
 // حافظهٔ کتاب‌ها با پیشوند جدا، تا اگه کتابخونهٔ اصلی هم روی همین دستگاه بود قاطی نشن
 const SHIM='(function(){var P='+JSON.stringify(DP)+',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){s.call(this,P+k,v)};S.removeItem=function(k){r.call(this,P+k)}})();';
 try{if(!store.get('lib-ex-mv')){if(!store.get('lib-ks')&&!store.get('lib-kp'))for(const k of Object.keys(localStorage))if(!/^(lib-|recent-)/.test(k)&&store.get(DP+k)==null)store.set(DP+k,store.get(k));store.set('lib-ex-mv','1')}}catch(e){}
-const bookKey=async b=>aes(await dec(K.s,ub(b.k)));
+const bookKey=async b=>aes(await dec(b.x?await aes(ub(USER.x[b.id])):K.s,ub(b.k)));
 const gunz=buf=>new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 async function bookSrc(b){
  const u=bookUrl(b);
