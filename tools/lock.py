@@ -9,9 +9,12 @@
   python3 tools/lock.py decrypt PIN books/x.bin out.html
   python3 tools/lock.py set-sync CODE              (کدی که دکمهٔ «همگام‌سازی» توی برنامه می‌ده)
   python3 tools/lock.py repin OLD_PRIVATE_PIN NEW_PRIVATE_PIN
+هر کتاب اول gzip می‌شه (z:1) و با یه کلید تصادفیِ مخصوص خودش قفل می‌شه؛ خودِ اون کلید با رمز قفل شده و توی فیلد k همون کتابه.
+پس یه فایل می‌تونه با چند رمز باز بشه و لازم نیست برای هر نفر یه نسخه ساخته بشه. decrypt خودش همهٔ این‌ها رو می‌فهمه.
+کتاب مخفی‌ای که patch داره فایل جدا نداره: همون کتاب عمومیِ rep ئه با چند تغییر کوچیک (tools/exams.py می‌سازدش).
 برای نسخهٔ جدیدِ یه کتابِ موجود، همون add / add-hidden رو با همون id بزن؛ عدد v خودش بالا می‌ره.
 """
-import base64, hashlib, json, os, re, secrets, sys
+import base64, gzip, hashlib, json, os, re, secrets, sys
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -92,6 +95,19 @@ def write_bin(k, data, fname):
     open(os.path.join(ROOT, 'books', fname), 'wb').write(enc(k, data))
 
 
+def write_book(k, data, m):
+    """فشرده و قفل می‌کنه و کلید مخصوص کتاب رو (قفل‌شده با k) توی مشخصاتش می‌ذاره."""
+    ck = secrets.token_bytes(32)
+    write_bin(ck, gzip.compress(data, 9, mtime=0), m['file'])
+    m['z'], m['k'] = 1, b64(enc(k, ck))
+
+
+def read_book(k, m):
+    blob = open(os.path.join(ROOT, 'books', m['file']), 'rb').read()
+    data = dec(dec(k, unb64(m['k'])) if m.get('k') else k, blob)
+    return gzip.decompress(data) if m.get('z') else data
+
+
 def upsert(lst, meta):
     old = next((b for b in lst if b['id'] == meta['id']), None)
     if old:
@@ -113,7 +129,7 @@ def main(a):
         meta.setdefault('file', meta['id'] + '.bin')
         upsert(d['books'], meta)
         m = next(b for b in d['books'] if b['id'] == meta['id'])
-        write_bin(k, prepare(src, m['path']), m['file'])
+        write_book(k, prepare(src, m['path']), m)
     elif cmd == 'add-hidden':
         pin, src, meta = a[1], a[2], json.loads(a[3])
         k, cat = hidden(d, pin)
@@ -122,7 +138,19 @@ def main(a):
         meta.setdefault('file', 'h-' + secrets.token_hex(6) + '.bin')
         upsert(cat['books'], meta)
         m = next(b for b in cat['books'] if b['id'] == meta['id'])
-        write_bin(k, prepare(src, m['path']), m['file'])
+        write_book(k, prepare(src, m['path']), m)
+        put_hidden(d, k, cat)
+    elif cmd == 'link-hidden':  # کتاب مخفیِ بدون فایل: همون کتاب عمومیِ rep با تغییرهای patch
+        k, cat = hidden(d, a[1])
+        meta = json.loads(a[2])
+        assert any(b['id'] == meta['rep'] for b in d['books']) and isinstance(meta['patch'], dict)
+        old = next((b for b in cat['books'] if b['id'] == meta['id']), None)
+        if old:
+            if old.get('file') and os.path.exists(os.path.join(ROOT, 'books', old['file'])):
+                os.remove(os.path.join(ROOT, 'books', old['file']))
+            cat['books'][cat['books'].index(old)] = meta
+        else:
+            cat['books'].append(meta)
         put_hidden(d, k, cat)
     elif cmd == 'link':  # کلید عمومی رو داخل فهرست مخفی می‌ذاره تا رمز شخصی همه‌چی رو باز کنه
         kpub = ks(d, a[1])
@@ -136,7 +164,8 @@ def main(a):
         k, cat = hidden(d, a[1])
         b = next(b for b in cat['books'] if b['id'] == a[2])
         cat['books'].remove(b)
-        os.remove(os.path.join(ROOT, 'books', b['file']))
+        if b.get('file'):
+            os.remove(os.path.join(ROOT, 'books', b['file']))
         put_hidden(d, k, cat)
     elif cmd == 'set-sync':  # تنظیمات همگام‌سازی، از قبل با رمز شخصی توی برنامه رمزنگاری شده
         code = a[1].strip()
@@ -149,6 +178,11 @@ def main(a):
         L['sp'] = b64(secrets.token_bytes(16))
         k_new = key(new, L['sp'])
         for b in cat['books']:
+            if b.get('k'):  # فقط کلیدش دوباره قفل می‌شه
+                b['k'] = b64(enc(k_new, dec(k_old, unb64(b['k']))))
+                continue
+            if not b.get('file'):
+                continue
             f = os.path.join(ROOT, 'books', b['file'])
             data = dec(k_old, open(f, 'rb').read())
             open(f, 'wb').write(enc(k_new, data))
@@ -158,7 +192,16 @@ def main(a):
         print('رمز شخصی عوض شد؛', len(cat['books']), 'کتاب مخفی دوباره قفل شد')
     elif cmd == 'decrypt':
         L = lockinfo(d)
-        blob = open(a[2], 'rb').read()
+        blob, name = open(a[2], 'rb').read(), os.path.basename(a[2])
+        for salt, lst in ((L['ss'], lambda k: d['books']), (L['sp'], lambda k: json.loads(dec(k, unb64(L['x'])))['books'])):
+            k = key(a[1], salt)
+            try:
+                m = next(b for b in lst(k) if b.get('file') == name and b.get('k'))
+                data = dec(dec(k, unb64(m['k'])), blob)
+            except Exception:
+                continue
+            open(a[3], 'wb').write(gzip.decompress(data) if m.get('z') else data)
+            return
         for salt in (L['ss'], L['sp']):
             try:
                 open(a[3], 'wb').write(dec(key(a[1], salt), blob))

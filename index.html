@@ -186,7 +186,11 @@ function checkStale(){if(!staleKey)return;staleKey=false;askPin(null);$('pinm').
 function setData(data){
  PUB=Array.isArray(data&&data.books)?data.books:[];LOCK=(data&&data.lock)||null;
 }
-async function rebuild(){await openHidden();const rep=new Set(HID.map(b=>b.rep));BOOKS=[...PUB.filter(b=>!rep.has(b.id)),...HID];await initSync()}
+const patched=(h,P)=>{ // کتاب مخفیِ بدون فایل: همون فایل عمومی، با تغییرهای شخصی
+ if(!h.patch)return h;const b=P.find(x=>x.id===h.rep);
+ return b?{...h,title:b.title,sub:b.sub,file:b.file,v:b.v,z:b.z,k:b.k,enc:b.enc}:null;
+};
+async function rebuild(){await openHidden();HID=HID.map(h=>patched(h,PUB)).filter(Boolean);const rep=new Set(HID.map(b=>b.rep));BOOKS=[...PUB.filter(b=>!rep.has(b.id)),...HID];await initSync()}
 const locked=b=>b.enc===1&&!K.s;
 const bookUrl=b=>'books/'+encodeURIComponent(b.file)+'?v='+encodeURIComponent(b.v||1);
 
@@ -271,12 +275,20 @@ $('upd').onclick=()=>update(false);
 let fromShelf=false;
 function open(id){const b=byId(id);if(b&&locked(b))return askPin(id);if(location.hash!=='#'+id){fromShelf=true;location.hash=id}else route()}
 let blobUrl=null,loading=0;
+const bookKey=async b=>{const m=b.enc===2?K.p:K.s;return b.k?aes(await dec(m,ub(b.k))):m};
+const gunz=buf=>new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 async function bookSrc(b){
  const u=bookUrl(b);
  if(!b.enc)return u;
  let r=hasCache?await (await caches.open('books')).match(u):null;
  if(!r){r=await fetch(u);if(!r.ok)throw new Error('net')}
- let html=new TextDecoder().decode(await dec(b.enc===2?K.p:K.s,await r.arrayBuffer()));
+ let raw=await dec(await bookKey(b),await r.arrayBuffer());
+ if(b.z)raw=await gunz(raw);
+ let html=new TextDecoder().decode(raw);
+ if(b.patch){
+  const js='(p=>{const w=p.pw||{};for(const q of BK.q)if(q.i in w)q.pw=w[q.i];delete p.pw;Object.assign(BK,p)})('+JSON.stringify(b.patch).replace(/</g,'\\u003c')+');';
+  html=html.replace('\nconst D=BK.q',()=>'\n'+js+'\nconst D=BK.q');
+ }
  const dir=location.pathname.replace(/[^/]*$/,'');
  const inj='<script>window.__BOOKPATH='+JSON.stringify(dir+'books/'+(b.path||b.file))+'<\/script>';
  const m=html.match(/<head\b[^>]*>/i)||html.match(/<html\b[^>]*>/i);

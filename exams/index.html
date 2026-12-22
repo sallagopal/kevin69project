@@ -177,7 +177,7 @@ function setData(data){
 }
 async function rebuild(){await openHidden();const rep=new Set(HID.map(b=>b.rep));BOOKS=[...PUB.filter(b=>!rep.has(b.id)),...HID];}
 const locked=b=>b.enc===1&&!K.s;
-const bookUrl=b=>'books/'+encodeURIComponent(b.file)+'?v='+encodeURIComponent(b.v||1);
+const bookUrl=b=>'../books/'+encodeURIComponent(b.file)+'?v='+encodeURIComponent(b.v||1);
 
 function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',3500)}
 function net(){document.body.classList.toggle('offline',!navigator.onLine)}
@@ -258,13 +258,15 @@ $('upd').onclick=()=>update(false);
 let fromShelf=false;
 function open(id){const b=byId(id);if(b&&locked(b))return askPin(id);if(location.hash!=='#'+id){fromShelf=true;location.hash=id}else route()}
 let blobUrl=null,loading=0;
+const bookKey=async b=>{const m=b.enc===2?K.p:K.s;return b.k?aes(await dec(m,ub(b.k))):m};
+const gunz=buf=>new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 async function bookSrc(b){
  const u=bookUrl(b);
  if(!b.enc)return u;
  let r=hasCache?await (await caches.open('xbooks')).match(u):null;
  if(!r){r=await fetch(u);if(!r.ok)throw new Error('net')}
- let raw=await dec(K.s,await r.arrayBuffer());
- if(b.z)raw=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ let raw=await dec(await bookKey(b),await r.arrayBuffer());
+ if(b.z)raw=await gunz(raw);
  let html=new TextDecoder().decode(raw);
  const dir=location.pathname.replace(/[^/]*$/,'');
  const inj='<script>window.__BOOKPATH='+JSON.stringify(dir+'books/'+(b.path||b.file))+'<\/script>';

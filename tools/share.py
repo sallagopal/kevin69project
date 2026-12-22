@@ -3,9 +3,10 @@
   PUB='رمز عمومی' python3 tools/share.py sync        کتاب‌های قفسهٔ «آزمون‌ها» رو تازه می‌کنه (بعد از lock.py add خودش اجرا می‌شه)
   PUB='رمز عمومی' python3 tools/share.py newpin      رمز تازه می‌سازه و همه رو دوباره قفل می‌کنه (رمز قبلی از کار می‌افته)
   PUB='رمز عمومی' python3 tools/share.py pin         رمز فعلی رو نشون می‌ده
-رمز این نسخه با رمز عمومی قفل شده و توی refs/share.bin ئه. کتاب‌ها قبل از قفل شدن gzip می‌شن (z:1) تا جا کم بگیرن.
+رمز این نسخه با رمز عمومی قفل شده و توی refs/share.bin ئه.
+exams/ کتاب جدا نداره: همون فایل‌های books/ رو می‌خونه و فقط کلیدشون این‌جا با رمز خودش قفل شده.
 """
-import gzip, json, os, secrets, sys
+import json, os, secrets, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lock
 
@@ -29,20 +30,15 @@ def run(cmd, pub):
     k = lock.key(pin, L['ss'])
     if 'chk' in L: assert lock.dec(k, lock.unb64(L['chk'])) == lock.CHECK
     else: L['chk'] = lock.b64(lock.enc(k, lock.CHECK))
-    old = {b['id']: b for b in cat['books']}; out = []; os.makedirs(os.path.join(DIR, 'books'), exist_ok=True)
+    old = {b['id']: b for b in cat['books']}; out = []
     for b in d['books']:
         if b['shelf'] != SHELF: continue
-        o = old.get(b['id']); m = {x: b[x] for x in ('id', 'title', 'sub', 'shelf', 'color', 'icon', 'path')}
-        m.update(enc=1, z=1, src=b.get('v', 1), file=o['file'] if o else secrets.token_hex(6) + '.bin', v=o['v'] if o else 1)
-        f = os.path.join(DIR, 'books', m['file'])
-        if not o or o['src'] != m['src'] or not os.path.exists(f):
-            if o: m['v'] += 1
-            html = lock.dec(ks, open(os.path.join(lock.ROOT, 'books', b['file']), 'rb').read())
-            open(f, 'wb').write(lock.enc(k, gzip.compress(html, 9))); print('exams/', b['id'])
-        out.append(m)
-    cat['books'] = out; keep = {b['file'] for b in out}
-    for f in os.listdir(os.path.join(DIR, 'books')):
-        if f not in keep: os.remove(os.path.join(DIR, 'books', f))
+        if cmd == 'newpin': lock.write_book(ks, lock.read_book(ks, b), b); b['v'] = b.get('v', 1) + 1  # کلید کتاب هم عوض می‌شه تا رمز قبلی به درد نخوره
+        ck = lock.dec(ks, lock.unb64(b['k'])); o = old.get(b['id'], {}); w = o.get('k')
+        if not w or lock.dec(k, lock.unb64(w)) != ck: w = lock.b64(lock.enc(k, ck))
+        out.append({**{x: b[x] for x in ('id', 'title', 'sub', 'shelf', 'color', 'icon', 'path', 'file')}, 'enc': 1, 'z': 1, 'v': b.get('v', 1), 'k': w})
+    if cmd == 'newpin': lock.save(d)
+    cat['books'] = out
     json.dump(cat, open(CAT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 

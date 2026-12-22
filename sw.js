@@ -1,18 +1,23 @@
 // کتابخونهٔ من — service worker (آفلاین)
 // برای آپدیتِ خودِ برنامه، فقط عدد SHELL رو یکی بالا ببر.
-const SHELL = 'shell-v25';
+const SHELL = 'shell-v26';
 const BOOKS = 'books';
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith('shell-') && k !== SHELL).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
+    caches.keys().then(async keys => {
+      // قالب فایل کتاب‌ها از نسخهٔ 26 عوض شده؛ صفحهٔ بازِ قدیمی یه بار خودش تازه می‌شه
+      const old = keys.some(k => k.startsWith('shell-') && +k.split('-v')[1] < 26);
+      await Promise.all(keys.filter(k => k.startsWith('shell-') && k !== SHELL).map(k => caches.delete(k)));
+      await self.clients.claim();
+      if (old) for (const c of await self.clients.matchAll({ type: 'window' }))
+        if (c.frameType === 'top-level' && !c.url.includes('/exams/')) c.navigate(c.url).catch(() => {});
+    })
   );
 });
 
