@@ -10,7 +10,9 @@
   new     ID DIR             کتاب تازه؛ DIR: book.json، chapters.json، text.md، keys.md، GUIDE.md (قالب از obgyn1-sum کپی می‌شود)
   guide   ID DIR             عوض کردن دستور کار، متن یا قالب مشترک کتاب (قالب قفل است؛ فقط با تأیید Salla)
   chain   add ID [ID ...]    کتاب را به زنجیرهٔ خودکار اضافه می‌کند (کارهای زمان‌بندی‌شدهٔ «زنجیرهٔ جمع‌بندی» از روی همین فهرست کار می‌کنند)
-  chain   rm ID | all        کتاب را از زنجیره برمی‌دارد
+  chain   rm ID | all        کتاب را از زنجیره و صف برمی‌دارد
+  chain   queue ID [ID ...]  کتاب را در صف می‌گذارد؛ هر وقت کتابی کامل شد، کتاب بعدیِ صف خودش وارد زنجیره می‌شود
+  chain   keep N             چند کتاب هم‌زمان در زنجیره بماند (جای خالی از صف پر می‌شود)
   chain   list               وضعیت کتاب‌های زنجیره (پین نمی‌خواهد)
   chain   next               کتابی که نوبت بعدی باید رویش کار کند، یا این‌که جای خالی نیست (پین نمی‌خواهد)
 """
@@ -76,34 +78,53 @@ def chain_state(w, b):
         if time.time() - int(t) < LIVE: live.add(k)
     allc = {n for g in b['plan'] for n in g}
     return dict(id=i, total=len(allc), done=len(allc & dn), free=len([1 for g in b['plan'] if [n for n in g if n not in busy]]), live=len(live))
+def chain_entry(w, i):
+    if not os.path.exists(D(w, i) + '/guide.bin'): sys.exit(f'کتاب {i} پیدا نشد؛ شناسه‌ها در refs/README.md هستند')
+    t = tempfile.mkdtemp(); ref(w, 'open', D(w, i) + '/guide.bin', t)
+    P = json.load(open(t + '/book.json')).get('plan') or [[m['n']] for m in json.load(open(t + '/chapters.json'))]
+    shutil.rmtree(t); return {'id': i, 'plan': P}
 def chain(a):
     sub, ids = a[0], [ALIAS.get(x, x) for x in a[1:]]
-    if sub == 'add' and ids:
+    if sub in ('add', 'queue') and ids:
         def f(w):
-            c = chain_get(w); have = {b['id'] for b in c['books']}
+            c = chain_get(w); q = c.setdefault('queue', []); act = {b['id'] for b in c['books']}
             for i in ids:
-                if not os.path.exists(D(w, i) + '/guide.bin'): sys.exit(f'کتاب {i} پیدا نشد؛ شناسه‌ها در refs/README.md هستند')
-                if i in have: continue
-                t = tempfile.mkdtemp(); ref(w, 'open', D(w, i) + '/guide.bin', t)
-                P = json.load(open(t + '/book.json')).get('plan') or [[m['n']] for m in json.load(open(t + '/chapters.json'))]
-                c['books'].append({'id': i, 'plan': P}); have.add(i); shutil.rmtree(t)
-            chain_put(w, c); return 'زنجیره: + ' + '، '.join(ids)
-        retry(f); print('به زنجیره اضافه شد:', *ids)
+                if i in act: continue
+                old = [b for b in q if b['id'] == i]
+                if sub == 'queue' and old: continue
+                b = old[0] if old else chain_entry(w, i)
+                if sub == 'add': c['queue'] = q = [x for x in q if x['id'] != i]; c['books'].append(b); act.add(i)
+                else: q.append(b)
+            chain_put(w, c); return ('زنجیره: + ' if sub == 'add' else 'صف زنجیره: + ') + '، '.join(ids)
+        retry(f); print('به زنجیره اضافه شد:' if sub == 'add' else 'در صف زنجیره رفت:', *ids)
     elif sub == 'rm' and ids:
         def f(w):
-            c = chain_get(w); n = len(c['books']); c['books'] = [] if ids == ['all'] else [b for b in c['books'] if b['id'] not in ids]
-            if len(c['books']) == n: return None
+            c = chain_get(w); k = lambda b: ids != ['all'] and b['id'] not in ids; n = len(c['books']) + len(c.get('queue', []))
+            c['books'] = [b for b in c['books'] if k(b)]; c['queue'] = [b for b in c.get('queue', []) if k(b)]
+            if len(c['books']) + len(c['queue']) == n: return None
             chain_put(w, c); return 'زنجیره: − ' + '، '.join(ids)
-        retry(f); print('از زنجیره برداشته شد:', *ids)
+        retry(f); print('از زنجیره و صف برداشته شد:', *ids)
+    elif sub == 'keep' and ids:
+        def f(w): c = chain_get(w); c['keep'] = int(en(ids[0])); chain_put(w, c); return f'زنجیره: {ids[0]} کتاب هم‌زمان'
+        retry(f); print('ذخیره شد')
     elif sub in ('list', 'next'):
-        S = []
+        S = []; Q = []
         def f(w):
-            c = chain_get(w); S[:] = [chain_state(w, b) for b in c['books']]; fin = {s['id'] for s in S if s['done'] >= s['total']}
-            if not fin: return None
-            c['books'] = [b for b in c['books'] if b['id'] not in fin]; chain_put(w, c); return 'زنجیره: کامل شد ' + '، '.join(sorted(fin))
+            c = chain_get(w); S[:] = [chain_state(w, b) for b in c['books']]; fin = {s['id'] for s in S if s['done'] >= s['total']}; msg = []
+            if fin: c['books'] = [b for b in c['books'] if b['id'] not in fin]; msg.append('کامل شد ' + '، '.join(sorted(fin)))
+            q = list(c.get('queue', [])); n0 = len(q)
+            while q and len(c['books']) < c.get('keep', 0):  # جای کتابِ تمام‌شده را کتاب بعدیِ صف می‌گیرد
+                b = q.pop(0)
+                if not os.path.exists(D(w, b['id']) + '/guide.bin'): continue
+                s = chain_state(w, b)
+                if s['done'] < s['total']: c['books'].append(b); S.append(s); msg.append('نوبتِ ' + b['id'])
+            Q[:] = [b['id'] for b in q]
+            if not fin and len(q) == n0: return None
+            c['queue'] = q; chain_put(w, c); return 'زنجیره: ' + '؛ '.join(msg or ['صف مرتب شد'])
         retry(f)
         for s in S: print(f"{s['id']}: {s['done']} فصل از {s['total']} آماده" + ('، کامل شد و از زنجیره برداشته شد' if s['done'] >= s['total'] else f"، {s['free']} گروه آزاد، {s['live']} چت در حال کار"))
         S = [s for s in S if s['done'] < s['total']]
+        if Q: print('در صف:', *Q)
         if sub == 'list': return print('' if S else 'زنجیره خالی است')
         cand = [s for s in S if s['free'] and s['live'] < CAP]
         if not S: print('زنجیره خالی است')
