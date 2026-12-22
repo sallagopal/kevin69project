@@ -162,9 +162,9 @@ const subtle=crypto&&crypto.subtle;
 const K={s:null,p:null};
 const aes=raw=>subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
 const dec=async(k,buf)=>{buf=new Uint8Array(buf);return subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12))};
-async function derive(pin,salt){
+async function derive(pin,salt,L=LOCK){
  const base=await subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
- return subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ub(salt),iterations:LOCK.iter},base,256);
+ return subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ub(salt),iterations:L.iter},base,256);
 }
 async function loadKeys(){
  if(!subtle)return;
@@ -176,14 +176,20 @@ async function openHidden(){
  try{
   const cat=JSON.parse(new TextDecoder().decode(await dec(K.p,ub(LOCK.x))));
   HID=Array.isArray(cat.books)?cat.books:[];
-  if(cat.s&&!store.get('lib-ks')){store.set('lib-ks',cat.s);K.s=await aes(ub(cat.s))}
+  if(cat.s&&store.get('lib-ks')!==cat.s){store.set('lib-ks',cat.s);K.s=await aes(ub(cat.s))} // رمز عمومی عوض شده باشه هم خودش درست می‌شه
  }catch(e){ // رمز شخصی عوض شده و کلید قدیمی روی این دستگاه مونده
   try{localStorage.removeItem('lib-kp')}catch(_){}
   K.p=null;staleKey=true;
  }
 }
-let staleKey=false;
-function checkStale(){if(!staleKey)return;staleKey=false;askPin(null);$('pinm').textContent='رمز شخصی عوض شده؛ رمز جدید رو بزن.'}
+// رمز عمومی عوض شده: فهرست تازه تو pend می‌مونه و کتاب‌ها با کلید قبلی کار می‌کنن تا رمز جدید یه بار زده بشه.
+// هایلایت‌ها و توکن همگام‌سازی به رمز ربطی ندارن و دست نمی‌خورن.
+let staleKey=false,stalePub=false,pend=null;
+const opensPub=async L=>{if(!K.s||!L||!L.chk)return true;try{await dec(K.s,ub(L.chk));return true}catch(e){return false}};
+const askNew=()=>{if(pend)pend.asked=true;askPin(pinFor);$('pinlockrow').hidden=true;$('pint').textContent='رمز کتابخونه عوض شده';$('pinm').textContent='رمز جدید رو فقط یه بار بزن. کتاب‌ها و هایلایت‌هات سر جاشونن.'};
+function checkStale(){
+ if(stalePub||pend){if(!$('reader').classList.contains('on')){stalePub=false;askNew()}return}
+ if(!staleKey)return;staleKey=false;askPin(null);$('pinm').textContent='رمز شخصی عوض شده؛ رمز جدید رو بزن.'}
 function setData(data){
  PUB=Array.isArray(data&&data.books)?data.books:[];LOCK=(data&&data.lock)||null;
 }
@@ -191,7 +197,7 @@ const patched=(h,P)=>{ // کتاب مخفیِ بدون فایل: همون فای
  if(!h.patch)return h;const b=P.find(x=>x.id===h.rep);
  return b?{...h,title:b.title,sub:b.sub,file:b.file,v:b.v,z:b.z,k:b.k,enc:b.enc}:null;
 };
-async function rebuild(){await openHidden();HID=HID.map(h=>patched(h,PUB)).filter(Boolean);const rep=new Set(HID.map(b=>b.rep));BOOKS=[...PUB.filter(b=>!rep.has(b.id)),...HID];await initSync()}
+async function rebuild(){await openHidden();if(!K.p&&!await opensPub(LOCK)){K.s=null;stalePub=true}HID=HID.map(h=>patched(h,PUB)).filter(Boolean);const rep=new Set(HID.map(b=>b.rep));BOOKS=[...PUB.filter(b=>!rep.has(b.id)),...HID];await initSync()}
 const locked=b=>b.enc===1&&!K.s;
 const bookUrl=b=>'books/'+encodeURIComponent(b.file)+'?v='+encodeURIComponent(b.v||1);
 
@@ -247,6 +253,7 @@ async function update(quiet){
   const res=await fetch('books.json?t='+Date.now(),{cache:'no-store'});
   if(!res.ok)throw new Error('net');
   const data=await res.json();
+  if(!K.p&&!await opensPub(data.lock)){pend=data;render();if(!quiet)checkStale();return}
   const oldIds=new Set(BOOKS.map(b=>b.id));
   setData(data);await rebuild();
   const list=BOOKS;
@@ -315,7 +322,7 @@ async function route(){
   r.classList.add('on');r.setAttribute('aria-hidden','false');$('ctl').hidden=false;document.body.classList.add('reading');document.title=b.title;
  }else{
   if(cur){touch(cur);cur=null}
-  r.classList.remove('on');r.setAttribute('aria-hidden','true');$('ctl').hidden=true;document.body.classList.remove('reading');document.title='کتابخونه · Salla Gopal × Mehran XXX';exitFull();render();sync();
+  r.classList.remove('on');r.setAttribute('aria-hidden','true');$('ctl').hidden=true;document.body.classList.remove('reading');document.title='کتابخونه · Salla Gopal × Mehran XXX';exitFull();render();sync();if(pend&&!pend.asked)checkStale();
  }
 }
 addEventListener('hashchange',route);
@@ -333,36 +340,39 @@ $('full').onclick=()=>{
 
 let pinFor=null,taps=[];
 function askPin(id){
- pinFor=id||null;
+ pinFor=id||null;$('pint').textContent='رمز رو بزن';
  $('pinm').textContent='';$('pinm').className='';$('pini').value='';
  $('pinlockrow').hidden=!(K.s||K.p)||!!id;
  $('pin').hidden=false;setTimeout(()=>$('pini').focus(),50);
 }
+const canon=p=>{const s=p.replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).toLowerCase().replace(/[^a-z0-9]/g,'');return s.length===12?s.match(/.{4}/g).join('-'):p}; // خط تیره و حروف بزرگ مهم نیست
 const closePin=()=>{$('pin').hidden=true;pinFor=null};
 $('pinx').onclick=closePin;
 $('pin').addEventListener('click',e=>{if(e.target.id==='pin')closePin()});
 $('pinlock').onclick=async()=>{['lib-ks','lib-kp','lib-sync','lib-sync-f','lib-sync-gf'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});K.s=K.p=null;SYNC=null;await rebuild();closePin();render();toast('قفل شد 🔒')};
 $('pinf').onsubmit=async e=>{
  e.preventDefault();
- const pin=$('pini').value.trim(),msg=$('pinm');
+ const pin=$('pini').value.trim(),msg=$('pinm'),L=pend?pend.lock:LOCK;
  if(!pin)return;
- if(!subtle||!LOCK){msg.className='err';msg.textContent=LOCK?'این مرورگر از رمزگشایی پشتیبانی نمی‌کنه.':'اول با اینترنت «بروزرسانی» رو بزن.';return}
+ if(!subtle||!L){msg.className='err';msg.textContent=L?'این مرورگر از رمزگشایی پشتیبانی نمی‌کنه.':'اول با اینترنت «بروزرسانی» رو بزن.';return}
  $('pinok').disabled=true;msg.className='';msg.textContent='یه لحظه…';
  try{
   let ok=false;
-  if(LOCK.x){
-   const raw=await derive(pin,LOCK.sp),k=await aes(raw);
-   try{await dec(k,ub(LOCK.x));store.set('lib-kp',bu(raw));K.p=k;ok=true}catch(_){}
+  if(L.x){
+   const raw=await derive(pin,L.sp,L),k=await aes(raw);
+   try{await dec(k,ub(L.x));store.set('lib-kp',bu(raw));K.p=k;ok=true}catch(_){}
   }
-  if(!ok&&LOCK.chk){
-   const raw=await derive(pin,LOCK.ss),k=await aes(raw);
-   try{await dec(k,ub(LOCK.chk));store.set('lib-ks',bu(raw));K.s=k;ok=true}catch(_){}
+  if(L.chk)for(const p of new Set([pin,canon(pin)])){
+   if(ok)break;
+   const raw=await derive(p,L.ss,L),k=await aes(raw);
+   try{await dec(k,ub(L.chk));store.set('lib-ks',bu(raw));K.s=k;ok=true}catch(_){}
   }
   if(!ok){msg.className='err';msg.textContent='رمز اشتباهه.';$('pini').select();return}
+  const fresh=!!pend;if(pend){setData(pend);pend=null}
   const before=BOOKS.length;await rebuild();
   const go=pinFor;closePin();render();
   toast(BOOKS.length>before?'باز شد ✓ کتاب‌های جدید دارن دانلود می‌شن…':'باز شد ✓');
-  if(BOOKS.length>before&&navigator.onLine)update(true);
+  if((fresh||BOOKS.length>before)&&navigator.onLine)update(true);
   if(go&&byId(go))open(go);else sync();
  }finally{$('pinok').disabled=false}
 };

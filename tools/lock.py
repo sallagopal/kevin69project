@@ -9,6 +9,7 @@
   python3 tools/lock.py decrypt PIN books/x.bin out.html
   python3 tools/lock.py set-sync CODE              (کدی که دکمهٔ «همگام‌سازی» توی برنامه می‌ده)
   python3 tools/lock.py repin OLD_PRIVATE_PIN NEW_PRIVATE_PIN
+  python3 tools/lock.py repin-public OLD_PUBLIC_PIN NEW_PUBLIC_PIN PRIVATE_PIN   (فایل کتاب‌ها و v عوض نمی‌شن، پس هیچ‌کس چیزی دوباره دانلود نمی‌کنه)
 هر کتاب اول gzip می‌شه (z:1) و با یه کلید تصادفیِ مخصوص خودش قفل می‌شه؛ خودِ اون کلید با رمز قفل شده و توی فیلد k همون کتابه.
 پس یه فایل می‌تونه با چند رمز باز بشه و لازم نیست برای هر نفر یه نسخه ساخته بشه. decrypt خودش همهٔ این‌ها رو می‌فهمه.
 کتاب مخفی‌ای که patch داره فایل جدا نداره: همون کتاب عمومیِ rep ئه با چند تغییر کوچیک (tools/exams.py می‌سازدش).
@@ -62,7 +63,7 @@ def ks(d, pin):
         try:
             assert dec(k, unb64(L['chk'])) == CHECK
         except Exception:
-            sys.exit('رمز عمومی اشتباهه')
+            sys.exit('رمز عمومی اشتباهه (رمز قدیمی از ۲۰۲۶-۱۲-۲۲ کار نمی‌کنه)')
     else:
         L['chk'] = b64(enc(k, CHECK))
     return k
@@ -191,6 +192,23 @@ def main(a):
             L['y'] = b64(enc(k_new, dec(k_old, unb64(L['y']))))
         put_hidden(d, k_new, cat)
         print('رمز شخصی عوض شد؛', len(cat['books']), 'کتاب مخفی دوباره قفل شد')
+    elif cmd == 'repin-public':  # رمز عمومی: فقط کلید کتاب‌ها دوباره قفل می‌شه؛ هایلایت و همگام‌سازی به رمز وابسته نیستن
+        k_old = ks(d, a[1])
+        kp, cat = hidden(d, a[3])
+        assert all(b.get('k') for b in d['books']), 'کتابی هست که کلید جدا نداره'
+        L = lockinfo(d)
+        L['ss'] = b64(secrets.token_bytes(16))
+        k_new = key(a[2], L['ss'])
+        L['chk'] = b64(enc(k_new, CHECK))
+        for b in d['books']:
+            b['k'] = b64(enc(k_new, dec(k_old, unb64(b['k']))))
+        cat['s'] = b64(k_new)
+        put_hidden(d, kp, cat)
+        sh = os.path.join(ROOT, 'refs', 'share.bin')
+        if os.path.exists(sh):
+            blob = enc(k_new, dec(k_old, open(sh, 'rb').read()))
+            open(sh, 'wb').write(blob)
+        print('رمز عمومی عوض شد؛', len(d['books']), 'کتاب')
     elif cmd == 'decrypt':
         L = lockinfo(d)
         blob, name = open(a[2], 'rb').read(), os.path.basename(a[2])

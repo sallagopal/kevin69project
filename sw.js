@@ -1,6 +1,6 @@
 // کتابخونهٔ من — service worker (آفلاین)
 // برای آپدیتِ خودِ برنامه، فقط عدد SHELL رو یکی بالا ببر.
-const SHELL = 'shell-v26';
+const SHELL = 'shell-v27';
 const BOOKS = 'books';
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
@@ -11,8 +11,8 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(async keys => {
-      // قالب فایل کتاب‌ها از نسخهٔ 26 عوض شده؛ صفحهٔ بازِ قدیمی یه بار خودش تازه می‌شه
-      const old = keys.some(k => k.startsWith('shell-') && +k.split('-v')[1] < 26);
+      // قالب فایل کتاب‌ها از نسخهٔ 26 و رمز عمومی از نسخهٔ 27 عوض شده؛ صفحهٔ بازِ قدیمی یه بار خودش تازه می‌شه
+      const old = keys.some(k => k.startsWith('shell-') && +k.split('-v')[1] < 27);
       await Promise.all(keys.filter(k => k.startsWith('shell-') && k !== SHELL).map(k => caches.delete(k)));
       await self.clients.claim();
       if (old) for (const c of await self.clients.matchAll({ type: 'window' }))
