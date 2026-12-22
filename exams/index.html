@@ -85,7 +85,7 @@ h1{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highligh
 <body>
 <div class="wrap" id="home">
 <header>
-<div><h1>آزمون‌ها</h1><div class="count"><span class="off"></span><span id="count">…</span></div></div>
+<div><h1>آزمون‌ها</h1><div class="sub" id="own" hidden></div><div class="count"><span class="off"></span><span id="count">…</span></div></div>
 <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="جستجوی کتاب…" aria-label="جستجوی کتاب"></label>
 </header>
 <div class="acts">
@@ -143,40 +143,34 @@ const fa=n=>Number(n).toLocaleString('fa-IR');
 const norm=s=>s.replace(/[يٱ]/g,'ی').replace(/ك/g,'ک').replace(/[ً-ْ‌]/g,'').toLowerCase();
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const hasCache='caches' in window;
-let PUB=[],HID=[],LOCK=null,BOOKS=[];
+let PUB=[],LOCK=null,BOOKS=[];
 const byId=id=>BOOKS.find(b=>b.id===id);
 const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const bu=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
 const subtle=crypto&&crypto.subtle;
-const K={s:null,p:null};
+const K={s:null,u:null};
 const aes=raw=>subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
 const dec=async(k,buf)=>{buf=new Uint8Array(buf);return subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12))};
 async function derive(pin,salt){
  const base=await subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
  return subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ub(salt),iterations:LOCK.iter},base,256);
 }
-async function loadKeys(){
- if(!subtle)return;
- try{const s=store.get('lib-ex-ks'),p=store.get('lib-ex-kp');K.s=s?await aes(ub(s)):null;K.p=p?await aes(ub(p)):null}catch(e){K.s=K.p=null}
+async function loadKeys(){if(!subtle)return;try{const s=store.get('lib-ex-ks');K.u=s?await aes(ub(s)):null}catch(e){K.u=null}}
+// هر نفر با رمز خودش بستهٔ خودش رو از LOCK.u باز می‌کنه: اسم، کلید کتاب‌ها (m)، همگام‌سازی و سقف دستگاه
+let USER=null,lostMsg='';
+async function findUser(k){for(const x of (LOCK&&LOCK.u)||[])try{return JSON.parse(new TextDecoder().decode(await dec(k,ub(x))))}catch(e){}return null}
+async function openUser(){
+ USER=null;K.s=null;if(!K.u||!LOCK||!LOCK.u)return;
+ const u=await findUser(K.u);
+ if(!u){forget();lostMsg='دسترسی این رمز بسته شده. به کسی که رمز رو بهت داده بگو.';return}
+ USER=u;K.s=await aes(ub(u.m));
 }
-async function openHidden(){
- HID=[];
- if(!K.p||!LOCK||!LOCK.x)return;
- try{
-  const cat=JSON.parse(new TextDecoder().decode(await dec(K.p,ub(LOCK.x))));
-  HID=Array.isArray(cat.books)?cat.books:[];
-  if(cat.s&&!store.get('lib-ex-ks')){store.set('lib-ex-ks',cat.s);K.s=await aes(ub(cat.s))}
- }catch(e){ // رمز شخصی عوض شده و کلید قدیمی روی این دستگاه مونده
-  try{localStorage.removeItem('lib-ex-kp')}catch(_){}
-  K.p=null;staleKey=true;
- }
-}
-let staleKey=false;
-function checkStale(){if(!staleKey)return;staleKey=false;askPin(null);$('pinm').textContent='رمز شخصی عوض شده؛ رمز جدید رو بزن.'}
+function forget(){for(const k of ['lib-ex-ks','lib-ex-dv'])try{localStorage.removeItem(k)}catch(e){}K.s=K.u=null;USER=null}
+function checkStale(){if(!lostMsg)return;const t=lostMsg;lostMsg='';location.hash='';askPin(null);$('pinm').className='err';$('pinm').textContent=t}
 function setData(data){
  PUB=Array.isArray(data&&data.books)?data.books:[];LOCK=(data&&data.lock)||null;
 }
-async function rebuild(){await openHidden();const rep=new Set(HID.map(b=>b.rep));BOOKS=[...PUB.filter(b=>!rep.has(b.id)),...HID];await initSync()}
+async function rebuild(){await openUser();BOOKS=PUB;await initSync()}
 const locked=b=>b.enc===1&&!K.s;
 const bookUrl=b=>'../books/'+encodeURIComponent(b.file)+'?v='+encodeURIComponent(b.v||1);
 
@@ -190,7 +184,7 @@ const RP='lib-ex-recent:',DP='lib-ex-d:';
 let cur=null;
 const touch=id=>store.set(who()+id,Date.now());
 function reading(){
- if(!K.p&&!K.s)return[];
+ if(!K.s)return[];
  const old=byId(store.get('lib-ex-last')); // یه بار: کتابی که توی نسخهٔ قبلی آخر از همه باز بوده
  if(old){if(!store.get(who()+old.id))store.set(who()+old.id,1);try{localStorage.removeItem('lib-ex-last')}catch(e){}}
  return BOOKS.map(b=>[b,+store.get(who()+b.id)||0]).filter(x=>x[1]&&!locked(x[0])).sort((a,b)=>b[1]-a[1]);
@@ -211,7 +205,7 @@ function render(){
  const groups=[...new Set(list.map(b=>b.shelf))];
  $('shelves').innerHTML=list.length?groups.map(g=>`<h2>${esc(g)}</h2><div class="shelf">${list.filter(b=>b.shelf===g).map(b=>card(b)).join('')}</div>`).join('')
   :`<p class="empty">${BOOKS.length?'کتابی با این اسم پیدا نشد.':'هنوز کتابی دانلود نشده. اینترنت رو وصل کن و «بروزرسانی» رو بزن.'}</p>`;
- $('sync').hidden=!SYNC;
+ $('sync').hidden=!SYNC;$('own').hidden=!USER;$('own').textContent=USER?'نسخهٔ '+USER.name:'';
  $('count').textContent=fa(BOOKS.length)+' درس'+(navigator.onLine?'':' · آفلاین');
  const now=v?[]:reading();$('cont').hidden=!now.length;
  $('cont').innerHTML=now.length?`<h2>در حال مطالعه</h2><div class="strip">${now.map(([b,t])=>card(b,ago(t))).join('')}</div>`:'';
@@ -264,7 +258,7 @@ let blobUrl=null,loading=0;
 // حافظهٔ کتاب‌ها با پیشوند جدا، تا اگه کتابخونهٔ اصلی هم روی همین دستگاه بود قاطی نشن
 const SHIM='(function(){var P='+JSON.stringify(DP)+',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){s.call(this,P+k,v)};S.removeItem=function(k){r.call(this,P+k)}})();';
 try{if(!store.get('lib-ex-mv')){if(!store.get('lib-ks')&&!store.get('lib-kp'))for(const k of Object.keys(localStorage))if(!/^(lib-|recent-)/.test(k)&&store.get(DP+k)==null)store.set(DP+k,store.get(k));store.set('lib-ex-mv','1')}}catch(e){}
-const bookKey=async b=>{const m=b.enc===2?K.p:K.s;return b.k?aes(await dec(m,ub(b.k))):m};
+const bookKey=async b=>aes(await dec(K.s,ub(b.k)));
 const gunz=buf=>new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 async function bookSrc(b){
  const u=bookUrl(b);
@@ -319,13 +313,13 @@ let pinFor=null,taps=[];
 function askPin(id){
  pinFor=id||null;
  $('pinm').textContent='';$('pinm').className='';$('pini').value='';
- $('pinlockrow').hidden=!(K.s||K.p)||!!id;
+ $('pinlockrow').hidden=!K.s||!!id;
  $('pin').hidden=false;setTimeout(()=>$('pini').focus(),50);
 }
 const closePin=()=>{$('pin').hidden=true;pinFor=null};
 $('pinx').onclick=closePin;
 $('pin').addEventListener('click',e=>{if(e.target.id==='pin')closePin()});
-$('pinlock').onclick=async()=>{['lib-ex-ks','lib-ex-kp','lib-ex-sync','lib-ex-sync-f','lib-ex-sync-gf'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});K.s=K.p=null;SYNC=null;await rebuild();closePin();render();toast('قفل شد 🔒')};
+$('pinlock').onclick=async()=>{forget();await rebuild();closePin();render();toast('قفل شد 🔒')};
 $('pinf').onsubmit=async e=>{
  e.preventDefault();
  const pin=$('pini').value.trim(),msg=$('pinm');
@@ -333,17 +327,12 @@ $('pinf').onsubmit=async e=>{
  if(!subtle||!LOCK){msg.className='err';msg.textContent=LOCK?'این مرورگر از رمزگشایی پشتیبانی نمی‌کنه.':'اول با اینترنت «بروزرسانی» رو بزن.';return}
  $('pinok').disabled=true;msg.className='';msg.textContent='یه لحظه…';
  try{
-  let ok=false;
-  if(LOCK.x){
-   const raw=await derive(pin,LOCK.sp),k=await aes(raw);
-   try{await dec(k,ub(LOCK.x));store.set('lib-ex-kp',bu(raw));K.p=k;ok=true}catch(_){}
-  }
-  if(!ok&&LOCK.chk){
-   const raw=await derive(pin,LOCK.ss),k=await aes(raw);
-   try{await dec(k,ub(LOCK.chk));store.set('lib-ex-ks',bu(raw));K.s=k;ok=true}catch(_){}
-  }
-  if(!ok){msg.className='err';msg.textContent='رمز اشتباهه.';$('pini').select();return}
-  const before=BOOKS.length;await rebuild();
+  const raw=await derive(pin,LOCK.ss),k=await aes(raw),u=await findUser(k);
+  if(!u){msg.className='err';msg.textContent='رمز اشتباهه.';$('pini').select();return}
+  msg.textContent='در حال ثبت این دستگاه…';
+  const e=await device(u);
+  if(e){msg.className='err';msg.textContent=e;return}
+  store.set('lib-ex-ks',bu(raw));K.u=k;await rebuild();
   const go=pinFor;closePin();render();
   toast('باز شد ✓ آزمون‌ها دارن دانلود می‌شن…');
   if(navigator.onLine)update(true);
@@ -356,7 +345,7 @@ document.querySelector('h1').addEventListener('click',()=>{
 });
 
 // ── همگام‌سازی خودکار ──
-// تنظیماتش (LOCK.y) با رمز همین نسخه قفله؛ کاربر هیچ کاری نمی‌کنه. جواب‌ها رمزنگاری‌شده توی یه مخزن خصوصی جدا می‌رن (tools/share.py set-sync).
+// تنظیماتش توی بستهٔ هر نفره (tools/share.py)؛ کاربر هیچ کاری نمی‌کنه. جواب‌ها رمزنگاری‌شده توی یه مخزن خصوصی جدا می‌رن.
 let SYNC=null,syncQ=Promise.resolve(),lastPull=0;
 const b64=a=>{a=new Uint8Array(a);let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)};
 const hh=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(b>>>0).toString(36)+'.'+(a>>>0).toString(36)+'.'+s.length};
@@ -374,11 +363,12 @@ function mg(a,b){ // a = این دستگاه، b = اون یکی؛ هیچ‌چی
 }
 function merge(lv,rv){try{return JSON.stringify(mg(JSON.parse(lv),JSON.parse(rv)))}catch(e){return lv}}
 const zip=buf=>new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+const store4=async(u,f=u.f)=>({t:u.t,r:u.r,f,g:u.r+'|'+u.k.slice(0,8),k:await subtle.importKey('raw',ub(u.k),'AES-GCM',false,['encrypt','decrypt'])});
 async function initSync(){
- SYNC=null;if(!K.s||!LOCK||!LOCK.y||!('CompressionStream' in window))return;
- try{const c=JSON.parse(new TextDecoder().decode(await dec(K.s,ub(LOCK.y))));SYNC={t:c.t,r:c.r,g:c.r+'|'+c.k.slice(0,8),k:await subtle.importKey('raw',ub(c.k),'AES-GCM',false,['encrypt','decrypt'])}}catch(e){}
+ SYNC=null;if(!USER||!('CompressionStream' in window))return;
+ try{SYNC=await store4(USER)}catch(e){}
 }
-const gh=(S,opt={},acc='application/vnd.github+json')=>fetch('https://api.github.com/repos/'+S.r+'/contents/sync.bin',{...opt,cache:'no-store',headers:{Authorization:'Bearer '+S.t,Accept:acc}});
+const gh=(S,opt={},acc='application/vnd.github+json')=>fetch('https://api.github.com/repos/'+S.r+'/contents/'+S.f,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+S.t,Accept:acc}});
 const mine=k=>k.startsWith(DP)||k.startsWith(RP);
 const localData=()=>{const o={};try{for(const k of Object.keys(localStorage))if(mine(k)&&!/:(pos|cvh2)$/.test(k))o[k]=localStorage.getItem(k)}catch(e){}return o};
 const getBase=S=>{try{const b=JSON.parse(store.get('lib-ex-sync-base')||'{}');return b.g===S.g&&b.h?b.h:{}}catch(e){return{}}};
@@ -390,6 +380,30 @@ async function readRemote(S){
  else{const q=await gh(S,{},'application/vnd.github.raw+json');if(!q.ok)throw new Error('gh'+q.status);c=await q.arrayBuffer()}
  return{sha:j.sha,d:JSON.parse(new TextDecoder().decode(await gunz(await dec(S.k,c))))};
 }
+async function writeRemote(S,obj,sha){
+ const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await subtle.encrypt({name:'AES-GCM',iv},S.k,await zip(new TextEncoder().encode(JSON.stringify(obj))))),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);
+ const r=await gh(S,{method:'PUT',body:JSON.stringify({message:'sync',content:b64(o),...(sha?{sha}:{})})});if(!r.ok)throw new Error('gh'+r.status);
+}
+// ── سقف دستگاه ── فهرست دستگاه‌ها رمزنگاری‌شده کنار جواب‌هاست؛ با reset (عوض شدن ep) صفر می‌شه و دستگاهی که ۴۵ روز باز نشده خودش آزاد می‌شه
+// خروجی: '' یعنی مجاز، وگرنه متن خطا. روی دستگاه خود صاحب کتابخونه (رمز شخصی باز) چیزی ثبت نمی‌شه.
+async function device(u,quiet){
+ if(store.get('lib-kp')||!('CompressionStream' in window))return'';
+ let me=store.get('lib-ex-id');if(!me){me=b64(crypto.getRandomValues(new Uint8Array(9)));store.set('lib-ex-id',me)}
+ const S=await store4(u,u.dv),day=864e5,flag=u.dv+u.ep;
+ for(let n=0;n<4;n++)try{
+  const {sha,d}=await readRemote(S),now=Date.now(),D={};
+  if(d.e===u.ep)for(const i in d.d)if(now-d.d[i]<45*day)D[i]=d.d[i];
+  if(!(me in D)&&Object.keys(D).length>=u.lim)return'این رمز روی '+fa(u.lim)+' دستگاه ثبت شده و جا نداره. به کسی که رمز رو بهت داده بگو.';
+  if(!D[me]||now-D[me]>7*day){D[me]=now;await writeRemote(S,{e:u.ep,d:D},sha)}
+  store.set('lib-ex-dv',flag);return'';
+ }catch(e){
+  if(/gh(409|422)/.test(e.message)){await new Promise(r=>setTimeout(r,300+Math.random()*900));continue} // دو دستگاه هم‌زمان
+  if(/^gh/.test(e.message)||quiet||store.get('lib-ex-dv')===flag)return''; // مشکل از گیت‌هابه، نه از کاربر
+  return'بار اول اینترنت لازمه و به گیت‌هاب وصل نشد. اینترنت یا VPN رو چک کن و دوباره بزن.';
+ }
+ return quiet?'':'نشد؛ یه بار دیگه بزن.';
+}
+async function checkDevice(){if(!USER||!navigator.onLine)return;const e=await device(USER,true);if(e){forget();await rebuild();lostMsg=e;render();checkStale()}}
 async function runSync(){
  const S=SYNC;if(!S)return 0;
  const {sha,d:R}=await readRemote(S),reading=$('reader').classList.contains('on');
@@ -409,8 +423,7 @@ async function runSync(){
   nb[k]=hh(v);
  }
  if(push){
-  const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await subtle.encrypt({name:'AES-GCM',iv},S.k,await zip(new TextEncoder().encode(JSON.stringify(out))))),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);
-  const r=await gh(S,{method:'PUT',body:JSON.stringify({message:'sync',content:b64(o),...(sha?{sha}:{})})});if(!r.ok)throw new Error('gh'+r.status);
+  await writeRemote(S,out,sha);
  }
  store.set('lib-ex-sync-base',JSON.stringify({g:S.g,h:nb}));
  if(!reading)lastPull=Date.now();
@@ -451,7 +464,7 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catc
  if(local){setData(local);await rebuild()}
  render();route();checkStale();
  if(!K.s)askPin(null);
- if(navigator.onLine)update(true).then(()=>{checkStale();sync()});
+ if(navigator.onLine)update(true).then(()=>{checkStale();return checkDevice()}).then(()=>sync());
 })();
 }
 </script>
