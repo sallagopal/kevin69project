@@ -21,6 +21,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORK = '/home/claude/sum'
 ENGINE = ['app.js', 'build.py', 'dsl.py', 'figs.py', 'shot.py', 'style.css']
 STALE = 12 * 3600
+NUMBERED = 'refs/numbered.json'  # فصل‌هایی که پیش از ۲۰۲۶-۱۲-۲۲ منتشر شدند و شمارهٔ سؤال در صفحه‌شان می‌ماند؛ در هر فصل دیگر شماره‌ها فقط برای کنترل در src هستند و به صفحه نمی‌رسند
+NOTE = 'Salla شمارهٔ سؤال را در صفحهٔ جمع‌بندی نمی‌خواهد. (س ۴ و ۵)، ستون سوم تیتر و شمارهٔ آخر خط Q را مثل قبل در src بنویس؛ فقط برای کنترل پوشش‌اند و ابزار خودش از صفحه حذفشان می‌کند. پس جمله بدون آن‌ها هم باید کامل باشد، و داخل جمله هیچ‌وقت «در سؤال ۲۴» یا «کلید س ۲۴» ننویس (بنویس «در یک سؤال» یا «کلید کتاب»).'
 CHAIN = 'refs/chain.json'  # فهرست کتاب‌های زنجیرهٔ خودکار + شمارهٔ فصل‌های هر گروه (تا بدون پین بشود نوبت داد)
 CSTALE = 3 * 3600          # در زنجیره، رزروِ کهنه‌تر از این مرده حساب می‌شود و فصلش دوباره آزاد است
 LIVE = 75 * 60             # رزروِ تازه‌تر از این یعنی یک چت الان روی آن کتاب کار می‌کند
@@ -157,6 +159,20 @@ def used(t):
         if 'تا' in x and len(m) == 2: r |= set(range(int(m[0]), int(m[1]) + 1))
         else: r |= set(map(int, m))
     return r
+def numbered(w, i):
+    p = os.path.join(w, NUMBERED); return set(json.load(open(p)).get(i, [])) if os.path.exists(p) else set()
+def bare(t):
+    """شمارهٔ سؤال‌ها را از نوشتهٔ یک فصل برمی‌دارد"""
+    o = []
+    for l in t.split('\n'):
+        l = re.sub(r'[ \u200c]*\(س [^)]*\)', '', l)
+        if l.startswith('# ') and l.count('|') > 1: l = '|'.join(l.split('|')[:2])
+        elif l.startswith('Q ') and l.count(' = ') == 2: l = l.rsplit(' = ', 1)[0] + ' = \u2063'  # نشانهٔ نامرئی؛ build برمی‌دارد
+        o.append(l)
+    return '\n'.join(o)
+def clean(d, n):
+    b = [f'  خط {k}: {l[:90]}' for k, l in enumerate(bare(open(f'{d}/src/{n:02d}.txt', encoding='utf8').read()).split('\n'), 1) if re.search(r'(?<![آ-ی\u200c])(سؤال|سوال|س)(‌?های)? ?[۰-۹0-9]+', l)] if os.path.exists(f'{d}/src/{n:02d}.txt') else []
+    if b: sys.exit(f'شمارهٔ سؤال داخل جمله‌های فصل {n} مانده؛ جمله را بدون شماره بنویس:\n' + '\n'.join(b))
 def cover(d, n):
     m = next(m for m in json.load(open(d + '/chapters.json')) if m['n'] == n); q, s0 = m['q'], m.get('s', 1); f = f'{d}/src/{n:02d}.txt'  # s: شمارهٔ اولین سؤال، وقتی یک فصل کتاب چند بخش شده
     if not os.path.exists(f): return
@@ -170,9 +186,16 @@ def cover(d, n):
     if only: print('این سؤال‌ها فقط در تیتر آمده‌اند؛ دوباره ببین نکته‌شان واقعاً نوشته شده:', *only)
     if miss: sys.exit('این سؤال‌ها هیچ‌جای جمع‌بندی نیامده‌اند: ' + ' '.join(map(str, miss)))
     print(f'هر {q} سؤال فصل {n} شماره خورده است')
-def build(d):
-    r = subprocess.run([sys.executable, d + '/build.py'], capture_output=True, text=True); print(r.stdout[-1500:], end='')
+def build(d, keep):
+    """keep: فصل‌های قدیمی که شماره در صفحه‌شان می‌ماند؛ src بقیه فقط هنگام ساخت بی‌شماره می‌شود"""
+    raw = {f: open(f, encoding='utf8').read() for f in glob.glob(d + '/src/*.txt') if int(os.path.basename(f)[:2]) not in keep}
+    try:
+        for f, t in raw.items(): open(f, 'w', encoding='utf8').write(bare(t))
+        r = subprocess.run([sys.executable, d + '/build.py'], capture_output=True, text=True); print(r.stdout[-1500:], end='')
+    finally:
+        for f, t in raw.items(): open(f, 'w', encoding='utf8').write(t)
     if r.returncode: raise SystemExit(r.stderr[-1200:])
+    o = d + '/out.html'; h = open(o, encoding='utf8').read(); open(o, 'w', encoding='utf8').write(h.replace(' <small>س \u2063</small>', ''))
 def label(i, xs):
     """«۱۵-۳» یا «15-3» را به شمارهٔ داخلی همان بخش تبدیل می‌کند"""
     if not any(re.fullmatch(r'\d+-\d+', en(x)) for x in xs): return xs
@@ -217,21 +240,22 @@ def main(a):
         for n in got:
             k = re.search(rf'(?ms)^## فصل {fa(n)} —.*?(?=^## |\Z)', ks); s = section(tx, n, 0)
             open(f'{loc}/read/{n:02d}.md', 'w', encoding='utf8').write((k[0] if k else '') + '\n\n' + s); print(f'فصل {n}: {loc}/read/{n:02d}.md ({len(s)} نویسه)')
-        print(f'اول {loc}/GUIDE.md و بعد متن همان فصل را بخوان. نوشته برود در {loc}/src/NN.txt و شکل تازه (اگر لازم بود) در {loc}/figs.d/NN.py')
+        print(f'اول {loc}/GUIDE.md و بعد متن همان فصل را بخوان. نوشته برود در {loc}/src/NN.txt و شکل تازه (اگر لازم بود) در {loc}/figs.d/NN.py'); print(NOTE)
     elif cmd == 'shot':
-        ns = [x for x in rest if x != '-l']; [cover(loc, int(n)) for n in ns]; build(loc); subprocess.run([sys.executable, loc + '/shot.py', *rest], cwd=loc, check=True); print('عکس‌ها:', *[f'{loc}/c{int(n)}.png' for n in ns])
+        ns = [x for x in rest if x != '-l']; old = numbered(ROOT, i); [cover(loc, int(n)) for n in ns]; [clean(loc, int(n)) for n in ns if int(n) not in old]; build(loc, old); subprocess.run([sys.executable, loc + '/shot.py', *rest], cwd=loc, check=True); print('عکس‌ها:', *[f'{loc}/c{int(n)}.png' for n in ns])
     elif cmd == 'publish':
         ns = [int(en(x)) for x in rest]; tok = open(loc + '/.token').read()
         for n in ns:
             if not mine(loc, n): sys.exit(f'فایل فصل {n} نیست')
             cover(loc, n)
+            if n not in numbered(ROOT, i): clean(loc, n)
         def f(w):
             cl = claims(w, i)
             for n in ns:
                 if cl.get(n, tok) != tok: sys.exit(f'فصل {n} را الان چت دیگری در دست دارد')
                 t = tempfile.mkdtemp(); [shutil.copy(x, t) for x in mine(loc, n)]; os.makedirs(D(w, i) + '/ch', exist_ok=True); ref(w, 'pack', t, D(w, i) + f'/ch/{n:02d}.bin')
                 c = D(w, i) + f'/ch/{n:02d}.claim'; os.path.exists(c) and os.remove(c)
-            t = tempfile.mkdtemp(); load(w, i, t); build(t); return site(w, i, t, f'{i}: فصل ' + '، '.join(map(fa, ns)))
+            t = tempfile.mkdtemp(); load(w, i, t); build(t, numbered(w, i)); return site(w, i, t, f'{i}: فصل ' + '، '.join(map(fa, ns)))
         retry(f); print('منتشر شد')
     elif cmd == 'release':
         def f(w):
@@ -248,7 +272,7 @@ def main(a):
             for x in ('book.json', 'chapters.json', 'GUIDE.md', 'text.md', 'keys.md', *ENGINE): assert os.path.exists(f'{t}/{x}'), x
             os.makedirs(D(w, i) + '/ch', exist_ok=True); ref(w, 'pack', t, D(w, i) + '/guide.bin')
             if not done(w, i): return f'{i}: دستور کار و متن کتاب'
-            t2 = tempfile.mkdtemp(); load(w, i, t2); build(t2); return site(w, i, t2, f'{i}: قالب و دستور کار')
+            t2 = tempfile.mkdtemp(); load(w, i, t2); build(t2, numbered(w, i)); return site(w, i, t2, f'{i}: قالب و دستور کار')
         retry(f); print('ذخیره شد')
     else: sys.exit(__doc__)
 def site(w, i, t, msg):
