@@ -73,8 +73,10 @@ def state(w, i):
         d, c = dn(w, i, t), claim(w, i, t)
         S[t] = dict(n=X['n'][t], done=d, live=bool(c) and time.time() - c[0] < STALE and d < X['n'][t], tok=c[1] if c else None)
     for t in X['order']: S[t]['blocked'] = any(S[b]['done'] < k for b, k in X.get('needs', {}).get(t, {}).items())
+    base = {b for v in X.get('needs', {}).values() for b in v}
+    for t in X['order']: S[t]['base'] = t in base  # مبحثی که بقیه منتظرش‌اند زودتر برداشته می‌شود
     return X, S
-def free(S): return sorted([t for t, s in S.items() if s['done'] < s['n'] and not s['live'] and not s['blocked']], key=lambda t: (S[t]['done'] == 0, int(t)))
+def free(S): return sorted([t for t, s in S.items() if s['done'] < s['n'] and not s['live'] and not s['blocked']], key=lambda t: (S[t]['done'] == 0, not S[t]['base'], int(t)))
 def unpack(p, cache=None):
     """فایل قفل‌دار را باز می‌کند و فایل‌هایش را به شکل دیکشنری برمی‌گرداند"""
     h = hashlib.sha1(open(p, 'rb').read()).hexdigest(); c = cache and os.path.join(cache, h + '.json')
@@ -200,7 +202,7 @@ def main(a):
             else:
                 fr = free(S)
                 if not fr: sys.exit('الان مبحث آزاد نیست')
-                t = fr[0] if S[fr[0]]['done'] else random.choice(fr[:6])  # نیمه‌کاره اول؛ بین آزادها شانسی، تا چت‌های هم‌زمان کمتر به هم بخورند
+                t = fr[0] if S[fr[0]]['done'] or S[fr[0]]['base'] else random.choice(fr[:6])  # نیمه‌کاره اول؛ بین آزادها شانسی، تا چت‌های هم‌زمان کمتر به هم بخورند
             got.append(t); os.makedirs(B(w, i) + '/t', exist_ok=True); open(T(w, i, t, 'claim'), 'w').write(f'{int(time.time())} {tok}'); return f'{i}: رزرو مبحث {t}'
         retry(f)
         with Tree() as w: view(w, i, got[0], tok)
