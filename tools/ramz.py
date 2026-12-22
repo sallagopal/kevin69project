@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""زنجیرهٔ رمز: چند چت هم‌زمان رمزهای یک کتاب را می‌سازند. هر مبحث فقط دست یک چت است و هر پیام فقط یک خونه (یک رمز کوچک) ساخته می‌شود.
+همه‌چیز در شاخهٔ ramz همین مخزن است، نه main، تا سایت کتابخونه با هر رمز دوباره ساخته نشود. متن‌ها قفل‌اند و رمز شخصی از متغیر REF_PIN خوانده می‌شود.
+  chain add|rm ID ... | list | next   فهرست کتاب‌های زنجیره (پین نمی‌خواهد)
+  howto                               دستور کار کارگر (پین نمی‌خواهد)
+  prompt N                            متن کار زمان‌بندی‌شدهٔ «زنجیرهٔ رمز N» (پین نمی‌خواهد)
+  status ID                           وضعیت مبحث‌ها (پین نمی‌خواهد)
+  take ID [مبحث]                      رزرو یک مبحث آزاد و ساختن پوشهٔ کار در /home/claude/ramz-work/ID
+  next ID                             خونهٔ بعدیِ مبحثِ همین چت، با قلاب‌های تازهٔ بقیهٔ چت‌ها
+  put ID FILE.json                    ثبت یک خونه: {"slot","ramz","key","hooks":[{"w","m"}],"state":"ok|weak|none","note","same":[],"long"}
+  release ID                          پس دادن مبحث (خونه‌های ساخته‌شده می‌مانند)
+  new ID DIR | guide ID DIR           کتاب تازه / عوض کردن صف و دستور کار (DIR: queue.json، GUIDE.md، hooks.json)
+  init DIR                            نوشتن howto.md و prompt.txt مشترک در شاخه
+  collect ID OUT.md                   همهٔ رمزهای ساخته‌شده در یک فایل
+"""
+import glob, hashlib, json, os, random, re, secrets, shutil, subprocess, sys, tempfile, time
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BR, WORK = 'ramz', '/home/claude/ramz-work'
+STALE = 25 * 60   # رزروی که این‌قدر تازه نشده مرده حساب می‌شود و مبحثش از همان‌جا ادامه پیدا می‌کند
+MAXW = 16         # بالای این تعداد کلمه یعنی خونه هنوز باید بشکند
+en = lambda s: str(s).translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹', '0123456789'))
+fa = lambda s: str(s).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
+norm = lambda s: re.sub(r'[\s\u200c\u064b-\u0652ِ]+', '', str(s)).replace('ي', 'ی').replace('ك', 'ک')
+def git(*c, cwd=ROOT, check=True):
+    r = subprocess.run(['git', *c], cwd=cwd, capture_output=True, text=True)
+    if check and r.returncode: raise RuntimeError(' '.join(c[:3]) + ': ' + r.stderr[-600:])
+    return r
+def ref(*a): subprocess.run([sys.executable, os.path.join(ROOT, 'tools/ref.py'), *a], check=True, env=os.environ)
+def pin():
+    if not os.environ.get('REF_PIN'): sys.exit('REF_PIN تنظیم نشده')
+class Tree:
+    """نسخهٔ موقت از تازه‌ترین شاخهٔ ramz"""
+    def __enter__(s):
+        for i in range(6):
+            r = git('fetch', '-q', '--depth=1', 'origin', BR, check=False)
+            if not r.returncode: break
+            if re.search("couldn't find remote ref|not found", r.stderr): sys.exit('شاخهٔ ramz هنوز ساخته نشده (init)')
+            time.sleep(3 + random.random() * 5)
+        else: raise RuntimeError(r.stderr)
+        s.w = tempfile.mkdtemp(); os.rmdir(s.w)
+        git('worktree', 'add', '-q', '--detach', s.w, git('rev-parse', 'FETCH_HEAD').stdout.strip()); return s.w
+    def __exit__(s, *a): git('worktree', 'remove', '--force', s.w, check=False); shutil.rmtree(s.w, ignore_errors=True)
+def push(w, msg):
+    git('add', '-A', '.', cwd=w)
+    if not git('status', '--porcelain', cwd=w).stdout.strip(): return True
+    git('-c', 'user.name=ramz', '-c', 'user.email=ramz@local', 'commit', '-q', '-m', msg, cwd=w)
+    r = git('push', '-q', 'origin', 'HEAD:' + BR, cwd=w, check=False)
+    if r.returncode and not re.search('reject|fetch first|non-fast|failed to push|429|lock', r.stderr): raise RuntimeError(r.stderr[-600:])
+    return not r.returncode
+def retry(fn):
+    for i in range(15):
+        with Tree() as w:
+            m = fn(w)
+            if m is None or push(w, m): return
+        time.sleep(1 + random.random() * 4 * (i + 1))
+    sys.exit('بعد از ۱۵ بار نشد؛ همین دستور را دوباره بزن')
+B = lambda w, i: os.path.join(w, 'b', i)
+T = lambda w, i, t, x: os.path.join(w, 'b', i, 't', f'{t}.{x}')
+def rj(p, d=None): return json.load(open(p, encoding='utf8')) if os.path.exists(p) else d
+def wj(p, o): os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(o, open(p, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+def index(w, i):
+    x = rj(B(w, i) + '/index.json')
+    if not x: sys.exit(f'کتاب {i} پیدا نشد')
+    return x
+def dn(w, i, t): p = T(w, i, t, 'n'); return int(open(p).read()) if os.path.exists(p) else 0
+def claim(w, i, t):
+    p = T(w, i, t, 'claim')
+    if not os.path.exists(p): return None
+    a, k = open(p).read().split(); return int(a), k
+def state(w, i):
+    X = index(w, i); S = {}
+    for t in X['order']:
+        d, c = dn(w, i, t), claim(w, i, t)
+        S[t] = dict(n=X['n'][t], done=d, live=bool(c) and time.time() - c[0] < STALE and d < X['n'][t], tok=c[1] if c else None)
+    for t in X['order']: S[t]['blocked'] = any(S[b]['done'] < k for b, k in X.get('needs', {}).get(t, {}).items())
+    return X, S
+def free(S): return sorted([t for t, s in S.items() if s['done'] < s['n'] and not s['live'] and not s['blocked']], key=lambda t: (S[t]['done'] == 0, int(t)))
+def unpack(p, cache=None):
+    """فایل قفل‌دار را باز می‌کند و فایل‌هایش را به شکل دیکشنری برمی‌گرداند"""
+    h = hashlib.sha1(open(p, 'rb').read()).hexdigest(); c = cache and os.path.join(cache, h + '.json')
+    if c and os.path.exists(c): return rj(c)
+    d = tempfile.mkdtemp(); ref('open', p, d); o = {f: open(os.path.join(d, f), encoding='utf8').read() for f in os.listdir(d)}; shutil.rmtree(d)
+    if c: wj(c, o)
+    return o
+def pack(files, p):
+    d = tempfile.mkdtemp()
+    for f, s in files.items(): open(os.path.join(d, f), 'w', encoding='utf8').write(s)
+    ref('pack', d, p); shutil.rmtree(d)
+def out(w, i, t, cache=None):
+    p = T(w, i, t, 'bin'); return json.loads(unpack(p, cache)['out.json']) if os.path.exists(p) else {'slots': []}
+def registry(w, i, G, cache, skip=None):
+    """همهٔ قلاب‌های خرج‌شدهٔ کتاب: ثابت‌ها + هر خونه‌ای که تا حالا ثبت شده"""
+    R = [dict(h, src='ثابت') for h in json.loads(G.get('hooks.json', '[]'))]
+    for p in sorted(glob.glob(B(w, i) + '/t/*.bin')):
+        t = os.path.basename(p)[:-4]
+        if t == skip: continue
+        for s in json.loads(unpack(p, cache)['out.json'])['slots']: R += [dict(h, src=s['slot']) for h in s.get('hooks', [])]
+    return R
+def view(w, i, t, tok):
+    """پوشهٔ کار همین چت را از روی تازه‌ترین نسخه می‌سازد و خونهٔ بعدی را چاپ می‌کند"""
+    loc = f'{WORK}/{i}'; cache = loc + '/.cache'; os.makedirs(cache, exist_ok=True)
+    G = unpack(B(w, i) + '/guide.bin', cache); Q = {x['n']: x for x in json.loads(G['queue.json'])['topics']}; q = Q[t]; O = out(w, i, t, cache); built = {s['slot']: s for s in O['slots']}
+    wj(loc + '/.state', dict(topic=t, tok=tok)); open(loc + '/GUIDE.md', 'w', encoding='utf8').write(G['GUIDE.md'])
+    L = [f"# مبحث {fa(t)}. {q['title']}", '', f"بخش: {q.get('group', '')}", '']
+    if q.get('notes'): L += ['## یادداشت‌های این مبحث'] + ['- ' + x for x in q['notes']] + ['']
+    L += ['## خونه‌ها']; nxt = None
+    for s in q['slots']:
+        b = built.get(s['id']); L.append(f"- **{s['id']}. {s['q']}** {s['text']} 〔{s['tag']}{'، شاید رمز نخواهد' if s.get('maybe') else ''}〕")
+        if b: L += [f"  - ساخته شد ({b['state']}): {b.get('ramz') or 'رمز نمی‌خواهد'}", f"  - کلید: {b.get('key', '')}"]
+        elif not nxt: nxt = s; L.append('  - ← نوبت همین خونه است')
+    open(loc + '/topic.md', 'w', encoding='utf8').write('\n'.join(L) + '\n')
+    X = index(w, i); bs = []
+    for b in X.get('needs', {}).get(t, {}):
+        ob = {s['slot']: s for s in out(w, i, b, cache)['slots']}
+        for s in Q[b]['slots']:
+            if s['id'] in ob: bs += [f"- **{s['id']}. {s['q']}** {s['text']}", f"  - رمز پایه: {ob[s['id']].get('ramz') or 'رمز نمی‌خواهد'}", f"  - کلید: {ob[s['id']].get('key', '')}"]
+    open(loc + '/bases.md', 'w', encoding='utf8').write('# رمزهای پایه‌ای که این مبحث به آن‌ها تکیه دارد\n\nاین‌ها دوباره رمز نمی‌شوند؛ فقط در کلید به همان قلاب اشاره می‌شود.\n\n' + ('\n'.join(bs) or 'این مبحث پایه ندارد.') + '\n')
+    R = registry(w, i, G, cache, skip=t)
+    open(loc + '/hooks.md', 'w', encoding='utf8').write('# قلاب‌های خرج‌شدهٔ این کتاب\n\nهر کلمه فقط برای همان معنی دوباره می‌آید. کلمه‌ای که این‌جا هست برای چیز دیگری خرج نمی‌شود.\n\n' + '\n'.join(f"- {h['w']} = {h['m']} ({h['src']})" for h in R) + '\n')
+    if nxt:
+        open(loc + '/next.txt', 'w', encoding='utf8').write(f"{nxt['id']}\n{nxt['q']}\n{nxt['text']}\n{nxt['tag']}\n")
+        print(f"مبحث {fa(t)}: {q['title']} ({fa(len(built))} خونه از {fa(len(q['slots']))} ساخته شده)\nخونهٔ این پیام: {nxt['id']}. {nxt['q']}\nمتن: {nxt['text']}\nشاخه: {nxt['tag']}{'، شاید رمز نخواهد' if nxt.get('maybe') else ''}\nپوشهٔ کار: {loc} (GUIDE.md، topic.md، bases.md، hooks.md)")
+    else: print(f"مبحث {fa(t)} تمام شد ({fa(len(q['slots']))} خونه). در این چت مبحث دیگری برندار.")
+    return nxt
+def mine(i):
+    s = rj(f'{WORK}/{i}/.state')
+    if not s: sys.exit('این چت هنوز مبحثی برنداشته (take)')
+    return s['topic'], s['tok']
+def chain(a):
+    sub, ids = a[0], a[1:]
+    if sub in ('add', 'rm') and ids:
+        def f(w):
+            c = rj(w + '/chain.json', {'books': []}); old = list(c['books'])
+            for i in ids:
+                if sub == 'add': index(w, i); c['books'] = [b for b in c['books'] if b != i] + [i]
+                else: c['books'] = [] if i == 'all' else [b for b in c['books'] if b != i]
+            if c['books'] == old: return None
+            wj(w + '/chain.json', c); return f'زنجیره: {sub} ' + ' '.join(ids)
+        retry(f); print('زنجیره:', 'اضافه شد' if sub == 'add' else 'برداشته شد', *ids)
+    elif sub in ('list', 'next'):
+        R = []
+        def f(w):
+            c = rj(w + '/chain.json', {'books': []}); R.clear(); fin = []
+            for i in c['books']:
+                X, S = state(w, i); d = sum(s['done'] for s in S.values()); n = sum(s['n'] for s in S.values()); R.append(dict(id=i, title=X.get('title', i), done=d, n=n, free=len(free(S)), live=sum(s['live'] for s in S.values())))
+                if d >= n: fin.append(i)
+            if not fin: return None
+            c['books'] = [b for b in c['books'] if b not in fin]; wj(w + '/chain.json', c); return 'زنجیره: کامل شد ' + ' '.join(fin)
+        retry(f)
+        for r in R: print(f"{r['id']} ({r['title']}): {fa(r['done'])} خونه از {fa(r['n'])} ساخته شده" + ('، کامل شد و از زنجیره برداشته شد' if r['done'] >= r['n'] else f"، {fa(r['free'])} مبحث آزاد، {fa(r['live'])} چت در حال کار"))
+        R = [r for r in R if r['done'] < r['n']]
+        if not R: print('زنجیره خالی است')
+        elif sub == 'next':
+            c = [r for r in R if r['free']]
+            print('کتاب بعدی: ' + min(c, key=lambda r: (r['live'], random.random()))['id'] if c else 'الان مبحث آزاد نیست')
+    else: sys.exit(__doc__)
+def main(a):
+    if not a: sys.exit(__doc__)
+    if a[0] == 'chain': return chain(a[1:] or ['list'])
+    if a[0] in ('howto', 'prompt'):
+        with Tree() as w: s = open(f"{w}/{'howto.md' if a[0] == 'howto' else 'prompt.txt'}", encoding='utf8').read()
+        return print(s.replace('{N}', fa(en(a[1]))) if a[0] == 'prompt' else s)
+    if a[0] == 'init':
+        d = tempfile.mkdtemp(); r = git('fetch', '-q', '--depth=1', 'origin', BR, check=False)
+        if r.returncode:  # شاخه هنوز نیست: یک شاخهٔ خالی و جدا از main ساخته می‌شود
+            git('worktree', 'add', '-q', '--detach', d + '/w', 'HEAD'); w = d + '/w'; git('checkout', '-q', '--orphan', 'ramz-' + secrets.token_hex(3), cwd=w); git('rm', '-rfq', '.', cwd=w)
+            [shutil.copy(f'{a[1]}/{x}', w) for x in ('howto.md', 'prompt.txt')]; wj(w + '/chain.json', {'books': []}); ok = push(w, 'زنجیرهٔ رمز: شروع'); git('worktree', 'remove', '--force', w, check=False)
+            return print('شاخهٔ ramz ساخته شد' if ok else 'نشد')
+        def f(w): [shutil.copy(f'{a[1]}/{x}', w) for x in ('howto.md', 'prompt.txt')]; return 'زنجیرهٔ رمز: دستور کار'
+        retry(f); return print('دستور کار به‌روز شد')
+    if len(a) < 2: sys.exit(__doc__)
+    cmd, i, rest = a[0], a[1], a[2:]
+    if cmd == 'status':
+        with Tree() as w: X, S = state(w, i)
+        for t in X['order']:
+            s = S[t]; print(f"{fa(t):>4}  {fa(s['done'])}/{fa(s['n'])}  " + ('تمام' if s['done'] >= s['n'] else 'در دست کار' if s['live'] else 'منتظر پایه' if s['blocked'] else 'نیمه‌کاره، آزاد' if s['done'] else 'آزاد'))
+        print(f"جمع: {fa(sum(s['done'] for s in S.values()))} خونه از {fa(sum(s['n'] for s in S.values()))}")
+    elif cmd in ('new', 'guide'):
+        pin(); src = rest[0]; Q = rj(src + '/queue.json'); L = 'الف ب پ ت ث ج چ ح خ د ذ ر ز ژ س ش ص ض ط ظ ع غ ف ق ک گ ل م ن و ه ی'.split()
+        X = dict(title=Q['title'], order=[t['n'] for t in Q['topics']], n={t['n']: len(t['slots']) for t in Q['topics']}, needs={})
+        for t in Q['topics']:
+            assert [s['id'] for s in t['slots']] == [f"{fa(t['n'])} {L[k]}" for k in range(len(t['slots']))], t['n']
+            for b in t.get('needs', []):
+                bn, bl = en(b).split(); assert bn in X['n'] and bn != t['n'], b; X['needs'].setdefault(t['n'], {}); X['needs'][t['n']][bn] = max(X['needs'][t['n']].get(bn, 0), L.index(bl) + 1)
+        def f(w):
+            if cmd == 'new': assert not os.path.exists(B(w, i)), 'این کتاب از قبل هست'
+            for t in X['order']: assert dn(w, i, t) <= X['n'][t], f'مبحث {t} بیشتر از صف تازه خونهٔ ساخته‌شده دارد'
+            os.makedirs(B(w, i) + '/t', exist_ok=True); pack({x: open(f'{src}/{x}', encoding='utf8').read() for x in ('queue.json', 'GUIDE.md', 'hooks.json')}, B(w, i) + '/guide.bin'); wj(B(w, i) + '/index.json', X); return f'{i}: صف و دستور کار'
+        retry(f); print(f"ذخیره شد: {fa(len(X['order']))} مبحث، {fa(sum(X['n'].values()))} خونه")
+    elif cmd == 'take':
+        pin(); tok = secrets.token_hex(6); got = []
+        def f(w):
+            X, S = state(w, i); got.clear()
+            if rest:
+                t = en(rest[0])
+                if t not in S: sys.exit(f'مبحث {t} وجود ندارد')
+                if S[t]['done'] >= S[t]['n']: sys.exit(f'مبحث {t} تمام شده')
+                if S[t]['live']: sys.exit(f'مبحث {t} الان در چت دیگری در دست کار است')
+                if S[t]['blocked']: sys.exit(f'مبحث {t} منتظر رمزهای پایه است')
+            else:
+                fr = free(S)
+                if not fr: sys.exit('الان مبحث آزاد نیست')
+                t = fr[0] if S[fr[0]]['done'] else random.choice(fr[:6])  # نیمه‌کاره اول؛ بین آزادها شانسی، تا چت‌های هم‌زمان کمتر به هم بخورند
+            got.append(t); os.makedirs(B(w, i) + '/t', exist_ok=True); open(T(w, i, t, 'claim'), 'w').write(f'{int(time.time())} {tok}'); return f'{i}: رزرو مبحث {t}'
+        retry(f)
+        with Tree() as w: view(w, i, got[0], tok)
+    elif cmd == 'next':
+        pin(); t, tok = mine(i)
+        with Tree() as w:
+            c = claim(w, i, t)
+            if c and c[1] != tok: sys.exit('این مبحث را چت دیگری برداشته؛ همین‌جا تمام کن')
+            view(w, i, t, tok)
+    elif cmd == 'put':
+        pin(); t, tok = mine(i); P = rj(rest[0]); st = P.get('state', 'ok'); rz = (P.get('ramz') or '').strip(); cache = f'{WORK}/{i}/.cache'
+        if st not in ('ok', 'weak', 'none'): sys.exit('state باید ok یا weak یا none باشد')
+        if st == 'none':
+            if not P.get('note'): sys.exit('برای «رمز نمی‌خواهد» دلیل را در note بنویس')
+        else:
+            if not rz or not P.get('key'): sys.exit('ramz و key لازم‌اند')
+            nw = len(rz.split())
+            if nw > MAXW and not P.get('long'): sys.exit(f'رمز {nw} کلمه است و سقف {MAXW} است. یعنی هنوز دو نکته با هم آمده‌اند؛ کوتاهش کن. فقط اگر واقعاً یک تصویرِ ساده است، دلیلش را در "long" بنویس.')
+            if st == 'weak' and not P.get('note'): sys.exit('برای رمز ضعیف، جای ضعف را در note بنویس')
+        def f(w):
+            c = claim(w, i, t)
+            if c and c[1] != tok: sys.exit('این مبحث را چت دیگری برداشته؛ این خونه ثبت نشد. همین‌جا تمام کن.')
+            G = unpack(B(w, i) + '/guide.bin', cache); q = [x for x in json.loads(G['queue.json'])['topics'] if x['n'] == t][0]; O = out(w, i, t, cache); k = len(O['slots'])
+            if k >= len(q['slots']): sys.exit('این مبحث تمام شده')
+            if P.get('slot') != q['slots'][k]['id']: sys.exit(f"نوبت خونهٔ {q['slots'][k]['id']} است، نه {P.get('slot')}")
+            R = registry(w, i, G, cache, skip=t); bad = []
+            for h in P.get('hooks', []):
+                for r in R:
+                    if norm(h['w']) == norm(r['w']) and norm(h['m']) != norm(r['m']) and h['w'] not in P.get('same', []): bad.append(f"«{h['w']}» قبلاً برای «{r['m']}» خرج شده ({r['src']})")
+            if bad: sys.exit('برخورد قلاب:\n- ' + '\n- '.join(sorted(set(bad))) + '\nاگر واقعاً همان معنی است، کلمه را در "same" بنویس؛ وگرنه قلاب دیگری بساز.')
+            O['slots'].append(dict(slot=P['slot'], q=q['slots'][k]['q'], text=q['slots'][k]['text'], ramz=rz, key=P.get('key', ''), hooks=P.get('hooks', []), state=st, note=P.get('note', ''), at=int(time.time())))
+            pack({'out.json': json.dumps(O, ensure_ascii=False, indent=1)}, T(w, i, t, 'bin')); open(T(w, i, t, 'n'), 'w').write(str(k + 1))
+            if k + 1 >= len(q['slots']): os.path.exists(T(w, i, t, 'claim')) and os.remove(T(w, i, t, 'claim'))
+            else: open(T(w, i, t, 'claim'), 'w').write(f'{int(time.time())} {tok}')
+            return f"{i}: خونهٔ {P['slot']}"
+        retry(f); print('ثبت شد:', P['slot'])
+        with Tree() as w: view(w, i, t, tok)
+    elif cmd == 'release':
+        t, tok = mine(i)
+        def f(w):
+            c = claim(w, i, t)
+            if not c or c[1] != tok: return None
+            os.remove(T(w, i, t, 'claim')); return f'{i}: آزاد کردن مبحث {t}'
+        retry(f); print('مبحث آزاد شد')
+    elif cmd == 'collect':
+        pin(); L = []
+        with Tree() as w:
+            G = unpack(B(w, i) + '/guide.bin'); Q = json.loads(G['queue.json']); L.append(f"# {Q['title']}\n")
+            for q in Q['topics']:
+                ob = {s['slot']: s for s in out(w, i, q['n'])['slots']}; L.append(f"\n## {fa(q['n'])}. {q['title']}\n")
+                for s in q['slots']:
+                    b = ob.get(s['id']); L.append(f"### {s['id']}. {s['q']}" + ('' if b else ' — ساخته نشده') + (' — ضعیف' if b and b['state'] == 'weak' else ''))
+                    L.append(f"- متن: {s['text']}")
+                    if b: L += [f"> {b['ramz']}" if b.get('ramz') else '- رمز نمی‌خواهد.', f"- کلید: {b['key']}" if b.get('key') else '', f"- یادداشت: {b['note']}" if b.get('note') else '']
+                    L.append('')
+        open(rest[0], 'w', encoding='utf8').write('\n'.join(x for x in L if x is not None)); print('نوشته شد:', rest[0])
+    else: sys.exit(__doc__)
+if __name__ == '__main__': main(sys.argv[1:])
