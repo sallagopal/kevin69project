@@ -49,6 +49,7 @@ def retry(fn):
             if m is None or push(w, m): return
         print('چت دیگری هم‌زمان منتشر کرد؛ از نسخهٔ تازه دوباره می‌سازم'); time.sleep(2 + random.random() * 6 * (i + 1))
     sys.exit('بعد از ۱۲ بار نشد؛ بعداً همین دستور را دوباره بزن')
+ALIAS = {'ped1-sum': 'ped-sum', 'ped2-sum': 'ped-sum', 'ped3-sum': 'ped-sum'}  # سه جلد اطفال یکی شده‌اند
 D = lambda w, i: os.path.join(w, 'refs', i)
 def done(w, i): return {int(os.path.basename(f)[:2]) for f in glob.glob(D(w, i) + '/ch/*.bin')}
 def claims(w, i):
@@ -107,7 +108,11 @@ def label(i, xs):
     return [L.get(en(x), x) for x in xs]
 def main(a):
     if len(a) < 2: sys.exit(__doc__)
-    cmd, i, rest = a[0], a[1], a[2:]; loc = f'{WORK}/{i}'
+    cmd, i, rest = a[0], a[1], a[2:]
+    if i in ALIAS:
+        if i == 'ped1-sum': rest = [f'10-{int(en(x)) - 50}' if re.fullmatch('5[1-7]', en(x)) else x for x in rest]  # شمارهٔ قدیمی بخش‌های نوزادان
+        print(f'{i} حالا بخشی از {ALIAS[i]} است'); i = ALIAS[i]
+    loc = f'{WORK}/{i}'
     if cmd in ('start', 'shot', 'publish', 'release'): rest = label(i, rest)
     if cmd == 'status':
         with Tree() as w:
