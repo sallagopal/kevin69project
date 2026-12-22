@@ -103,7 +103,7 @@ def label(i, xs):
     """«۱۵-۳» یا «15-3» را به شمارهٔ داخلی همان بخش تبدیل می‌کند"""
     if not any(re.fullmatch(r'\d+-\d+', en(x)) for x in xs): return xs
     with Tree() as w: t = tempfile.mkdtemp(); ref(w, 'open', D(w, i) + '/guide.bin', t)
-    L = {en(m['l']): str(m['n']) for m in json.load(open(t + '/chapters.json')) if m.get('l')}
+    L = {'-'.join(re.findall(r'\d+', en(m['l']))): str(m['n']) for m in json.load(open(t + '/chapters.json')) if m.get('l')}
     return [L.get(en(x), x) for x in xs]
 def main(a):
     if len(a) < 2: sys.exit(__doc__)
