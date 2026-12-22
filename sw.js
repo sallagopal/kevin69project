@@ -1,8 +1,8 @@
 // کتابخونهٔ من — service worker (آفلاین)
 // برای آپدیتِ خودِ برنامه، فقط عدد SHELL رو یکی بالا ببر.
-const SHELL = 'shell-v27';
+const SHELL = 'shell-v28';
 const BOOKS = 'books';
-const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const SHELL_FILES = ['./', './index.html', './fonts.css', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
