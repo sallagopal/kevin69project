@@ -12,6 +12,7 @@
   new ID DIR | guide ID DIR           کتاب تازه / عوض کردن صف و دستور کار (DIR: queue.json، GUIDE.md، hooks.json)
   init DIR                            نوشتن howto.md و prompt.txt مشترک در شاخه
   collect ID OUT.md                   همهٔ رمزهای ساخته‌شده در یک فایل
+  lesson ID FILE.md                   اضافه کردن درس یا ردِ تازهٔ همین کتاب به GUIDE.md (کارگرها از نوبت بعد می‌بینند)
 """
 import glob, hashlib, json, os, random, re, secrets, shutil, subprocess, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -247,6 +248,13 @@ def main(a):
             if not c or c[1] != tok: return None
             os.remove(T(w, i, t, 'claim')); return f'{i}: آزاد کردن مبحث {t}'
         retry(f); print('مبحث آزاد شد')
+    elif cmd == 'lesson':
+        pin(); txt = open(rest[0], encoding='utf8').read().strip(); H = '## درس‌های تازه (از تست و مرور)'
+        if not txt: sys.exit('فایل خالی است')
+        def f(w):
+            G = unpack(B(w, i) + '/guide.bin'); g = G['GUIDE.md'].rstrip() + ('' if H in G['GUIDE.md'] else '\n\n' + H + '\n') + '\n' + txt + '\n'; G['GUIDE.md'] = g
+            pack(G, B(w, i) + '/guide.bin'); return f'{i}: درس تازه'
+        retry(f); print('به دستور کار کتاب اضافه شد')
     elif cmd == 'collect':
         pin(); L = []
         with Tree() as w:
