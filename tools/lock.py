@@ -169,6 +169,10 @@ def main(a):
     else:
         sys.exit(__doc__)
     save(d)
+    if cmd == 'add' and meta.get('shelf') == 'آزمون‌ها' and os.path.exists(os.path.join(ROOT, 'refs', 'share.bin')):
+        sys.modules['lock'] = sys.modules[__name__]
+        import share  # نسخهٔ جدای آزمون‌ها (exams/) هم تازه می‌شه
+        share.run('sync', a[1])
 
 
 if __name__ == '__main__':

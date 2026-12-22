@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="theme-color" content="#141518">
+<meta name="robots" content="noindex, nofollow">
+<title>آزمون‌ها</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* VOICE: quiet, personal, a study shelf — few hues, lots of air
+   IDEA: a single bookshelf; each book is a coloured spine-and-cover object
+   PICTURE: the covers themselves, large, each with its own simple emblem
+   COLOUR and TYPE: paper white / ink night; each book brings its own colour; Estedad
+   LAYOUT: small title, search, "continue" strip, then the shelf grid; reader is full-bleed */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#111214);--card:light-dark(#fff,#1b1c20);--ink:light-dark(#1a1b1f,#ecebe6);--mut:light-dark(#6d6e75,#9b9ca3);--ln:light-dark(#e6e4de,#2a2b31)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Estedad,Tahoma,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.wrap{max-width:1080px;margin:auto;padding:clamp(28px,6vw,64px) max(5vw,18px) 64px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(32px,6vw,46px);font-weight:800;line-height:1.15;letter-spacing:-.5px}
+.sub{font-size:clamp(15px,3.2vw,18px);font-weight:600;color:var(--mut);letter-spacing:.3px;margin-top:6px;text-align:right}
+.count{color:var(--mut);font-size:15px;margin-top:4px}
+.search{flex:1 1 240px;max-width:340px;position:relative}
+.search input{width:100%;height:46px;border:1px solid var(--ln);border-radius:99px;background:var(--card);padding:0 44px 0 18px;font-size:16px}
+.search svg{position:absolute;right:16px;top:14px;width:18px;height:18px;stroke:var(--mut);fill:none;stroke-width:2}
+.strip{display:flex;gap:16px;overflow-x:auto;margin:0 calc(-1*max(5vw,18px)) -8px;padding:8px max(5vw,18px) 16px;scroll-padding-inline:max(5vw,18px);scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip .book{flex:none;width:118px}.strip .cover .t{font-size:15px;inset:auto 12px 12px 12px}
+h2{font-size:15px;font-weight:600;color:var(--mut);margin:40px 0 16px;display:flex;gap:10px;align-items:center}
+h2:after{content:"";flex:1;height:1px;background:var(--ln)}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:clamp(16px,3vw,28px)}
+.book{all:unset;cursor:pointer;display:block;outline-offset:6px}
+.cover{position:relative;aspect-ratio:3/4;border-radius:6px 16px 16px 6px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 70%,#000));box-shadow:0 1px 0 #fff3 inset,0 14px 30px -12px color-mix(in srgb,var(--c) 70%,#000),0 2px 6px #0002;overflow:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.cover:before{content:"";position:absolute;inset:0 auto 0 0;width:10px;background:linear-gradient(90deg,#0003,#fff2 60%,transparent)}
+.cover svg{position:absolute;left:50%;top:40%;width:56%;transform:translate(-50%,-50%);opacity:.95}
+.cover .t{position:absolute;inset:auto 14px 14px 14px;color:#fff;font-weight:800;font-size:18px;line-height:1.35;text-shadow:0 1px 8px #0003}
+.book:hover .cover,.book:focus-visible .cover{transform:translateY(-6px) rotate(-1deg)}
+.meta{margin-top:10px;font-size:13px;color:var(--mut);line-height:1.5}
+.meta b{display:block;color:var(--ink);font-size:15px;font-weight:600}
+.empty{color:var(--mut);padding:40px 0;text-align:center}
+#reader{position:fixed;inset:0;z-index:10;background:var(--bg);display:none}
+#reader.on{display:block}
+#reader iframe{width:100%;height:100%;border:0;display:block;background:#fff}
+.ctl{position:fixed;z-index:11;top:12px;left:12px;display:flex;gap:6px;opacity:.7;transition:opacity .2s}
+.ctl:hover,.ctl:focus-within{opacity:1}
+.ctl button{width:40px;height:40px;border:0;border-radius:99px;background:#111d;color:#fff;box-shadow:0 0 0 1px #fff3;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px)}
+.ctl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:fixed;z-index:12;top:60px;left:12px;max-width:280px;background:#111e;color:#fff;font-size:13px;padding:10px 14px;border-radius:12px;display:none}
+body.reading{overflow:hidden}
+[hidden]{display:none!important}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.btn{height:42px;padding:0 16px;border:1px solid var(--ln);border-radius:99px;background:var(--card);display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:15px}
+.btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn[aria-busy=true] svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(-360deg)}}
+.stat{font-size:13px;color:var(--mut)}
+.off{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2fa36b;margin-inline-end:6px;vertical-align:middle}
+.offline .off{background:#c9822b}
+.toast{top:auto;bottom:20px;left:50%;transform:translateX(-50%);max-width:90vw}
+h1{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.lk{position:absolute;top:10px;left:10px;width:30px;height:30px;border-radius:99px;background:#0004;display:grid;place-items:center}
+.lk svg{position:static;width:15px;height:15px;transform:none;opacity:1;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
+#pin,#syn{position:fixed;inset:0;z-index:20;background:#0007;display:grid;place-items:center;padding:20px}
+#pin form,#syn form{width:min(320px,100%);background:var(--card);border-radius:22px;padding:24px;box-shadow:0 20px 60px #0005;text-align:center}
+#pin h3,#syn h3{margin:0 0 4px;font-size:18px}#pin p,#syn p{margin:0 0 16px;color:var(--mut);font-size:13px;min-height:1.7em}
+#pin p.err,#syn p.err{color:#c23b3b}
+#pin input{width:100%;height:52px;border:1px solid var(--ln);border-radius:14px;background:var(--bg);text-align:center;font-size:20px;letter-spacing:3px;direction:ltr}
+#pin .row,#syn .row{display:flex;gap:8px;margin-top:14px}#pin .row .btn,#syn .row .btn{flex:1;justify-content:center}
+#syn input,#syn textarea{width:100%;border:1px solid var(--ln);border-radius:14px;background:var(--bg);direction:ltr;font:13px/1.5 ui-monospace,monospace;padding:12px}
+#syn input{height:48px}#syn textarea{height:110px;resize:none;word-break:break-all}
+#syn a{color:inherit}#syn ol{text-align:right;font-size:13px;color:var(--mut);margin:0 0 14px;padding-inline-start:20px;line-height:1.9}
+.btn.ok svg{stroke:#2fa36b}.btn.bad svg{stroke:#c9822b}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="home">
+<header>
+<div><h1>آزمون‌ها</h1><div class="count"><span class="off"></span><span id="count">…</span></div></div>
+<label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="جستجوی کتاب…" aria-label="جستجوی کتاب"></label>
+</header>
+<div class="acts">
+<button class="btn" id="upd" type="button"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg>بروزرسانی</button>
+<button class="btn pri" id="inst" type="button" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>نصب برنامه</button>
+<span class="stat" id="stat"></span>
+</div>
+<section id="cont" aria-label="در حال مطالعه" hidden></section>
+<div id="shelves"></div>
+</div>
+
+<div id="reader" aria-hidden="true">
+<iframe id="frame" title="کتاب" allow="fullscreen; clipboard-write; web-share" allowfullscreen></iframe>
+</div>
+<div class="ctl" id="ctl" hidden>
+<button type="button" id="back" aria-label="بازگشت به آزمون‌ها"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10"/></svg></button>
+<button type="button" id="full" aria-label="تمام صفحه"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div id="pin" hidden><form id="pinf" autocomplete="off">
+<h3 id="pint">رمز رو بزن</h3><p id="pinm"></p>
+<input id="pini" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="رمز">
+<div class="row"><button class="btn" type="button" id="pinx">بستن</button><button class="btn pri" type="submit" id="pinok">باز کن</button></div>
+<div class="row" id="pinlockrow" hidden><button class="btn" type="button" id="pinlock">قفل کردن دوباره روی این گوشی</button></div>
+</form></div>
+
+
+<script>
+{
+const ICONS={
+ headphones:'<svg viewBox="0 0 100 100"><path d="M20 62V52a30 30 0 0 1 60 0v10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="14" y="56" width="18" height="28" rx="7" fill="#fff"/><rect x="68" y="56" width="18" height="28" rx="7" fill="#fff"/><path d="M40 64v8M46 58v20M52 62v12M58 66v4" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>',
+ eye:'<svg viewBox="0 0 100 100"><path d="M6 50C20 28 34 20 50 20s30 8 44 30C80 72 66 80 50 80S20 72 6 50Z" fill="#fff2" stroke="#fff" stroke-width="3"/><circle cx="50" cy="50" r="20" fill="#fff"/><circle cx="50" cy="50" r="9" fill="currentColor"/><circle cx="56" cy="44" r="4" fill="#fff"/></svg>',
+ scalpel:'<svg viewBox="0 0 100 100"><path d="M20 78 62 36l8 8-30 34Z" fill="#fff2" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="m62 36 16-16a6 6 0 0 1 8 8L70 44" fill="#fff"/><path d="M28 70l6 6" stroke="#fff" stroke-width="3"/></svg>',
+ brain:'<svg viewBox="0 0 100 100"><path d="M48 22c-10-6-24 0-24 12-10 4-10 18-2 22-4 10 4 22 16 20 4 6 10 6 10 6Z M52 22c10-6 24 0 24 12 10 4 10 18 2 22 4 10-4 22-16 20-4 6-10 6-10 6Z" fill="#fff2" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M34 40c6 0 8 4 8 8M66 40c-6 0-8 4-8 8M32 62c6-2 10 0 12 4M68 62c-6-2-10 0-12 4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+ drop:'<svg viewBox="0 0 100 100"><path d="M50 14C40 32 26 46 26 62a24 24 0 0 0 48 0c0-16-14-30-24-48Z" fill="#fff2" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M38 64a12 12 0 0 0 12 12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>',
+ microbe:'<svg viewBox="0 0 100 100"><g stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M50 18v12M50 70v12M18 50h12M70 50h12M27 27l9 9M64 64l9 9M73 27l-9 9M36 64l-9 9"/></g><circle cx="50" cy="50" r="20" fill="#fff2" stroke="#fff" stroke-width="3"/><circle cx="44" cy="46" r="4" fill="#fff"/><circle cx="56" cy="56" r="3" fill="#fff"/></svg>',
+ pulse:'<svg viewBox="0 0 100 100"><path d="M10 54h20l6-10 8 26 10-46 8 30h28" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="70" cy="54" r="4" fill="#fff"/></svg>',
+ joint:'<svg viewBox="0 0 100 100"><path d="M36 14v20c0 8 6 12 14 12s14-4 14-12V14M36 86V66c0-7 6-11 14-11s14 4 14 11v20" fill="#fff2" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 42c-4 5-4 12 0 17M78 42c4 5 4 12 0 17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+ scope:'<svg viewBox="0 0 100 100"><path d="M44 18l14-6 14 34-14 6zM40 60h30M28 84h46M62 50c14 6 16 24 2 34" fill="#fff2" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ bone:'<svg viewBox="0 0 100 100"><path d="M34 56 56 34c-4-10 2-18 10-16 6 1 7 6 6 10 4-1 9 0 10 6 2 8-6 14-16 10L44 66c4 10-2 18-10 16-6-1-7-6-6-10-4 1-9 0-10-6-2-8 6-14 16-10Z" fill="#fff2" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>',
+ pill:'<svg viewBox="0 0 100 100"><g transform="rotate(-45 50 50)"><rect x="18" y="36" width="64" height="28" rx="14" fill="#fff2" stroke="#fff" stroke-width="3"/><path d="M50 36v28" stroke="#fff" stroke-width="3"/><path d="M32 43h10" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/></g></svg>',
+ baby:'<svg viewBox="0 0 100 100"><circle cx="50" cy="54" r="28" fill="#fff2" stroke="#fff" stroke-width="4"/><path d="M50 26c-6-8 4-14 8-8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="52" r="3.5" fill="#fff"/><circle cx="60" cy="52" r="3.5" fill="#fff"/><path d="M41 65q9 8 18 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>',
+  venus:'<svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="20" fill="#fff2" stroke="#fff" stroke-width="4"/><path d="M50 58v28M38 74h24" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>',
+ lungs:'<svg viewBox="0 0 100 100"><g fill="#fff2" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="M44 40c-4-14-14-18-20-6-8 16-12 32-10 44 1 6 6 7 12 4l14-7c3-2 4-4 4-8Z"/><path d="M56 40c4-14 14-18 20-6 8 16 12 32 10 44-1 6-6 7-12 4l-14-7c-3-2-4-4-4-8Z"/><path d="M50 14v28M50 42l-6 8M50 42l6 8" fill="none"/></g></svg>',
+ kidney:'<svg viewBox="0 0 100 100"><g fill="#fff2" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="M56 16c22 0 30 18 28 36-2 20-16 34-32 32-12-2-14-14-6-20 6-5 6-11 0-16-10-8-8-32 10-32Z"/><path d="M42 58c-10 2-16 10-18 28" fill="none"/></g></svg>',
+ stomach:'<svg viewBox="0 0 100 100"><g fill="#fff2" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="M40 12v18c0 14-14 14-18 28-3 14 8 26 26 26 22 0 34-16 34-34 0-14-8-22-18-22-8 0-12 6-12 12"/></g></svg>',
+ thyroid:'<svg viewBox="0 0 100 100"><g fill="#fff2" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="M44 58C40 40 34 24 26 22c-10-2-14 16-12 32 2 18 10 28 20 26 8-2 12-8 16-8s8 6 16 8c10 2 18-8 20-26 2-16-2-34-12-32-8 2-14 18-18 36-4 4-8 4-12 0Z"/></g></svg>',
+ lock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+ book:'<svg viewBox="0 0 100 100"><path d="M18 22h28a8 8 0 0 1 8 8v52a6 6 0 0 0-6-6H18Z M82 22H62a8 8 0 0 0-8 8v52a6 6 0 0 1 6-6h22Z" fill="#fff2" stroke="#fff" stroke-width="3"/></svg>'
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fa=n=>Number(n).toLocaleString('fa-IR');
+const norm=s=>s.replace(/[يٱ]/g,'ی').replace(/ك/g,'ک').replace(/[ً-ْ‌]/g,'').toLowerCase();
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const hasCache='caches' in window;
+let PUB=[],HID=[],LOCK=null,BOOKS=[];
+const byId=id=>BOOKS.find(b=>b.id===id);
+const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const bu=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+const subtle=crypto&&crypto.subtle;
+const K={s:null,p:null};
+const aes=raw=>subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+const dec=async(k,buf)=>{buf=new Uint8Array(buf);return subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12))};
+async function derive(pin,salt){
+ const base=await subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
+ return subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ub(salt),iterations:LOCK.iter},base,256);
+}
+async function loadKeys(){
+ if(!subtle)return;
+ try{const s=store.get('lib-ex-ks'),p=store.get('lib-ex-kp');K.s=s?await aes(ub(s)):null;K.p=p?await aes(ub(p)):null}catch(e){K.s=K.p=null}
+}
+async function openHidden(){
+ HID=[];
+ if(!K.p||!LOCK||!LOCK.x)return;
+ try{
+  const cat=JSON.parse(new TextDecoder().decode(await dec(K.p,ub(LOCK.x))));
+  HID=Array.isArray(cat.books)?cat.books:[];
+  if(cat.s&&!store.get('lib-ex-ks')){store.set('lib-ex-ks',cat.s);K.s=await aes(ub(cat.s))}
+ }catch(e){ // رمز شخصی عوض شده و کلید قدیمی روی این دستگاه مونده
+  try{localStorage.removeItem('lib-ex-kp')}catch(_){}
+  K.p=null;staleKey=true;
+ }
+}
+let staleKey=false;
+function checkStale(){if(!staleKey)return;staleKey=false;askPin(null);$('pinm').textContent='رمز شخصی عوض شده؛ رمز جدید رو بزن.'}
+function setData(data){
+ PUB=Array.isArray(data&&data.books)?data.books:[];LOCK=(data&&data.lock)||null;
+}
+async function rebuild(){await openHidden();const rep=new Set(HID.map(b=>b.rep));BOOKS=[...PUB.filter(b=>!rep.has(b.id)),...HID];}
+const locked=b=>b.enc===1&&!K.s;
+const bookUrl=b=>'books/'+encodeURIComponent(b.file)+'?v='+encodeURIComponent(b.v||1);
+
+function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',3500)}
+function net(){document.body.classList.toggle('offline',!navigator.onLine)}
+addEventListener('online',net);addEventListener('offline',net);net();
+
+// ── در حال مطالعه: آخرین زمان خوندن هر کتاب ──
+const who=()=>K.p?'lib-ex-recent:':'lib-ex-recent:';
+let cur=null;
+const touch=id=>store.set(who()+id,Date.now());
+function reading(){
+ if(!K.p&&!K.s)return[];
+ const old=byId(store.get('lib-ex-last')); // یه بار: کتابی که توی نسخهٔ قبلی آخر از همه باز بوده
+ if(old){if(!store.get(who()+old.id))store.set(who()+old.id,1);try{localStorage.removeItem('lib-ex-last')}catch(e){}}
+ return BOOKS.map(b=>[b,+store.get(who()+b.id)||0]).filter(x=>x[1]&&!locked(x[0])).sort((a,b)=>b[1]-a[1]);
+}
+function ago(t){
+ if(t<1e12)return'';
+ const day=x=>new Date(x).setHours(0,0,0,0),n=Math.max(0,Math.round((day(Date.now())-day(t))/864e5));
+ return n===0?'امروز':n===1?'دیروز':n<30?fa(n)+' روز پیش':fa(Math.floor(n/30))+' ماه پیش';
+}
+function card(b,sub=b.sub){
+ return `<button class="book" type="button" data-id="${esc(b.id)}" style="--c:${esc(b.color)};color:${esc(b.color)}">
+ <div class="cover">${ICONS[b.icon]||ICONS.book}${locked(b)?'<span class="lk">'+ICONS.lock+'</span>':''}<div class="t">${esc(b.title)}</div></div>
+ <div class="meta"><b>${esc(b.title)}</b>${esc(sub)}</div></button>`;
+}
+function render(){
+ const v=norm($('q').value.trim());
+ const list=BOOKS.filter(b=>!v||norm(b.title+' '+(b.sub||'')+' '+b.shelf).includes(v));
+ const groups=[...new Set(list.map(b=>b.shelf))];
+ $('shelves').innerHTML=list.length?groups.map(g=>`<h2>${esc(g)}</h2><div class="shelf">${list.filter(b=>b.shelf===g).map(b=>card(b)).join('')}</div>`).join('')
+  :`<p class="empty">${BOOKS.length?'کتابی با این اسم پیدا نشد.':'هنوز کتابی دانلود نشده. اینترنت رو وصل کن و «بروزرسانی» رو بزن.'}</p>`;
+ $('count').textContent=fa(BOOKS.length)+' درس'+(navigator.onLine?'':' · آفلاین');
+ const now=v?[]:reading();$('cont').hidden=!now.length;
+ $('cont').innerHTML=now.length?`<h2>در حال مطالعه</h2><div class="strip">${now.map(([b,t])=>card(b,ago(t))).join('')}</div>`:'';
+ const t=store.get('lib-ex-upd');$('stat').textContent=t?'آخرین بروزرسانی: '+new Date(+t).toLocaleDateString('fa-IR'):'';
+}
+for(const x of ['shelves','cont'])$(x).addEventListener('click',e=>{const b=e.target.closest('.book');if(b)open(b.dataset.id)});
+$('q').addEventListener('input',render);
+addEventListener('online',render);addEventListener('offline',render);
+
+async function loadLocal(){
+ if(!hasCache)return null;
+ try{const r=await (await caches.open('xbooks')).match('books.json');return r?await r.json():null}catch(e){return null}
+}
+let busy=false;
+async function update(quiet){
+ if(busy)return;busy=true;const btn=$('upd');btn.setAttribute('aria-busy','true');
+ try{
+  const res=await fetch('books.json?t='+Date.now(),{cache:'no-store'});
+  if(!res.ok)throw new Error('net');
+  const data=await res.json();
+  const oldIds=new Set(BOOKS.map(b=>b.id));
+  setData(data);await rebuild();
+  const list=BOOKS;
+  if(hasCache){
+   const c=await caches.open('xbooks');
+   let i=0;
+   for(const b of K.s?list:[]){ // تا رمز نخورده چیزی دانلود نمی‌شه
+    i++;$('stat').textContent=`در حال دانلود ${fa(i)} از ${fa(list.length)}…`;
+    const u=bookUrl(b);
+    if(!(await c.match(u))){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('book');await c.put(u,r)}
+   }
+   const keep=new Set(list.map(b=>new URL(bookUrl(b),location.href).href));
+   for(const k of await c.keys()){if(k.url.includes('/books/')&&!keep.has(k.url))await c.delete(k)}
+   await c.put('books.json',new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}}));
+  }
+  const added=list.filter(b=>!oldIds.has(b.id)).length;
+  const first=!oldIds.size;
+  store.set('lib-ex-upd',Date.now());render();
+  if(K.s&&(!quiet||added&&!first))toast(added?(first?'کتاب‌ها دانلود شدن و حالا آفلاین هم کار می‌کنن.':fa(added)+' کتاب جدید اضافه شد ✨'):'همه‌چی به‌روزه ✓');
+  if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
+ }catch(e){
+  render();if(!quiet)toast(navigator.onLine?'بروزرسانی نشد؛ یه بار دیگه امتحان کن.':'اینترنت وصل نیست؛ وقتی وصل شدی بروزرسانی کن.');
+ }finally{busy=false;btn.removeAttribute('aria-busy')}
+}
+$('upd').onclick=()=>update(false);
+
+let fromShelf=false;
+function open(id){const b=byId(id);if(b&&locked(b))return askPin(id);if(location.hash!=='#'+id){fromShelf=true;location.hash=id}else route()}
+let blobUrl=null,loading=0;
+async function bookSrc(b){
+ const u=bookUrl(b);
+ if(!b.enc)return u;
+ let r=hasCache?await (await caches.open('xbooks')).match(u):null;
+ if(!r){r=await fetch(u);if(!r.ok)throw new Error('net')}
+ let raw=await dec(K.s,await r.arrayBuffer());
+ if(b.z)raw=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ let html=new TextDecoder().decode(raw);
+ const dir=location.pathname.replace(/[^/]*$/,'');
+ const inj='<script>window.__BOOKPATH='+JSON.stringify(dir+'books/'+(b.path||b.file))+'<\/script>';
+ const m=html.match(/<head\b[^>]*>/i)||html.match(/<html\b[^>]*>/i);
+ html=m?html.slice(0,m.index+m[0].length)+inj+html.slice(m.index+m[0].length):inj+html;
+ if(blobUrl)URL.revokeObjectURL(blobUrl);
+ return blobUrl=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+}
+async function route(){
+ const id=decodeURIComponent(location.hash.slice(1));
+ const b=byId(id);
+ const r=$('reader'),f=$('frame');
+ if(b&&locked(b)){location.hash='';askPin(b.id);return}
+ if(b){
+  const key=b.id+'@'+(b.v||1);
+  if(f.dataset.book!==key){
+   const n=++loading;
+   if(b.enc)toast('در حال باز کردن…');
+   try{const src=await bookSrc(b);if(n!==loading)return;f.dataset.book=key;f.contentWindow.location.replace(src);$('toast').style.display='none'}
+   catch(e){if(n!==loading)return;toast(navigator.onLine?'کتاب باز نشد؛ «بروزرسانی» رو بزن و دوباره امتحان کن.':'این کتاب هنوز دانلود نشده؛ با اینترنت «بروزرسانی» رو بزن.');location.hash='';return}
+  }
+  cur=b.id;touch(cur);
+  r.classList.add('on');r.setAttribute('aria-hidden','false');$('ctl').hidden=false;document.body.classList.add('reading');document.title=b.title;
+ }else{
+  if(cur){touch(cur);cur=null}
+  r.classList.remove('on');r.setAttribute('aria-hidden','true');$('ctl').hidden=true;document.body.classList.remove('reading');document.title='آزمون‌ها';exitFull();render();
+ }
+}
+addEventListener('hashchange',route);
+$('back').onclick=()=>{if(fromShelf){fromShelf=false;history.back()}else location.hash=''};
+
+const d=document,root=d.documentElement;
+const isFull=()=>d.fullscreenElement||d.webkitFullscreenElement;
+function exitFull(){if(isFull()){try{(d.exitFullscreen||d.webkitExitFullscreen).call(d)}catch(e){}}}
+$('full').onclick=()=>{
+ if(isFull())return exitFull();
+ const fn=root.requestFullscreen||root.webkitRequestFullscreen;
+ if(!fn)return toast('این مرورگر تمام صفحه رو پشتیبانی نمی‌کنه.');
+ try{const p=fn.call(root);if(p&&p.catch)p.catch(()=>toast('تمام صفحه اجازه داده نشد.'))}catch(e){toast('تمام صفحه اجازه داده نشد.')}
+};
+
+let pinFor=null,taps=[];
+function askPin(id){
+ pinFor=id||null;
+ $('pinm').textContent='';$('pinm').className='';$('pini').value='';
+ $('pinlockrow').hidden=!(K.s||K.p)||!!id;
+ $('pin').hidden=false;setTimeout(()=>$('pini').focus(),50);
+}
+const closePin=()=>{$('pin').hidden=true;pinFor=null};
+$('pinx').onclick=closePin;
+$('pin').addEventListener('click',e=>{if(e.target.id==='pin')closePin()});
+$('pinlock').onclick=async()=>{['lib-ex-ks','lib-ex-kp','lib-ex-sync','lib-ex-sync-f','lib-ex-sync-gf'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});K.s=K.p=null;await rebuild();closePin();render();toast('قفل شد 🔒')};
+$('pinf').onsubmit=async e=>{
+ e.preventDefault();
+ const pin=$('pini').value.trim(),msg=$('pinm');
+ if(!pin)return;
+ if(!subtle||!LOCK){msg.className='err';msg.textContent=LOCK?'این مرورگر از رمزگشایی پشتیبانی نمی‌کنه.':'اول با اینترنت «بروزرسانی» رو بزن.';return}
+ $('pinok').disabled=true;msg.className='';msg.textContent='یه لحظه…';
+ try{
+  let ok=false;
+  if(LOCK.x){
+   const raw=await derive(pin,LOCK.sp),k=await aes(raw);
+   try{await dec(k,ub(LOCK.x));store.set('lib-ex-kp',bu(raw));K.p=k;ok=true}catch(_){}
+  }
+  if(!ok&&LOCK.chk){
+   const raw=await derive(pin,LOCK.ss),k=await aes(raw);
+   try{await dec(k,ub(LOCK.chk));store.set('lib-ex-ks',bu(raw));K.s=k;ok=true}catch(_){}
+  }
+  if(!ok){msg.className='err';msg.textContent='رمز اشتباهه.';$('pini').select();return}
+  const before=BOOKS.length;await rebuild();
+  const go=pinFor;closePin();render();
+  toast('باز شد ✓ آزمون‌ها دارن دانلود می‌شن…');
+  if(navigator.onLine)update(true);
+  if(go&&byId(go))open(go);
+ }finally{$('pinok').disabled=false}
+};
+document.querySelector('h1').addEventListener('click',()=>{
+ const t=Date.now();taps=taps.filter(x=>t-x<2500);taps.push(t);
+ if(taps.length>=5){taps=[];askPin(null)}
+});
+
+addEventListener('visibilitychange',()=>{if(document.hidden&&cur)touch(cur)});
+
+let prompt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;$('inst').hidden=false});
+$('inst').onclick=async()=>{if(!prompt)return;prompt.prompt();try{await prompt.userChoice}catch(e){}prompt=null;$('inst').hidden=true};
+addEventListener('appinstalled',()=>{$('inst').hidden=true;toast('نصب شد ✓')});
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+
+(async()=>{
+ await loadKeys();
+ const local=await loadLocal();
+ if(local){setData(local);await rebuild()}
+ render();route();checkStale();
+ if(!K.s)askPin(null);
+ if(navigator.onLine)update(true).then(()=>{checkStale()});
+})();
+}
+</script>
+<script>(function(){var v=window.visualViewport;if(!v)return;function f(){var r=document.getElementById('reader');if(!r)return;var h=Math.round(v.height);if(h<window.innerHeight-40){r.style.bottom='auto';r.style.height=h+'px'}else{r.style.bottom='';r.style.height=''}}v.addEventListener('resize',f);window.addEventListener('resize',f)})();</script></body>
+</html>
