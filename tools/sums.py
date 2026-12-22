@@ -99,15 +99,16 @@ def cover(d, n):
 def build(d):
     r = subprocess.run([sys.executable, d + '/build.py'], capture_output=True, text=True); print(r.stdout[-1500:], end='')
     if r.returncode: raise SystemExit(r.stderr[-1200:])
-def label(w, i, xs):
+def label(i, xs):
     """«۱۵-۳» یا «15-3» را به شمارهٔ داخلی همان بخش تبدیل می‌کند"""
     if not any(re.fullmatch(r'\d+-\d+', en(x)) for x in xs): return xs
-    t = tempfile.mkdtemp(); ref(w, 'open', D(w, i) + '/guide.bin', t); L = {en(m['l']): str(m['n']) for m in json.load(open(t + '/chapters.json')) if m.get('l')}
+    with Tree() as w: t = tempfile.mkdtemp(); ref(w, 'open', D(w, i) + '/guide.bin', t)
+    L = {en(m['l']): str(m['n']) for m in json.load(open(t + '/chapters.json')) if m.get('l')}
     return [L.get(en(x), x) for x in xs]
 def main(a):
     if len(a) < 2: sys.exit(__doc__)
     cmd, i, rest = a[0], a[1], a[2:]; loc = f'{WORK}/{i}'
-    if cmd in ('start', 'shot', 'publish', 'release'): rest = label(ROOT, i, rest)
+    if cmd in ('start', 'shot', 'publish', 'release'): rest = label(i, rest)
     if cmd == 'status':
         with Tree() as w:
             t = tempfile.mkdtemp(); ref(w, 'open', D(w, i) + '/guide.bin', t); C = json.load(open(t + '/chapters.json')); dn, cl = done(w, i), claims(w, i)
