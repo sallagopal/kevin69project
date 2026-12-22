@@ -108,7 +108,7 @@ def chain(a):
         cand = [s for s in S if s['free'] and s['live'] < CAP]
         if not S: print('زنجیره خالی است')
         elif not cand or sum(s['live'] for s in S) >= CAPALL: print('الان جای خالی نیست')
-        else: print('کتاب بعدی:', min(cand, key=lambda s: s['live'])['id'])
+        else: print('کتاب بعدی:', min(cand, key=lambda s: (s['live'], random.random()))['id'])  # بین کتاب‌های هم‌وضع، شانسی
     else: sys.exit(__doc__)
 def load(w, i, to):
     """قالب مشترک و همهٔ فصل‌های منتشرشده را باز می‌کند"""
