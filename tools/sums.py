@@ -9,12 +9,20 @@
   release ID 22              پس دادن فصل رزروشده
   new     ID DIR             کتاب تازه؛ DIR: book.json، chapters.json، text.md، keys.md، GUIDE.md (قالب از obgyn1-sum کپی می‌شود)
   guide   ID DIR             عوض کردن دستور کار، متن یا قالب مشترک کتاب (قالب قفل است؛ فقط با تأیید Salla)
+  chain   add ID [ID ...]    کتاب را به زنجیرهٔ خودکار اضافه می‌کند (کارهای زمان‌بندی‌شدهٔ «زنجیرهٔ جمع‌بندی» از روی همین فهرست کار می‌کنند)
+  chain   rm ID | all        کتاب را از زنجیره برمی‌دارد
+  chain   list               وضعیت کتاب‌های زنجیره (پین نمی‌خواهد)
+  chain   next               کتابی که نوبت بعدی باید رویش کار کند، یا این‌که جای خالی نیست (پین نمی‌خواهد)
 """
 import glob, io, json, os, random, re, secrets, shutil, subprocess, sys, tempfile, time, zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORK = '/home/claude/sum'
 ENGINE = ['app.js', 'build.py', 'dsl.py', 'figs.py', 'shot.py', 'style.css']
 STALE = 12 * 3600
+CHAIN = 'refs/chain.json'  # فهرست کتاب‌های زنجیرهٔ خودکار + شمارهٔ فصل‌های هر گروه (تا بدون پین بشود نوبت داد)
+CSTALE = 3 * 3600          # در زنجیره، رزروِ کهنه‌تر از این مرده حساب می‌شود و فصلش دوباره آزاد است
+LIVE = 75 * 60             # رزروِ تازه‌تر از این یعنی یک چت الان روی آن کتاب کار می‌کند
+CAP, CAPALL = 3, 15        # سقف چت هم‌زمان برای هر کتاب و برای کل زنجیره
 en = lambda s: s.translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹', '0123456789'))
 fa = lambda s: str(s).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
 def git(*c, cwd=ROOT, check=True):
@@ -52,12 +60,56 @@ def retry(fn):
 ALIAS = {'ped1-sum': 'ped-sum', 'ped2-sum': 'ped-sum', 'ped3-sum': 'ped-sum'}  # سه جلد اطفال یکی شده‌اند
 D = lambda w, i: os.path.join(w, 'refs', i)
 def done(w, i): return {int(os.path.basename(f)[:2]) for f in glob.glob(D(w, i) + '/ch/*.bin')}
-def claims(w, i):
+def claims(w, i, stale=STALE):
     r = {}
     for f in glob.glob(D(w, i) + '/ch/*.claim'):
         t, k = open(f).read().split()
-        if time.time() - int(t) < STALE: r[int(os.path.basename(f)[:2])] = k
+        if time.time() - int(t) < stale: r[int(os.path.basename(f)[:2])] = k
     return r
+def chain_get(w):
+    p = os.path.join(w, CHAIN); return json.load(open(p, encoding='utf8')) if os.path.exists(p) else {'books': []}
+def chain_put(w, c): json.dump(c, open(os.path.join(w, CHAIN), 'w', encoding='utf8'), ensure_ascii=False)
+def chain_state(w, b):
+    i = b['id']; dn = done(w, i); busy = dn | set(claims(w, i, CSTALE)); live = set()
+    for f in glob.glob(D(w, i) + '/ch/*.claim'):
+        t, k = open(f).read().split()
+        if time.time() - int(t) < LIVE: live.add(k)
+    allc = {n for g in b['plan'] for n in g}
+    return dict(id=i, total=len(allc), done=len(allc & dn), free=len([1 for g in b['plan'] if [n for n in g if n not in busy]]), live=len(live))
+def chain(a):
+    sub, ids = a[0], [ALIAS.get(x, x) for x in a[1:]]
+    if sub == 'add' and ids:
+        def f(w):
+            c = chain_get(w); have = {b['id'] for b in c['books']}
+            for i in ids:
+                if not os.path.exists(D(w, i) + '/guide.bin'): sys.exit(f'کتاب {i} پیدا نشد؛ شناسه‌ها در refs/README.md هستند')
+                if i in have: continue
+                t = tempfile.mkdtemp(); ref(w, 'open', D(w, i) + '/guide.bin', t)
+                P = json.load(open(t + '/book.json')).get('plan') or [[m['n']] for m in json.load(open(t + '/chapters.json'))]
+                c['books'].append({'id': i, 'plan': P}); have.add(i); shutil.rmtree(t)
+            chain_put(w, c); return 'زنجیره: + ' + '، '.join(ids)
+        retry(f); print('به زنجیره اضافه شد:', *ids)
+    elif sub == 'rm' and ids:
+        def f(w):
+            c = chain_get(w); n = len(c['books']); c['books'] = [] if ids == ['all'] else [b for b in c['books'] if b['id'] not in ids]
+            if len(c['books']) == n: return None
+            chain_put(w, c); return 'زنجیره: − ' + '، '.join(ids)
+        retry(f); print('از زنجیره برداشته شد:', *ids)
+    elif sub in ('list', 'next'):
+        S = []
+        def f(w):
+            c = chain_get(w); S[:] = [chain_state(w, b) for b in c['books']]; fin = {s['id'] for s in S if s['done'] >= s['total']}
+            if not fin: return None
+            c['books'] = [b for b in c['books'] if b['id'] not in fin]; chain_put(w, c); return 'زنجیره: کامل شد ' + '، '.join(sorted(fin))
+        retry(f)
+        for s in S: print(f"{s['id']}: {s['done']} فصل از {s['total']} آماده" + ('، کامل شد و از زنجیره برداشته شد' if s['done'] >= s['total'] else f"، {s['free']} گروه آزاد، {s['live']} چت در حال کار"))
+        S = [s for s in S if s['done'] < s['total']]
+        if sub == 'list': return print('' if S else 'زنجیره خالی است')
+        cand = [s for s in S if s['free'] and s['live'] < CAP]
+        if not S: print('زنجیره خالی است')
+        elif not cand or sum(s['live'] for s in S) >= CAPALL: print('الان جای خالی نیست')
+        else: print('کتاب بعدی:', min(cand, key=lambda s: s['live'])['id'])
+    else: sys.exit(__doc__)
 def load(w, i, to):
     """قالب مشترک و همهٔ فصل‌های منتشرشده را باز می‌کند"""
     os.makedirs(to, exist_ok=True); ref(w, 'open', D(w, i) + '/guide.bin', to)
@@ -107,6 +159,7 @@ def label(i, xs):
     L = {'-'.join(re.findall(r'\d+', en(m['l']))): str(m['n']) for m in json.load(open(t + '/chapters.json')) if m.get('l')}
     return [L.get(en(x), x) for x in xs]
 def main(a):
+    if a and a[0] == 'chain': return chain(a[1:] or ['list'])
     if len(a) < 2: sys.exit(__doc__)
     cmd, i, rest = a[0], a[1], a[2:]
     if i in ALIAS:
@@ -121,8 +174,8 @@ def main(a):
     elif cmd == 'start':
         tok = secrets.token_hex(6); got = []
         def f(w):
-            t = tempfile.mkdtemp(); ref(w, 'open', D(w, i) + '/guide.bin', t); C = {m['n'] for m in json.load(open(t + '/chapters.json'))}; P = json.load(open(t + '/book.json')).get('plan', []); busy = done(w, i) | set(claims(w, i))
-            if rest and rest[0] == 'next':
+            t = tempfile.mkdtemp(); ref(w, 'open', D(w, i) + '/guide.bin', t); C = {m['n'] for m in json.load(open(t + '/chapters.json'))}; P = json.load(open(t + '/book.json')).get('plan', []); nx = bool(rest) and rest[0] == 'next'; busy = done(w, i) | set(claims(w, i, CSTALE if nx and i in {b['id'] for b in chain_get(w)['books']} else STALE))
+            if nx:
                 g = [[n for n in x if n not in busy] for x in P]; g = [x for x in g if x]
                 if not g: sys.exit('فصل آزادی نمانده؛ status را ببین')
                 got[:] = g[0]
