@@ -1,0 +1,33 @@
+/* حالت دو ستونه: متن ردیف‌ردیف چیده می‌شود. هر ردیف (ستون راست، بعد ستون چپ) در یک صفحه جا می‌شود و با یک خط نازک از ردیف بعدی جدا است؛
+   پس ادامهٔ متن همیشه یا در ستون چپِ همان ردیف است یا زیرِ خط، و هیچ‌وقت لازم نیست بالا برگردی. خط‌ها را اسکریپت colFixJs می‌گذارد. */
+:root{--cbl:color-mix(in srgb,var(--c2) 40%,transparent)}
+.cbk{display:none}
+@media(min-width:860px){
+  .blk:not(.sb) .cbk{display:block;column-span:all;height:1px;margin:15px 0 3px;padding:0;border:0;list-style:none;
+    background:linear-gradient(90deg,transparent,var(--cbl) 12%,var(--cbl) 88%,transparent)}
+  .blk:not(.sb)+.blk:not(.sb){margin-top:15px;padding-top:3px;
+    background:linear-gradient(90deg,transparent,var(--cbl) 12%,var(--cbl) 88%,transparent) top/100% 1px no-repeat}
+  /* تیتر تمام‌عرض می‌نشیند تا خط اولِ دو ستون هم‌سطح شروع شود */
+  .blk:not(.sb)>h3,.blk:not(.sb)>.cbh{column-span:all}
+  .blk:not(.sb) .cb1{margin-top:0!important}
+  .blk.cbm{column-count:1!important}
+  .blk.cbm .cbk{display:none!important}
+}
+@media print{.cbk{display:none!important}}
+/* دکمهٔ برگشت به جمع‌بندی */
+#sumBack{all:unset;box-sizing:border-box;position:fixed;z-index:26;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);cursor:pointer;direction:rtl;white-space:nowrap;
+  font-family:inherit;font-weight:700;font-size:13.5px;line-height:34px;padding:0 16px;border-radius:999px;background:var(--card);color:var(--cd);border:1px solid var(--cbl);box-shadow:var(--shadow)}
+#sumBack[hidden]{display:none}
+#sumBack span{margin-inline-end:4px;color:var(--c2)}
+@media (orientation:landscape) and (max-height:560px){#sumBack{bottom:8px;line-height:30px;font-size:12.5px;opacity:.94}}
+@media print{#sumBack{display:none!important}}
+/* کیبورد در حالت افقی: فقط همان کادری که داری می‌نویسی، تمام‌عرض بالای کیبورد */
+html.kb-tight .rzed.kbx,html.kb-tight #noteEd.kbx{position:fixed;z-index:60;top:var(--kbt);bottom:auto;left:0;right:0;width:auto;max-width:none;height:var(--kbv);max-height:none;box-sizing:border-box;margin:0;
+  padding:6px 10px;background:var(--page);border:0;border-bottom:1px solid var(--cbl);border-radius:0;box-shadow:none;display:flex;flex-direction:row;align-items:stretch;gap:8px;direction:rtl}
+html.kb-tight .rzed.kbx textarea,html.kb-tight #noteEd.kbx textarea{flex:1;min-width:0;min-height:0;height:auto!important;margin:0;resize:none;font-size:16px;line-height:1.8}
+html.kb-tight .rzed.kbx .mkbar,html.kb-tight #noteEd.kbx .ne-b{flex:none;display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:center;gap:5px;margin:0}
+html.kb-tight .rzed.kbx .btn,html.kb-tight #noteEd.kbx .btn{padding:2px 14px;font-size:13px;line-height:1.9;text-align:center;flex:none}
+html.kb-tight #noteEd.kbx .ne-t{display:none}
+html.kb-tight #drawer.kbx{top:var(--kbt);bottom:auto;height:var(--kbv)}
+html.kb-tight #drawer.kbx :is(.dr-top,.modes,.tabs){display:none}
+html.kb-tight #drawer.kbx .pane{padding-top:6px}
