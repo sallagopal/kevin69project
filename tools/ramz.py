@@ -20,6 +20,7 @@ import glob, hashlib, json, os, random, re, secrets, shutil, subprocess, sys, te
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BR, WORK = 'ramz', '/home/claude/ramz-work'
 STALE = 100 * 60  # رزروی که این‌قدر تازه نشده مرده حساب می‌شود. سقف حساب ۱۰۰ اجرای زمان‌بندی‌شده در ساعت است و چت ممکن است تا یک ساعت منتظر «بعدی» بماند
+LIVE = 5          # سقف چت‌های هم‌زمان زنجیره. حساب در ساعت ۱۰۰ اجرای زمان‌بندی‌شده دارد و هر «بعدی» یک اجراست؛ با چت بیشتر، سقف زود پر می‌شود و همه تا ساعت بعد وسط کار می‌ایستند
 MAXW = 16         # بالای این تعداد کلمه یعنی خونه هنوز باید بشکند
 en = lambda s: str(s).translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹', '0123456789'))
 fa = lambda s: str(s).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
@@ -168,7 +169,7 @@ def chain(a):
         R = [r for r in R if r['done'] < r['n']]
         if not R: print('زنجیره خالی است')
         elif sub == 'next':
-            c = [r for r in R if r['free']]
+            c = [r for r in R if r['free']] if sum(r['live'] for r in R) < LIVE else []
             print('کتاب بعدی: ' + min(c, key=lambda r: (r['live'], random.random()))['id'] if c else 'الان مبحث آزاد نیست')
     else: sys.exit(__doc__)
 def main(a):
