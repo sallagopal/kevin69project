@@ -135,7 +135,7 @@ def library(i):
     w = tempfile.mkdtemp(); os.rmdir(w)
     try:  # همیشه با تازه‌ترین ابزار و قالبِ main ساخته می‌شود، نه با نسخه‌ای که این چت اول کار گرفته
         git('fetch', '-q', '--depth=1', 'origin', 'main'); git('worktree', 'add', '-q', '--no-checkout', '--detach', w, git('rev-parse', 'FETCH_HEAD').stdout.strip())
-        git('sparse-checkout', 'set', '--no-cone', '/tools/', cwd=w); git('checkout', '-q', cwd=w)
+        git('checkout', '-q', 'HEAD', '--', 'tools', cwd=w)  # بدون sparse-checkout، چون worktreeهای بعدی آن را ارث می‌برند
         subprocess.run([sys.executable, w + '/tools/rambook.py', i], check=True)
     except (Exception, SystemExit) as e: print(f'کتاب کتابخونه تازه نشد ({e}). رمزها جای خودشان ثبت‌اند؛ یک بار دیگر بزن: python3 tools/ramz.py book {i}')
     finally: git('worktree', 'remove', '--force', w, check=False); shutil.rmtree(w, ignore_errors=True)
