@@ -13,6 +13,7 @@
   new ID DIR | guide ID DIR           کتاب تازه / عوض کردن صف و دستور کار (DIR: queue.json، GUIDE.md، hooks.json)
   init DIR                            نوشتن howto.md و prompt.txt مشترک در شاخه
   collect ID OUT.md                   همهٔ رمزهای ساخته‌شده در یک فایل
+  book ID                             ساختن کتاب رمز درس از مبحث‌های تمام‌شده و گذاشتنش در بخش مخفی کتابخونه (put با تمام شدن هر مبحث خودش این کار را می‌کند)
   lesson ID FILE.md                   اضافه کردن درس یا ردِ تازهٔ همین کتاب به GUIDE.md (کارگرها از نوبت بعد می‌بینند)
 """
 import glob, hashlib, json, os, random, re, secrets, shutil, subprocess, sys, tempfile, time
@@ -129,6 +130,11 @@ def view(w, i, t, tok):
         print(f"مبحث {fa(t)}: {q['title']} ({fa(len(built))} خونه از {fa(len(cells(q, O)))} ساخته شده)\nخونهٔ این پیام: {nxt['id']}. {nxt['q']}\nمتن: {nxt['text']}\nشاخه: {nxt['tag']}{'، شاید رمز نخواهد' if nxt.get('maybe') else ''}\nپوشهٔ کار: {loc} (GUIDE.md، topic.md، bases.md، hooks.md)")
     else: print(f"مبحث {fa(t)} تمام شد ({fa(len(cells(q, O)))} خونه). در این چت مبحث دیگری برندار.")
     return nxt
+def library(i):
+    """مبحث تمام شد: کتاب رمز همین درس در کتابخونه تازه می‌شود. اگر نشد، رمزها در شاخهٔ ramz می‌مانند و با تمام شدن مبحث بعدی دوباره امتحان می‌شود"""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.modules.setdefault('ramz', sys.modules[__name__])
+    try: import rambook; rambook.publish(i)
+    except (Exception, SystemExit) as e: print(f'کتاب کتابخونه تازه نشد ({e}). رمزها جای خودشان ثبت‌اند؛ یک بار دیگر بزن: python3 tools/ramz.py book {i}')
 def mine(i):
     s = rj(f'{WORK}/{i}/.state')
     if not s: sys.exit('این چت هنوز مبحثی برنداشته (take)')
@@ -272,7 +278,9 @@ def main(a):
             else: open(T(w, i, t, 'claim'), 'w').write(f'{int(time.time())} {tok}')
             return f"{i}: خونهٔ {P['slot']}"
         retry(f); print('ثبت شد:', P['slot'])
-        with Tree() as w: view(w, i, t, tok)
+        with Tree() as w: left = view(w, i, t, tok)
+        if not left: library(i)
+    elif cmd == 'book': pin(); library(i)
     elif cmd == 'release':
         t, tok = mine(i)
         def f(w):
