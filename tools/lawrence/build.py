@@ -40,9 +40,7 @@ assert unit in eng and '.blk>p' in study
 figv = tools[tools.index('#figv{'):tools.index('@media print', tools.index('#figv{'))]
 neon = between(tools, 'main li.bx{border-radius:8px}', '.themebtn{')
 sec = lambda a, b: between(ncss, a, b)
-nt = (sec('.tocl{', '/* ---------- chapter') + sec('/* ---------- floating buttons', '#score{') + sec('/* ---------- drawer', '/* =================== تم آتش')
-      + '#themeBtn .flame{display:none}\nhtml[data-theme="fire"] #themeBtn :is(.sun,.moon){display:none}html[data-theme="fire"] #themeBtn .flame{display:block}\n'
-      + 'html[data-theme="fire"] body::before{' + ncss.split('html[data-theme="fire"] body::before{')[1].split('}')[0] + '}\n'
+nt = (sec('.tocl{', '/* ---------- chapter') + sec('/* ---------- floating buttons', '#score{') + sec('/* ---------- drawer', '@media(max-width:859px){\n  html{--fs')
       + 'body.focus-on .fx{opacity:1!important}\n' + sec('.pre{margin', '/* ---------- flashcards') + sec('/* ---------- flashcards', '/* ---------- figures (personal')
       + sec('/* ---------- tap highlighting', 'main .blk,main .tests') + ncss[ncss.index('#fsBtn,#wideBtn{top:'):ncss.index('main li.bx{border-radius')] + ncss[ncss.index('#fxDim{position'):] + ncss9)
 nt = nt.replace('html.wide .page,html.wide .cv-in{max-width:none}\n', '').replace('html.wide .page{', 'html.wide .wrap{')
@@ -51,6 +49,7 @@ for a in ('--cm', '--cs', '--cd', '--c2', '--c'):
     nt = re.sub(re.escape(a) + r'(?![\w-])', {'--cm': '--ucm', '--cs': '--ucs', '--cd': '--ucd', '--c2': '--uc2', '--c': '--uc'}[a], nt)
 nt = nt.replace('.mkh::after', '.mkh::after')
 lux = open(os.path.join(HERE, 'lux.css'), encoding='utf8').read()
+assert 'data-theme="fire"' not in n + lux, 'تم آتش حذف شده؛ tools/neuro-model/nofire.py'
 LS = os.path.join(HERE, '..', 'landscape')
 col = open(os.path.join(LS, 'col.css'), encoding='utf8').read().replace('var(--c2)', 'var(--uc2)').replace('var(--cd)', 'var(--ucd)')
 # جدول‌های داخل نوت، روی گوشی کارتی نمی‌شوند
@@ -174,7 +173,7 @@ for k_, v in js.items(): assert '</script' not in v, k_
 head = g[:gst.start()] + css
 mid = g[gst.end():b0]
 mid = re.sub(r'<script>try\{.*?</script>', '', mid, flags=re.S)
-boot = '<script>try{var R=document.documentElement,t=JSON.parse(localStorage.getItem("lawrence-2025:v1:theme"))||(localStorage.getItem("theme")==="day"?"light":"dark");R.setAttribute("data-theme",t);if(t==="light")R.classList.add("day");if(localStorage.getItem("wide")==="1")R.classList.add("wide")}catch(e){}</script>'
+boot = '<script>try{var R=document.documentElement,t=JSON.parse(localStorage.getItem("lawrence-2025:v1:theme"))||(localStorage.getItem("theme")==="day"?"light":"dark");if(t!=="light")t="dark";R.setAttribute("data-theme",t);if(t==="light")R.classList.add("day");if(localStorage.getItem("wide")==="1")R.classList.add("wide")}catch(e){}</script>'
 mid = mid.replace('</head>', boot + '\n</head>'); assert boot in mid
 o = head + mid + body + '</main>' + chrome + ''.join('<script%s>%s</script>\n' % (' id="colFixJs"' if k_ == 'col' else '', js[k_]) for k_ in ('book', 'sum', 'cv', 'eng', 'fs', 'fx', 'kb', 'turn', 'col')) + '</body></html>\n'
 open(dst, 'w', encoding='utf8').write(o); print('ok', len(g), '->', len(o), 'chapters', nch, 'figures', imgs)
