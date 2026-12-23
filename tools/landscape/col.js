@@ -85,7 +85,7 @@ function eye(){var xs=[.5,.8,.2],ys=[.35,.2,.55,.1,.8],i,j,e;
   for(i=0;i<ys.length;i++)for(j=0;j<xs.length;j++){e=D.elementFromPoint(innerWidth*xs[j],innerHeight*ys[i]);
     if(e&&e.closest&&e.closest('section.topic')&&!e.matches('section,.blk,.tests,.qgrid,.cbk'))return e}
   return null}
-function run(){timer=null;var todo=[];
+function run(){timer=null;if(vh()<260)return;var todo=[];
   live.forEach(function(t){var x=t.querySelectorAll('.blk:not(.sb)');for(var i=0;i<x.length;i++){var b=x[i];
     if(!b.__ro){b.__ro=1;ro.observe(b)}
     if(dirtyAll||b.__d||b.__h==null)todo.push(b)}});
@@ -100,7 +100,8 @@ var io=new IntersectionObserver(function(es){var hit=false;es.forEach(function(e
 function start(){[].forEach.call(D.querySelectorAll('.blk:not(.sb)>.ckp:first-child'),function(c){var p=c.parentNode.previousElementSibling;
     if(p&&p.matches('.blk:not(.sb)'))p.appendChild(c)});   /* the "done" button of a part belongs under that part, not on top of the next one */
   [].forEach.call(D.querySelectorAll('section.topic'),function(t){if(t.querySelector('.blk:not(.sb)'))io.observe(t)});lastW=innerWidth;lastH=vh()}
-function size(){var w=innerWidth,h=vh();if(!w)return;if(w!==lastW||Math.abs(h-lastH)>24){lastW=w;lastH=h;dirtyAll=true;soon(120)}}
+function size(){var w=innerWidth,h=vh();if(!w||h<260)return;   /* a strip this short is the keyboard, not a new screen */
+  if(w!==lastW||Math.abs(h-lastH)>24){lastW=w;lastH=h;dirtyAll=true}soon(120)}
 addEventListener('resize',size);addEventListener('orientationchange',function(){setTimeout(size,50)});
 if(MQ.addEventListener)MQ.addEventListener('change',function(){dirtyAll=true;soon(120)});
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();
@@ -135,11 +136,13 @@ function host(){var a=D.activeElement;if(!a||!a.closest)return null;var z=a.clos
   return /^(TEXTAREA|INPUT)$/.test(a.tagName)&&/^(text|search|textarea|)$/.test(a.type||'')&&a.closest('#drawer')?a.closest('#drawer'):null}
 function ctl(h){try{var c=PW!==window&&PW.document.getElementById('ctl');if(c)c.style.visibility=h?'hidden':''}catch(e){}}
 function set(h){if(cur&&cur!==h)cur.classList.remove('kbx');cur=h;R.classList.toggle('kb-tight',!!h);ctl(!!h);
-  if(h){h.classList.add('kbx');R.style.setProperty('--kbt',Math.max(0,VV.offsetTop)+'px');R.style.setProperty('--kbv',VV.height+'px')}}
-function sync(){var h=host(),v=VV.height,on=!!h&&v<PW.innerHeight-110&&v<300;
+  if(h){h.classList.add('kbx');var own=innerHeight<=VV.height+2;   /* the library shrinks the whole page for the keyboard; a bare browser only shrinks the visible part */
+    R.style.setProperty('--kbt',(own?0:Math.max(0,VV.offsetTop))+'px');R.style.setProperty('--kbv',Math.min(innerHeight,VV.height)+'px')}}
+function tight(){return Math.min(innerHeight,VV.height)<300}
+function sync(){var h=host(),on=!!h&&tight();
   if(on){clearTimeout(offT);offT=null;set(h)}
-  else if(cur&&!offT)offT=setTimeout(function(){offT=null;var h2=host();if(!(h2&&VV.height<PW.innerHeight-110&&VV.height<300))set(null);else set(h2)},380)}
-VV.addEventListener('resize',sync);VV.addEventListener('scroll',sync);
+  else if(cur&&!offT)offT=setTimeout(function(){offT=null;var h2=host();if(h2&&tight())set(h2);else set(null)},380)}
+VV.addEventListener('resize',sync);VV.addEventListener('scroll',sync);addEventListener('resize',sync);
 D.addEventListener('focusin',function(){sync();setTimeout(sync,350);setTimeout(sync,800)});
 D.addEventListener('focusout',function(){setTimeout(sync,80)});
 })();
