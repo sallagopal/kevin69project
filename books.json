@@ -727,6 +727,71 @@
       "z": 1,
       "k": "4/+x/uLzL3D8J4s5R0X+b3TiEvmIG+D2m4KN2z/Uyp5Qt02/BCRkq+IQQaPdeLJOkC65yNT5FqkR43s1",
       "v": 26
+    },
+    {
+      "id": "surg-sum",
+      "title": "جمع‌بندی جراحی",
+      "sub": "هر ۱۳ فصل",
+      "shelf": "درسنامه و تست",
+      "color": "#b5452f",
+      "icon": "scalpel",
+      "path": "surg-summary.html",
+      "enc": 1,
+      "file": "surg-sum.bin",
+      "z": 1,
+      "k": "19yunFAr2jL62hi6etKamaPYGrDKD/EQo8JJeGUoL6D4/Aom++2+xMrEz4lDjt+O79kZwRv4RPa2A07s"
+    },
+    {
+      "id": "neuro-sum",
+      "title": "جمع‌بندی نورولوژی",
+      "sub": "هر ۱۳ فصل",
+      "shelf": "درسنامه و تست",
+      "color": "#5a47b8",
+      "icon": "brain",
+      "path": "neuro-summary.html",
+      "enc": 1,
+      "file": "neuro-sum.bin",
+      "z": 1,
+      "k": "d1PJ1xpIva+xgBu5/JcWNsIVh6WJSRYYvHplxs1nbf8FVH0+x+iyA7GNOWt8TqKrIBMtcIM7fglwqYCu"
+    },
+    {
+      "id": "uro-sum",
+      "title": "جمع‌بندی ارولوژی",
+      "sub": "هر ۱۴ فصل",
+      "shelf": "درسنامه و تست",
+      "color": "#6a3fe0",
+      "icon": "kidney",
+      "path": "uro-summary.html",
+      "enc": 1,
+      "file": "uro-sum.bin",
+      "z": 1,
+      "k": "+popLkV4kWfv5NfIc90M0wqrdTkeAhRE3ky9fC/qGAPv0BWfK6a2HRpLfYDSnGKGOHQXuauV/pKN1wrR"
+    },
+    {
+      "id": "inf-sum",
+      "title": "جمع‌بندی عفونی",
+      "sub": "هر ۴۰ فصل",
+      "shelf": "درسنامه و تست",
+      "color": "#2e7d4f",
+      "icon": "microbe",
+      "path": "inf-summary.html",
+      "enc": 1,
+      "file": "inf-sum.bin",
+      "z": 1,
+      "k": "Tb05niEittLqjVD54oMgQR1MCgLhEyH4xFVXAn1LOzGpYMYPzmlnn+cKHu9bbciG324dYEEPXNuGix2U"
+    },
+    {
+      "id": "eye-sum",
+      "title": "جمع‌بندی چشم",
+      "sub": "هر ۲۱ فصل",
+      "shelf": "درسنامه و تست",
+      "color": "#6f64e6",
+      "icon": "eye",
+      "path": "eye-summary.html",
+      "enc": 1,
+      "file": "eye-sum.bin",
+      "z": 1,
+      "k": "hrotLrgo2nJXrqED3G8gO/+I1Mf9q/ItElFls0x4wNIdhcS+OKKoWR5PoHiJjNQJQ8Evu0JQjCfA3i5t"
     }
   ],
   "lock": {
