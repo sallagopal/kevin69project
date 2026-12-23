@@ -2,7 +2,8 @@
 """زنجیرهٔ رمز: چند چت هم‌زمان رمزهای یک کتاب را می‌سازند. هر مبحث فقط دست یک چت است و هر پیام فقط یک خونه (یک رمز کوچک) ساخته می‌شود.
 همه‌چیز در شاخهٔ ramz همین مخزن است، نه main، تا سایت کتابخونه با هر رمز دوباره ساخته نشود. متن‌ها قفل‌اند و رمز شخصی از متغیر REF_PIN خوانده می‌شود.
   chain add|rm ID ... | list | next   فهرست کتاب‌های زنجیره (پین نمی‌خواهد)
-  howto                               دستور کار کارگر (پین نمی‌خواهد)
+  howto [critic]                      دستور کار کارگر؛ با critic دستور کار روش «منتقدِ جدا» (پین نمی‌خواهد)
+  critic N                            N مبحثِ بعدی که برداشته می‌شوند با روش «منتقدِ جدا» ساخته شوند (۰ یعنی هیچ)
   prompt N                            متن کار زمان‌بندی‌شدهٔ «زنجیرهٔ رمز N» (پین نمی‌خواهد)
   status ID                           وضعیت مبحث‌ها (پین نمی‌خواهد)
   take ID [مبحث]                      رزرو یک مبحث آزاد و ساختن پوشهٔ کار در /home/claude/ramz-work/ID
@@ -156,9 +157,9 @@ def chain(a):
             wj(w + '/chain.json', c); return f'زنجیره: {sub} ' + ' '.join(ids)
         retry(f); print('زنجیره:', 'اضافه شد' if sub == 'add' else 'برداشته شد', *ids)
     elif sub in ('list', 'next'):
-        R = []
+        R = []; CL = [0]
         def f(w):
-            c = rj(w + '/chain.json', {'books': []}); R.clear(); fin = []
+            c = rj(w + '/chain.json', {'books': []}); R.clear(); fin = []; CL[0] = rj(w + '/critic.json', {'left': 0}).get('left', 0)
             for i in c['books']:
                 X, S = state(w, i); d = sum(s['done'] for s in S.values()); n = sum(s['n'] for s in S.values()); R.append(dict(id=i, title=X.get('title', i), done=d, n=n, free=len(free(S)), live=sum(s['live'] for s in S.values())))
                 if d >= n: fin.append(i)
@@ -169,14 +170,14 @@ def chain(a):
         R = [r for r in R if r['done'] < r['n']]
         if not R: print('زنجیره خالی است')
         elif sub == 'next':
-            c = [r for r in R if r['free']] if sum(r['live'] for r in R) < LIVE else []
+            c = [r for r in R if r['free']] if sum(r['live'] for r in R) < LIVE or CL[0] > 0 else []   # مبحثِ روش منتقد «بعدی» نمی‌خواهد و سقف چت‌ها را پر نمی‌کند
             print('کتاب بعدی: ' + min(c, key=lambda r: (r['live'], random.random()))['id'] if c else 'الان مبحث آزاد نیست')
     else: sys.exit(__doc__)
 def main(a):
     if not a: sys.exit(__doc__)
     if a[0] == 'chain': return chain(a[1:] or ['list'])
     if a[0] in ('howto', 'prompt'):
-        with Tree() as w: s = open(f"{w}/{'howto.md' if a[0] == 'howto' else 'prompt.txt'}", encoding='utf8').read()
+        with Tree() as w: s = open(f"{w}/{('howto-critic.md' if a[1:] == ['critic'] else 'howto.md') if a[0] == 'howto' else 'prompt.txt'}", encoding='utf8').read()
         return print(s.replace('{N}', fa(en(a[1]))) if a[0] == 'prompt' else s)
     if a[0] == 'init':
         d = tempfile.mkdtemp(); r = git('fetch', '-q', '--depth=1', 'origin', BR, check=False)
@@ -184,9 +185,13 @@ def main(a):
             git('worktree', 'add', '-q', '--detach', d + '/w', 'HEAD'); w = d + '/w'; git('checkout', '-q', '--orphan', 'ramz-' + secrets.token_hex(3), cwd=w); git('rm', '-rfq', '.', cwd=w)
             [shutil.copy(f'{a[1]}/{x}', w) for x in ('howto.md', 'prompt.txt')]; wj(w + '/chain.json', {'books': []}); ok = push(w, 'زنجیرهٔ رمز: شروع'); git('worktree', 'remove', '--force', w, check=False)
             return print('شاخهٔ ramz ساخته شد' if ok else 'نشد')
-        def f(w): [shutil.copy(f'{a[1]}/{x}', w) for x in ('howto.md', 'prompt.txt')]; return 'زنجیرهٔ رمز: دستور کار'
+        def f(w): [shutil.copy(f'{a[1]}/{x}', w) for x in ('howto.md', 'prompt.txt', 'howto-critic.md') if os.path.exists(f'{a[1]}/{x}')]; return 'زنجیرهٔ رمز: دستور کار'
         retry(f); return print('دستور کار به‌روز شد')
     if len(a) < 2: sys.exit(__doc__)
+    if a[0] == 'critic':
+        k = int(en(a[1]))
+        def f(w): wj(w + '/critic.json', {'left': k}); return f'روش منتقد: {k} مبحث'
+        retry(f); return print(f'{fa(k)} مبحثِ بعدی با روش «منتقدِ جدا» ساخته می‌شوند')
     cmd, i, rest = a[0], a[1], a[2:]
     if cmd == 'status':
         with Tree() as w: X, S = state(w, i)
@@ -223,9 +228,15 @@ def main(a):
                 fr = free(S)
                 if not fr: sys.exit('الان مبحث آزاد نیست')
                 t = fr[0] if S[fr[0]]['done'] or S[fr[0]]['base'] else random.choice(fr[:6])  # نیمه‌کاره اول؛ بین آزادها شانسی، تا چت‌های هم‌زمان کمتر به هم بخورند
-            got.append(t); os.makedirs(B(w, i) + '/t', exist_ok=True); open(T(w, i, t, 'claim'), 'w').write(f'{int(time.time())} {tok}'); return f'{i}: رزرو مبحث {t}'
+            got.append(t); os.makedirs(B(w, i) + '/t', exist_ok=True); open(T(w, i, t, 'claim'), 'w').write(f'{int(time.time())} {tok}')
+            cj = rj(w + '/critic.json', {'left': 0})
+            if os.path.exists(T(w, i, t, 'mode')): got.append('critic')
+            elif cj.get('left', 0) > 0 and not S[t]['done']:   # فقط مبحثِ دست‌نخورده، تا دو روش در یک مبحث قاطی نشوند
+                cj['left'] -= 1; wj(w + '/critic.json', cj); open(T(w, i, t, 'mode'), 'w').write('critic'); got.append('critic')
+            return f'{i}: رزرو مبحث {t}'
         retry(f)
         with Tree() as w: view(w, i, got[0], tok)
+        if 'critic' in got[1:]: print('\nروش این مبحث «منتقدِ جدا» است (آزمایشی، خواستهٔ Salla). همین الان این را بزن و از این‌جا به بعد طبق آن پیش برو، نه طبق بخش‌های «پیام اول» و «هر پیام بعدی» دستور کار اصلی:\npython3 tools/ramz.py howto critic')
     elif cmd == 'next':
         pin(); t, tok = mine(i)
         with Tree() as w:
