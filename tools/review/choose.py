@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""صفحهٔ انتخاب نکته‌ها با دکمهٔ ✓ و ✗ و «کپی تصمیم‌ها» (همان شکلی که Salla برای ارتوپدی دید). خروجیِ کپی را edit.py pick می‌خواند.
+  python3 tools/review/choose.py REVIEW.json OUT/index.html
+REVIEW.json: {"title":"عنوان صفحه","label":"تصمیم‌های رمز … (نسخهٔ ۲)","key":"کلید ذخیرهٔ تازه مثل ortho-review-2","base":تعداد خونه‌های فعلی صف,
+  "secs":[["کلید","اسم تب","یک خط توضیح"],…],
+  "items":[{"id":"م1","sec":"کلید تب","group":"فصل ۱۷، …","topic":"مبحث","q":"سؤال","text":"جواب، جملهٔ کامل","note":"دلیل کوتاه","src":"","pre":1}]}
+شناسهٔ نکتهٔ تازه با «ن» یا «م» شروع می‌شود و شناسهٔ خونهٔ صف مثل «3 پ» است. مورد‌ها به ترتیب فصل در فهرست بیایند."""
+import json,re,html,os,sys
+HERE=os.path.dirname(os.path.abspath(__file__)); D=json.load(open(sys.argv[1],encoding='utf8')); I=D['items']; ids=[r['id'] for r in I]
+assert len(ids)==len(set(ids)),'شناسهٔ تکراری'; assert all(r['q'] and r['text'] and r['sec'] in {s[0] for s in D['secs']} for r in I)
+S=[s for s in D['secs'] if any(r['sec']==s[0] for r in I)]
+fa=lambda s:str(s).translate(str.maketrans('0123456789','۰۱۲۳۴۵۶۷۸۹'))
+e=lambda s:re.sub(r"[A-Za-z][A-Za-z0-9 .\-']*[A-Za-z0-9]|[A-Z]",lambda m:'<bdi dir="ltr">'+m[0]+'</bdi>',html.escape(s,quote=False))
+def sec(k):
+    L=[r for r in I if r['sec']==k]; o=''
+    for gi,g in enumerate(dict.fromkeys(r['group'] for r in L)):
+        R=[r for r in L if r['group']==g]; b=''
+        for t in dict.fromkeys(r['topic'] for r in R):
+            b+=f'<h3>{e(t)}</h3>'+''.join(f'<div class="n" data-i="{r["id"]}" data-p="{r["pre"]}"><p><b>{e(r["q"])}</b><br>{e(r["text"])}</p><small>{e(" · ".join(x for x in (r.get("note"),r.get("src")) if x))}</small><span><button class="y" aria-label="بیاد" type="button">✓</button><button class="x" aria-label="نیاد" type="button">✗</button></span></div>' for r in R if r['topic']==t)
+        o+=f'<details{" open" if gi==0 else ""}><summary>{e(g)}<i></i></summary>{b}</details>'
+    return o
+nav=''.join(f'<button type="button" data-s="{s[0]}" aria-pressed="{"false" if j else "true"}"><b>{fa(sum(r["sec"]==s[0] for r in I))}</b>{s[1]}</button>' for j,s in enumerate(S))
+body=''.join(f'<section id="{s[0]}"{" hidden" if j else ""}><p>{s[2]}</p>{sec(s[0])}</section>' for j,s in enumerate(S))
+H=f'''<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{D['title']}</title>
+<meta name="claude:search" content="{D['title']}: صفحهٔ انتخاب نکته‌ها قبل از رمزسازی، با دکمهٔ بیاد و نیاد و کپی تصمیم‌ها.">
+<style>{open(os.path.join(HERE,'..','rambook-fonts.css'),encoding='utf8').read()}
+*{{box-sizing:border-box;min-width:0}}:root{{color-scheme:dark}}body{{margin:0;background:#10231f;color:#eef3ef;font:400 16px/1.9 'Estedad';overflow-x:clip}}button{{font:inherit;color:inherit;border:0;cursor:pointer}}:focus-visible{{outline:2px solid #ffd36b;outline-offset:2px}}
+@media (prefers-reduced-motion:reduce){{*{{transition:none!important}}}}
+header,main{{max-width:760px;margin:auto;padding:0 16px}}header{{padding-top:26px}}h1{{font-weight:900;font-size:30px;line-height:1.3;margin:0 0 8px}}header p{{margin:0 0 10px;color:#c2d3cb}}
+nav{{position:sticky;top:0;z-index:2;background:#10231f;padding:10px 0;margin:8px auto 0}}nav div{{max-width:760px;margin:auto;padding:0 16px;display:grid;grid-template-columns:repeat({len(S)},1fr);gap:8px}}nav button{{background:#1b3a33;border-radius:12px;padding:7px 4px;min-height:52px;font-weight:700;font-size:14px;line-height:1.5}}nav b{{display:block;font-weight:900;font-size:18px}}nav [aria-pressed=true]{{background:#f4e3b2;color:#1b2a1f}}
+section[hidden]{{display:none}}section>p{{color:#c2d3cb;margin:10px 0 14px}}details{{margin:0 0 10px}}summary{{list-style:none;cursor:pointer;background:#1b3a33;border-radius:12px;padding:11px 15px;font-weight:700;display:flex;justify-content:space-between;gap:12px;align-items:center}}summary::-webkit-details-marker{{display:none}}i{{font-style:normal;font-weight:500;font-size:14px;color:#ffd36b;white-space:nowrap}}
+h3{{font-weight:900;font-size:17px;color:#ffd36b;margin:22px 4px 2px}}.n{{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 4px;border-bottom:1px solid #26493f}}.n p{{margin:0;grid-row:1}}.n b{{font-weight:700}}.n small{{grid-column:1/-1;color:#a3bab0;font-size:13px;line-height:1.7}}.n span{{grid-column:2;grid-row:1;display:flex;gap:6px;align-self:start}}.n button{{width:40px;height:40px;border-radius:10px;background:#1b3a33;color:#8fa99e;font-weight:700;font-size:17px}}
+.n.on .y{{background:#7fd6a4;color:#0c241a}}.n:not(.on) .x{{background:#f08f7d;color:#2b0f0a}}.n:not(.on) p{{opacity:.62}}.n.ch{{background:#17332c;box-shadow:0 0 0 6px #17332c}}
+footer{{position:sticky;bottom:0;background:#0b1a17;padding:10px 16px calc(10px + env(safe-area-inset-bottom));margin-top:26px}}footer div{{max-width:728px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}}footer span{{font-size:14px;line-height:1.6}}#cp{{background:#ffd36b;color:#22190a;font-weight:900;border-radius:12px;padding:0 18px;min-height:46px;white-space:nowrap}}textarea{{display:block;width:100%;max-width:728px;margin:10px auto 0;height:110px;background:#10231f;color:#eef3ef;border:1px solid #3a6156;border-radius:10px;padding:10px;font:400 16px/1.8 'Estedad'}}textarea[hidden]{{display:none}}
+</style></head><body><header><h1>کدوم نکته‌ها رمز بشن؟</h1><p>پیشنهاد من از قبل انتخاب شده. ✓ یعنی توی رمزها بیاد و ✗ یعنی نیاد. فقط هر جا نظرت فرق داره عوضش کن، آخرش «کپی تصمیم‌ها» رو بزن و توی چت بفرست.</p></header>
+<nav><div>{nav}</div></nav>
+<main>{body}</main>
+<footer><div><span id="st" role="status"></span><button id="cp" type="button">کپی تصمیم‌ها</button></div><textarea id="out-text" readonly hidden aria-label="متن تصمیم‌ها"></textarea></footer>
+<script>{{const N=[...document.querySelectorAll('.n')],K='{D['key']}',fa=n=>String(n).replace(/\\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]),$=i=>document.getElementById(i);let D={{}};
+try{{D=JSON.parse(localStorage.getItem(K))||{{}}}}catch{{}}
+const val=n=>D[n.dataset.i]??+n.dataset.p;
+const draw=()=>{{let y=0,c=0;for(const n of N){{const v=val(n),ch=v!=n.dataset.p;n.classList.toggle('on',!!v);n.classList.toggle('ch',ch);n.querySelector('.y').setAttribute('aria-pressed',!!v);n.querySelector('.x').setAttribute('aria-pressed',!v);y+=v;c+=ch}}
+for(const d of document.querySelectorAll('details')){{const a=d.querySelectorAll('.n');d.querySelector('i').textContent=fa(d.querySelectorAll('.n.on').length)+' ✓ از '+fa(a.length)}}
+$('st').textContent=fa(y+{D.get('base',0)})+' نکته رمز می‌شه، '+(c?fa(c)+' تغییر دادی':'هنوز تغییری ندادی')}};
+const text=()=>{{const a=[],b=[];for(const n of N)if(val(n)!=n.dataset.p)(val(n)?a:b).push(n.dataset.i);return'{D['label']}\\nبیاد: '+(a.join('، ')||'هیچ')+'\\nنیاد: '+(b.join('، ')||'هیچ')+'\\nبقیه طبق پیشنهاد خودت.'}};
+document.querySelector('main').addEventListener('click',ev=>{{const b=ev.target.closest('.n button');if(!b)return;const n=b.closest('.n'),v=b.className=='y'?1:0;if(v==n.dataset.p)delete D[n.dataset.i];else D[n.dataset.i]=v;try{{localStorage.setItem(K,JSON.stringify(D))}}catch{{}}$('out-text').hidden=true;$('cp').textContent='کپی تصمیم‌ها';draw()}});
+for(const b of document.querySelectorAll('nav button'))b.addEventListener('click',()=>{{for(const x of document.querySelectorAll('nav button')){{const o=x==b;x.setAttribute('aria-pressed',o);$(x.dataset.s).hidden=!o}}scrollTo(0,0)}});
+$('cp').addEventListener('click',async()=>{{const t=$('out-text');t.value=text();try{{await navigator.clipboard.writeText(t.value);$('cp').textContent='کپی شد'}}catch{{t.hidden=false;t.focus();t.select();$('cp').textContent='متن رو کپی کن'}}}});draw()}}</script></body></html>'''
+os.makedirs(os.path.dirname(os.path.abspath(sys.argv[2])),exist_ok=True); open(sys.argv[2],'w',encoding='utf8').write(H); print(len(I),'نکته،',sum(r['pre'] for r in I),'پیشنهاد ✓')
