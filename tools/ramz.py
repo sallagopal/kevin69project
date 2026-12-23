@@ -181,7 +181,7 @@ def chain(a):
         def f(w):
             c = rj(w + '/chain.json', {'books': []}); old = list(c['books'])
             for i in ids:
-                if sub == 'add' and not os.path.exists(B(w, i) + '/low.json'): sys.exit(f'کتاب {i} هنوز غربال نشده. اول طبق tools/triage.md نکته‌های کم‌سؤالش را جدا و با «low {i} FILE.json» ثبت کن (اگر هیچ‌کدام نبود، فهرست خالی [])، بعد دوباره chain add بزن. خواستهٔ Salla: برای نکته‌ای که سؤال نمی‌آید رمز ساخته نشود.')
+                if sub == 'add' and not os.path.exists(B(w, i) + '/low.json'): sys.exit(f'نکته‌های کتاب {i} هنوز بازبینی نشده. طبق tools/triage.md فهرست پیشنهادی حذف و اضافه را به Salla نشان بده و بعد از تأیید او با «low {i} FILE.json» ثبت کن (اگر چیزی حذف نشد، فهرست خالی [])، بعد دوباره chain add بزن.')
                 if sub == 'add': index(w, i); c['books'] = [b for b in c['books'] if b != i] + [i]
                 else: c['books'] = [] if i == 'all' else [b for b in c['books'] if b != i]
             if c['books'] == old: return None
