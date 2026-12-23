@@ -132,9 +132,13 @@ def view(w, i, t, tok):
     return nxt
 def library(i):
     """مبحث تمام شد: کتاب رمز همین درس در کتابخونه تازه می‌شود. اگر نشد، رمزها در شاخهٔ ramz می‌مانند و با تمام شدن مبحث بعدی دوباره امتحان می‌شود"""
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.modules.setdefault('ramz', sys.modules[__name__])
-    try: import rambook; rambook.publish(i)
+    w = tempfile.mkdtemp(); os.rmdir(w)
+    try:  # همیشه با تازه‌ترین ابزار و قالبِ main ساخته می‌شود، نه با نسخه‌ای که این چت اول کار گرفته
+        git('fetch', '-q', '--depth=1', 'origin', 'main'); git('worktree', 'add', '-q', '--no-checkout', '--detach', w, git('rev-parse', 'FETCH_HEAD').stdout.strip())
+        git('sparse-checkout', 'set', '--no-cone', '/tools/', cwd=w); git('checkout', '-q', cwd=w)
+        subprocess.run([sys.executable, w + '/tools/rambook.py', i], check=True)
     except (Exception, SystemExit) as e: print(f'کتاب کتابخونه تازه نشد ({e}). رمزها جای خودشان ثبت‌اند؛ یک بار دیگر بزن: python3 tools/ramz.py book {i}')
+    finally: git('worktree', 'remove', '--force', w, check=False); shutil.rmtree(w, ignore_errors=True)
 def mine(i):
     s = rj(f'{WORK}/{i}/.state')
     if not s: sys.exit('این چت هنوز مبحثی برنداشته (take)')

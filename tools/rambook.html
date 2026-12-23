@@ -49,6 +49,20 @@ main{max-width:1060px;margin:0 auto;padding:0 14px 110px}
 .ramz p{margin:0}.ramz p+p{margin-top:8px}
 .kelid{background:var(--huebg);border-radius:14px;padding:8px 14px;font-size:15px}
 .kelid b{color:var(--hue);font-weight:700}
+.vt{display:flex;align-items:center;gap:0;margin:2px 0 -10px -10px}
+.vt button{border:0;background:none;padding:0;width:42px;height:38px;flex:none;display:grid;place-items:center;color:var(--mute);opacity:.5;cursor:pointer;border-radius:10px}
+.vt svg,.vbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.vt .y[aria-pressed="true"]{color:var(--hue);opacity:1}
+.vt .n[aria-pressed="true"],.vt .w.has{color:var(--no);opacity:1}
+.vt .w{display:none}.r[data-v="-1"] .vt .w{display:grid}
+.r[data-v="-1"]{border-color:var(--no)}
+.vt .s{flex:1;min-width:0;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.vn{display:block;width:100%;margin:8px 0 2px;border:0;border-bottom:1px solid var(--no);background:none;color:var(--ink);font:inherit;font-size:14px;line-height:1.8;padding:2px 0;resize:none;overflow:hidden;outline:0}
+.vbar{display:none;align-items:center;gap:12px;margin:12px 4px 0;font-size:14px;color:var(--mute)}
+.vbar.on{display:flex}
+.vbar button{border:0;background:none;padding:0;min-height:40px;cursor:pointer;color:inherit;display:flex;align-items:center;gap:6px}
+.vbar .c{margin-inline-start:auto;color:var(--no);font-weight:700}
+.vl{margin:0;padding:0;list-style:none}.vl li{border-bottom:1px solid var(--line);padding:9px 0;font-size:15px}.vl small{display:block;color:var(--mute);font-size:13px}
 
 .fab{position:fixed;z-index:40;border:1px solid var(--line);background:var(--card);border-radius:999px;min-width:46px;height:46px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0 12px;box-shadow:0 2px 10px #0002}
 .fab svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -88,10 +102,13 @@ main{max-width:1060px;margin:0 auto;padding:0 14px 110px}
 <button type="button" id="bQuiz">مرور امروز<small id="qinfo"></small></button>
 <input class="find" id="find" type="search" placeholder="جستجوی مبحث، بیماری یا کلمهٔ رمز" aria-label="جستجو">
 </div>
+<div class="vbar"></div>
 </section>
 <p class="none" id="none">چیزی با این کلمه پیدا نشد.</p>
 __BODY__
+<div class="vbar" style="margin-top:28px"></div>
 </main>
+<div class="sheet" id="voteS"><div class="pane" role="dialog" aria-label="رمزهای ردشده"><div class="phead"><h2>رمزهای ردشده</h2><button class="x" type="button" data-x>بستن</button></div><ul class="vl" id="voteL"></ul></div></div>
 <button class="fab" id="bTheme" type="button" aria-label="روشن یا تیره"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></button>
 <button class="fab" id="bToc" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>فهرست</button>
 <div class="sheet" id="tocS"><div class="pane toc" role="dialog" aria-label="فهرست"><div class="phead"><h2>فهرست</h2><button class="x" type="button" data-x>بستن</button></div>__TOC__</div></div>
@@ -129,12 +146,40 @@ addEventListener('scroll',function(){clearTimeout(t);t=setTimeout(savePos,250)},
 addEventListener('pagehide',savePos);
 function restore(){try{var p=JSON.parse(get(PK)||'null'),el=p&&$(p.i);if(el)window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-p.y)}catch(e){}}
 restore();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(restore);
+/* نظر روی هر رمز: تأیید یا رد، با دلیل. h اثر انگشت متن رمز است؛ رمزی که از نو ساخته شود دوباره بی‌نظر حساب می‌شود */
+var VK='__KEY__-vote',V={};try{V=JSON.parse(get(VK)||'{}')||{}}catch(e){}
+var IC={y:'M5 12.5l4.5 4.5L19 7.5',n:'M7 7l10 10M17 7L7 17',w:'M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1',c:'M9 9h10v11H9zM15 9V4H5v11h4'};
+var ico=function(p){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+IC[p]+'"/></svg>'};
+function vof(i){var v=V[i];return v&&v.v&&v.h===$(i).dataset.h?v:null}
+function vrow(i){var d=el('div','vt');d.dataset.vt=i;d.innerHTML='<span class="s"></span><button type="button" class="w" aria-label="دلیل رد">'+ico('w')+'</button><button type="button" class="n" aria-label="رد">'+ico('n')+'</button><button type="button" class="y" aria-label="تأیید">'+ico('y')+'</button>';return d}
+function vpaint(i){var v=vof(i),old=!v&&V[i]&&V[i].v===-1&&V[i].h!==$(i).dataset.h;document.querySelectorAll('[data-vt="'+i+'"]').forEach(function(d){
+d.closest('.r').dataset.v=v?v.v:0;d.querySelector('.y').setAttribute('aria-pressed',!!v&&v.v===1);d.querySelector('.n').setAttribute('aria-pressed',!!v&&v.v===-1);
+d.querySelector('.w').classList.toggle('has',!!(v&&v.r));d.querySelector('.s').textContent=v&&v.v===-1&&v.r?v.r:old?'از نو ساخته شده':''})}
+function vcount(){var a={y:0,n:0};cards.forEach(function(c){var v=vof(c.id);if(v)a[v.v===1?'y':'n']++});a.z=cards.length-a.y-a.n;return a}
+function vbars(){var a=vcount();document.querySelectorAll('.vbar').forEach(function(b){b.classList.toggle('on',a.y+a.n>0);b.querySelector('.t').textContent=fa(a.y)+' تأیید، '+fa(a.n)+' رد، '+fa(a.z)+' بدون نظر';b.querySelector('.c').hidden=!a.n;b.querySelector('.c').style.display=a.n?'':'none'})}
+function vset(i,x){var v=vof(i)||{r:''};V[i]={v:v.v===x?0:x,r:v.r||'',h:$(i).dataset.h};put(VK,JSON.stringify(V));vpaint(i);vbars();info()}
+function vnote(d,i){var o=d.parentNode.querySelector('.vn');if(o){o.blur();return}var t=el('textarea','vn');t.rows=1;t.placeholder='چرا رد شد؟';t.setAttribute('aria-label','دلیل رد');t.value=(vof(i)||{}).r||'';
+var fit=function(){t.style.height='auto';t.style.height=t.scrollHeight+'px'},save=function(){var v=vof(i);if(v){v.r=t.value.trim();put(VK,JSON.stringify(V))}};
+t.oninput=function(){fit();save()};t.onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();t.blur()}e.stopPropagation()};
+t.onblur=function(){save();setTimeout(function(){t.remove();vpaint(i)},120)};d.after(t);fit();t.focus()}
+document.addEventListener('click',function(e){var d=e.target.closest('.vt');if(!d)return;var i=d.dataset.vt,b=e.target.closest('button');
+if(b&&b.classList.contains('y'))vset(i,1);else if(b&&b.classList.contains('n')){var o=d.parentNode.querySelector('.vn');if(o)o.remove();vset(i,-1)}else if((b&&b.classList.contains('w'))||(e.target.classList.contains('s')&&(vof(i)||{}).v===-1))vnote(d,i)});
+function vtext(){var a=vcount(),o=['ردهای کتاب «__TITLE__» (زنجیرهٔ رمز، شناسهٔ کتاب: __ID__)','فقط همین رمزها از نو ساخته بشن، هر مبحث توی یک چت.'],p='';
+cards.forEach(function(c){var v=vof(c.id);if(!v||v.v!==-1)return;var s=c.closest('.chap'),t=s.querySelector('.n').textContent+'. '+s.dataset.t;if(t!==p){o.push('','مبحث '+t);p=t}
+o.push('- '+c.querySelector('.no').textContent+'. '+c.querySelector('h3').textContent,'  رمز فعلی: '+c.querySelector('.ramz').textContent.trim(),'  دلیل رد: '+(v.r||'ننوشتم'))});
+o.push('','جمع: '+fa(a.n)+' رد، '+fa(a.y)+' تأیید، '+fa(a.z)+' بدون نظر');return o.join('\n')}
+function copy(s,ok){var no=function(){var t=el('textarea');t.value=s;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();var r=false;try{r=document.execCommand('copy')}catch(e){}t.remove();ok(r)};if(navigator.clipboard)navigator.clipboard.writeText(s).then(function(){ok(true)},no);else no()}
+document.querySelectorAll('.vbar').forEach(function(b){b.innerHTML='<button type="button" class="t"></button><button type="button" class="c">'+ico('c')+'<span>کپی ردها</span></button>';
+b.querySelector('.c').onclick=function(){var x=this.lastChild;copy(vtext(),function(r){x.textContent=r?'کپی شد':'کپی نشد';setTimeout(function(){x.textContent='کپی ردها'},1800)})};
+b.querySelector('.t').onclick=function(){var L=$('voteL');L.textContent='';cards.forEach(function(c){var v=vof(c.id);if(!v||v.v!==-1)return;var l=el('li'),a=el('a','',c.querySelector('.no').textContent+'. '+c.querySelector('h3').textContent);a.href='#'+c.id;l.appendChild(a);if(v.r)l.appendChild(el('small','',v.r));L.appendChild(l)});
+if(!L.firstChild)L.appendChild(el('li','','هنوز رمزی رو رد نکردی.'));show('voteS',this)}});
+$('voteS').addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;e.preventDefault();clearFind();hide();go(a.getAttribute('href').slice(1))});
 /* spaced review: only approved mnemonics */
 var QK='__KEY__-quiz',STEP=[1,3,7,14,30],WHY=['قلاب یادم نیومد','عدد یا نکته غلط بود','با یه رمز دیگه قاطی شد'];
 var deck=cards.filter(function(c){return c.hasAttribute('data-ok')}).map(function(c){return c.id});
 var S={};try{S=JSON.parse(get(QK)||'{}')||{}}catch(e){}
 var day=function(){var d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
-function due(){var n=day(),a=deck.filter(function(i){return S[i]&&S[i].d<=n}),b=deck.filter(function(i){return !S[i]});return {old:a,fresh:b}}
+function due(){var n=day(),D=deck.filter(function(i){return (vof(i)||{}).v!==-1}),a=D.filter(function(i){return S[i]&&S[i].d<=n}),b=D.filter(function(i){return !S[i]});return {old:a,fresh:b}}
 function info(){var d=due(),k=Math.min(15,d.old.length+d.fresh.length);$('qinfo').textContent=!deck.length?'هنوز رمز تأییدشده‌ای نیست.':k?[d.old.length?fa(d.old.length)+' کارت نوبتشونه':'',d.fresh.length?fa(d.fresh.length)+' کارت تازه مونده':''].filter(Boolean).join(' و ')+'.':'امروز کارتی نوبتش نیست.'}
 var run=[],done=0,ok=0;
 $('bQuiz').onclick=function(){var d=due();run=d.old.concat(d.fresh).slice(0,15);done=ok=0;show('quizS',this);next()};
@@ -145,7 +190,7 @@ var id=run[0],src=$(id),c=el('div','r');c.appendChild(src.querySelector('header'
 q.appendChild(el('p','qm','کارت '+fa(done+1)+' از '+fa(done+run.length)+'، '+src.closest('.chap').dataset.t));q.appendChild(c);
 q.appendChild(el('p','qm','نکته‌ها رو از ذهنت بگو، بعد رمز رو باز کن.'));
 q.appendChild(btn('big p','رمز و کلید رو نشون بده',function(){this.previousSibling.remove();this.remove();
-['.ramz','.kelid','.matn'].forEach(function(s){var x=src.querySelector(s);if(x)c.appendChild(x.cloneNode(true))});
+['.ramz','.kelid','.matn'].forEach(function(s){var x=src.querySelector(s);if(x)c.appendChild(x.cloneNode(true))});c.appendChild(vrow(id));vpaint(id);
 var w=el('div','two');w.appendChild(btn('big p','یادم اومد',function(){mark(id,true)}));w.appendChild(btn('big n','یادم نیومد',function(){mark(id,false)}));q.appendChild(w)}))}
 function mark(id,good){var s=S[id]||{s:-1,f:0,w:[]};
 if(good){s.s=Math.min(s.s+1,STEP.length-1);ok++}else{s.s=0;s.f=(s.f||0)+1}
@@ -159,6 +204,7 @@ var wk=deck.filter(function(i){return S[i]&&S[i].f>=2});q.appendChild(el('p','qm
 if(!wk.length)return;var L=el('ul','wl'),out=['رمزهای ضعیف کتاب «__TITLE__»'];
 wk.forEach(function(i){var h=$(i).querySelector('.no').textContent+' '+$(i).querySelector('h3').textContent,x=h+' ('+fa(S[i].f)+' بار'+((S[i].w||[]).length?'؛ '+S[i].w.join('، '):'')+')';L.appendChild(el('li','',x));out.push('- '+x)});q.appendChild(L);
 var m=el('p');m.id='msg';q.appendChild(btn('big','کپی فهرست',function(){navigator.clipboard.writeText(out.join('\n')).then(function(){m.textContent='کپی شد. توی چت بفرست تا از نو ساخته بشن.'},function(){m.textContent='کپی نشد؛ فهرست بالا رو دستی انتخاب کن.'})}));q.appendChild(m)}
+cards.forEach(function(c){c.appendChild(vrow(c.id));vpaint(c.id)});vbars();
 info();
 })();
 </script>

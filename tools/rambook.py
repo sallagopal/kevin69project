@@ -3,6 +3,7 @@
 tools/ramz.py با تمام شدن هر مبحث خودش publish را صدا می‌زند؛ دستی: REF_PIN=… python3 tools/ramz.py book ID
 کتاب با رمز شخصی در بخش مخفی و قفسهٔ «رمزها» می‌رود. قالب: rambook.html، فونت: rambook-fonts.css.
 مشخصات کتاب (اختیاری) در queue.json، کلید "book": {"id","title","color","icon","path"}. شناسه و key هیچ‌وقت عوض نمی‌شوند، چون پیشرفت مرور به آن‌ها بسته است.
+زیر هر رمز تأیید، رد و دلیل رد هست و «کپی ردها» متن ردها را با شناسهٔ خونه‌ها می‌دهد. نظرها در localStorage با کلید ramz-ID-vote می‌مانند و با اثر انگشت متن رمز (data-h) بسته‌اند؛ رمزی که عوض شود دوباره بی‌نظر می‌شود.
 هر بار کل کتاب از نو ساخته می‌شود، پس اگر دو چت هم‌زمان تمام کنند چیزی جا نمی‌ماند.
 """
 import colorsys, hashlib, html, json, os, re, subprocess, sys, tempfile
@@ -44,7 +45,7 @@ def make(i):
             for k, s in enumerate(S, 1):
                 if not s.get('ramz'): rest.append(s); continue
                 d = f"t{q['n']}-{k}"; ok = s['state'] == 'ok'; no = s['slot']
-                cards.append(f'<article class="r" id="{d}"{" data-ok" if ok else ""}><header><span class="no">{no}</span><h3>{esc(s["q"])}</h3>{"" if ok else "<span class=chip>ضعیف</span>"}</header>{points(s["text"])}<div class="ramz"><p>«{esc(s["ramz"].strip("«»"))}»</p></div><div class="kelid"><b>کلید: </b>{esc(s["key"])}</div></article>')
+                cards.append(f'<article class="r" id="{d}" data-h="{hashlib.sha1(s["ramz"].encode()).hexdigest()[:8]}"{" data-ok" if ok else ""}><header><span class="no">{no}</span><h3>{esc(s["q"])}</h3>{"" if ok else "<span class=chip>ضعیف</span>"}</header>{points(s["text"])}<div class="ramz"><p>«{esc(s["ramz"].strip("«»"))}»</p></div><div class="kelid"><b>کلید: </b>{esc(s["key"])}</div></article>')
                 links.append(f'<a href="#{d}">{no}. {esc(s["q"])}</a>')
             n += len(cards); r = '<p class="rest">بدون رمز، چون خودش جوابه: ' + '؛ '.join(esc(s['q'] + ' ' + s['text'].rstrip('.')) for s in rest) + '.</p>' if rest else ''
             body.append(f'<section class="chap" id="c{q["n"]}" data-t="{html.escape(q["title"])}"><div class="ban"><span class="n">{fa(q["n"])}</span><h2>{esc(q["title"])}</h2><span class="c">{fa(len(cards))} رمز</span></div><div class="cards">{"".join(cards)}</div>{r}</section>')
@@ -52,7 +53,7 @@ def make(i):
     a = len(Q['topics']); m['sub'] = f'{fa(a)} مبحث · {fa(n)} رمز' if len(T) == a else f'{fa(len(T))} مبحث از {fa(a)} · {fa(n)} رمز'
     sub = f'{fa(n)} رمز از {fa(len(T))} مبحث.' + ('' if len(T) == a else f' {fa(a - len(T))} مبحث دیگه هنوز ساخته نشدن و هر کدوم تموم بشه خودش این‌جا میاد.')
     t = open(HERE + '/rambook.html', encoding='utf8').read(); L, D = palette(m['color'])
-    for x, y in (('__FONTS__', open(HERE + '/rambook-fonts.css', encoding='utf8').read()), ('__LIGHT__', L), ('__DARK__', D), ('__TITLE__', html.escape(m['title'])), ('__KEY__', 'ramz-' + i), ('__SUB__', sub), ('__BODY__', '\n'.join(body)), ('__TOC__', ''.join(toc))): t = t.replace(x, y)
+    for x, y in (('__FONTS__', open(HERE + '/rambook-fonts.css', encoding='utf8').read()), ('__LIGHT__', L), ('__DARK__', D), ('__TITLE__', html.escape(m['title'])), ('__KEY__', 'ramz-' + i), ('__ID__', i), ('__SUB__', sub), ('__BODY__', '\n'.join(body)), ('__TOC__', ''.join(toc))): t = t.replace(x, y)
     return t, m
 def publish(i):
     said = []
@@ -65,3 +66,4 @@ def publish(i):
         p = tempfile.mkdtemp() + '/' + m['path']; open(p, 'w', encoding='utf8').write(t)
         subprocess.run(lock + ['add-hidden', pin, p, json.dumps(m, ensure_ascii=False)], check=True); said.append(f"کتاب «{m['title']}» در کتابخونه تازه شد: {m['sub']}"); return f"{m['title']}: {m['sub']}"
     sums.retry(f); print(said[-1])
+if __name__ == '__main__': publish(sys.argv[1])
