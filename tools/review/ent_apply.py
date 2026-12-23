@@ -4,7 +4,8 @@
 OUT/guide     برای  ramz.py guide ent OUT/guide   (یادداشت ادغام‌ها و باریوم؛ شناسه‌ها هنوز همان‌اند)
 OUT/low.json  برای  ramz.py low ent OUT/low.json  (بعد از guide؛ حذف‌ها و ادغام‌ها از صف بیرون می‌روند و شناسه‌ها از نو چیده می‌شوند)
 OUT/add.md    نکته‌های اضافه‌شده‌ای که او انتخاب کرده، برای نوشتن مبحث تازه
-فقط روی صف دست‌نخوردهٔ ۱۹۱ خونه‌ای کار می‌کند تا دو بار اجرا نشود."""
+فقط وقتی کار می‌کند که مبحث‌های ۱ تا ۳۸ هنوز همان ۱۹۱ خونه را داشته باشند، تا دو بار اجرا نشود. مبحث‌های تازه (۳۹ به بعد) دست نمی‌خورند.
+بعد از ramz.py add دوباره اجرا شود تا guide از تازه‌ترین صف ساخته شود."""
 import json, os, re, subprocess, sys, tempfile
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); src, out = sys.argv[1:3]
 sh = lambda *a: subprocess.run(a, cwd=R, check=True, capture_output=True).stdout
@@ -12,7 +13,8 @@ def unlock(p): d = tempfile.mkdtemp(); sh(sys.executable, 'tools/ref.py', 'open'
 sh('git', 'fetch', '-q', '--depth=1', 'origin', 'ramz'); b = tempfile.mkdtemp() + '/g.bin'; open(b, 'wb').write(sh('git', 'show', 'FETCH_HEAD:b/ent/guide.bin')); g = unlock(b)
 Q = json.load(open(g + '/queue.json', encoding='utf8')); I = json.load(open(unlock('refs/ent-review.bin') + '/items.json', encoding='utf8'))
 S = {s['id']: (t, s) for t in Q['topics'] for s in t['slots']}
-if len(S) != 191: sys.exit(f'صف ENT الان {len(S)} خونه دارد، نه ۱۹۱؛ پس انتخاب‌ها قبلاً اجرا شده‌اند یا صف عوض شده. اول ramz.py status ent را ببین.')
+old = sum(len(q['slots']) for q in Q['topics'] if int(q['n']) <= 38)
+if old != 191: sys.exit(f'مبحث‌های ۱ تا ۳۸ صف ENT الان {old} خونه دارند، نه ۱۹۱؛ پس انتخاب‌ها قبلاً اجرا شده‌اند یا صف عوض شده. اول ramz.py status ent را ببین.')
 t = open(src, encoding='utf8').read()
 def part(h):
     m = re.search(rf'^\s*{h}[^:\n]*\(([۰-۹]+)\):[ \t]*(.*)$', t, re.M)
@@ -37,4 +39,4 @@ T26.setdefault('notes', []).append('انتخاب Salla برای زمان بار�
 os.makedirs(out + '/guide', exist_ok=True); W = lambda p, x: open(f'{out}/{p}', 'w', encoding='utf8').write(x)
 for f in ('GUIDE.md', 'hooks.json'): W('guide/' + f, open(f'{g}/{f}', encoding='utf8').read())
 W('guide/queue.json', json.dumps(Q, ensure_ascii=False, indent=1)); W('low.json', json.dumps(move, ensure_ascii=False)); W('add.md', '\n'.join(f"- {x} | {A[x]['g']} | {A[x]['t']} | {A[x]['p']}" for x in add) + '\n')
-print(f'حذف {len(dele)}، ادغام {len(move) - len(dele)}، برگشته {len(back)}، اضافه {len(add)}؛ خونه‌های مانده باید {191 - len(move)} باشد')
+print(f'حذف {len(dele)}، ادغام {len(move) - len(dele)}، برگشته {len(back)}، اضافه {len(add)}؛ خونه‌های مانده باید {len(S) - len(move)} باشد')
