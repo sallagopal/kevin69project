@@ -23,7 +23,7 @@ BR, WORK = 'ramz', '/home/claude/ramz-work'
 STALE = 100 * 60  # رزروی که این‌قدر تازه نشده مرده حساب می‌شود. سقف حساب ۱۰۰ اجرای زمان‌بندی‌شده در ساعت است و چت ممکن است تا یک ساعت منتظر «بعدی» بماند
 LIVE = 5          # سقف چت‌های هم‌زمان زنجیره. حساب در ساعت ۱۰۰ اجرای زمان‌بندی‌شده دارد و هر «بعدی» یک اجراست؛ با چت بیشتر، سقف زود پر می‌شود و همه تا ساعت بعد وسط کار می‌ایستند
 STALE_C = 25 * 60  # مبحثِ روش منتقد هر چند دقیقه یک خونه ثبت می‌کند؛ اگر ۲۵ دقیقه خبری نشد یعنی آن چت مرده است
-CRIT = 10         # سقف چت‌های هم‌زمانِ روش «منتقدِ جدا»؛ هر کدام کل مبحث را در یک اجرا می‌سازد
+CRIT = 10         # قفل‌شده به خواستهٔ Salla (2026-12-23) برای همهٔ درس‌ها: همیشه حداکثر ۱۰ چت هم‌زمان با روش «منتقدِ جدا». بدون حرف خودش عوض نشود
 MAXW = 16         # بالای این تعداد کلمه یعنی خونه هنوز باید بشکند
 en = lambda s: str(s).translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹', '0123456789'))
 fa = lambda s: str(s).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
@@ -161,7 +161,7 @@ def chain(a):
     elif sub in ('list', 'next'):
         R = []; CL = [0, 0]
         def f(w):
-            c = rj(w + '/chain.json', {'books': []}); R.clear(); fin = []; CL[0] = rj(w + '/critic.json', {'left': 0}).get('left', 0); CL[1] = 0
+            c = rj(w + '/chain.json', {'books': []}); R.clear(); fin = []; CL[0] = rj(w + '/critic.json', {'left': 10**6}).get('left', 0); CL[1] = 0
             for i in c['books']:
                 X, S = state(w, i); CL[1] += sum(1 for t, x in S.items() if x['live'] and os.path.exists(T(w, i, t, 'mode'))); d = sum(s['done'] for s in S.values()); n = sum(s['n'] for s in S.values()); R.append(dict(id=i, title=X.get('title', i), done=d, n=n, free=len(free(S)), live=sum(s['live'] for s in S.values())))
                 if d >= n: fin.append(i)
@@ -231,7 +231,7 @@ def main(a):
                 if not fr: sys.exit('الان مبحث آزاد نیست')
                 t = fr[0] if S[fr[0]]['done'] or S[fr[0]]['base'] else random.choice(fr[:6])  # نیمه‌کاره اول؛ بین آزادها شانسی، تا چت‌های هم‌زمان کمتر به هم بخورند
             got.append(t); os.makedirs(B(w, i) + '/t', exist_ok=True); open(T(w, i, t, 'claim'), 'w').write(f'{int(time.time())} {tok}')
-            cj = rj(w + '/critic.json', {'left': 0})
+            cj = rj(w + '/critic.json', {'left': 10**6})
             if os.path.exists(T(w, i, t, 'mode')): got.append('critic')
             elif cj.get('left', 0) > 0 and not S[t]['done']:   # فقط مبحثِ دست‌نخورده، تا دو روش در یک مبحث قاطی نشوند
                 cj['left'] -= 1; wj(w + '/critic.json', cj); open(T(w, i, t, 'mode'), 'w').write('critic'); got.append('critic')
