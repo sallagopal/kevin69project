@@ -6,6 +6,7 @@
   python3 tools/lock.py add-hidden PRIVATE_PIN in.html '{...}'
   python3 tools/lock.py list-hidden PRIVATE_PIN
   python3 tools/lock.py remove-hidden PRIVATE_PIN ID
+  python3 tools/lock.py open-public PRIVATE_PIN ID [ID ...]   (کتاب مخفی رو با همون فایل و v به قفسهٔ عمومی می‌بره؛ هیچ‌کس چیزی دوباره دانلود نمی‌کنه)
   python3 tools/lock.py decrypt PIN books/x.bin out.html
   python3 tools/lock.py set-sync CODE              (کدی که دکمهٔ «همگام‌سازی» توی برنامه می‌ده)
   python3 tools/lock.py repin OLD_PRIVATE_PIN NEW_PRIVATE_PIN
@@ -14,6 +15,7 @@
 پس یه فایل می‌تونه با چند رمز باز بشه و لازم نیست برای هر نفر یه نسخه ساخته بشه. decrypt خودش همهٔ این‌ها رو می‌فهمه.
 کتاب مخفی‌ای که patch داره فایل جدا نداره: همون کتاب عمومیِ rep ئه با چند تغییر کوچیک (tools/exams.py می‌سازدش).
 برای نسخهٔ جدیدِ یه کتابِ موجود، همون add / add-hidden رو با همون id بزن؛ عدد v خودش بالا می‌ره.
+اگه کتاب با open-public عمومی شده باشه، add-hidden همون نسخهٔ عمومی رو تازه می‌کنه و کپی مخفی نمی‌سازه.
 """
 import base64, gzip, hashlib, json, os, re, secrets, sys
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -135,6 +137,14 @@ def main(a):
         pin, src, meta = a[1], a[2], json.loads(a[3])
         k, cat = hidden(d, pin)
         meta.setdefault('path', os.path.basename(src))
+        pub = next((b for b in d['books'] if b['id'] == meta['id']), None)
+        if pub:  # قبلاً عمومی شده (open-public)
+            meta['enc'] = 1
+            upsert(d['books'], meta)
+            m = next(b for b in d['books'] if b['id'] == meta['id'])
+            write_book(unb64(cat['s']), prepare(src, m['path']), m)
+            save(d)
+            return
         meta['enc'] = 2
         was = next((b for b in cat['books'] if b['id'] == meta['id']), {})
         meta.setdefault('file', was.get('file') or 'h-' + secrets.token_hex(6) + '.bin')  # نسخهٔ تازه روی همون فایل قبلی می‌ره
@@ -168,6 +178,16 @@ def main(a):
         cat['books'].remove(b)
         if b.get('file'):
             os.remove(os.path.join(ROOT, 'books', b['file']))
+        put_hidden(d, k, cat)
+    elif cmd == 'open-public':
+        k, cat = hidden(d, a[1])
+        kpub = unb64(cat['s'])
+        assert dec(kpub, unb64(d['lock']['chk'])) == CHECK
+        for i in a[2:]:
+            b = next(b for b in cat['books'] if b['id'] == i)
+            assert b.get('file') and b.get('k') and all(x['id'] != i for x in d['books']), i
+            cat['books'].remove(b)
+            d['books'].append({**b, 'enc': 1, 'k': b64(enc(kpub, dec(k, unb64(b['k']))))})
         put_hidden(d, k, cat)
     elif cmd == 'set-sync':  # تنظیمات همگام‌سازی، از قبل با رمز شخصی توی برنامه رمزنگاری شده
         code = a[1].strip()
