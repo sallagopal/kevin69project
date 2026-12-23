@@ -22,7 +22,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BR, WORK = 'ramz', '/home/claude/ramz-work'
 STALE = 100 * 60  # رزروی که این‌قدر تازه نشده مرده حساب می‌شود. سقف حساب ۱۰۰ اجرای زمان‌بندی‌شده در ساعت است و چت ممکن است تا یک ساعت منتظر «بعدی» بماند
 LIVE = 5          # سقف چت‌های هم‌زمان زنجیره. حساب در ساعت ۱۰۰ اجرای زمان‌بندی‌شده دارد و هر «بعدی» یک اجراست؛ با چت بیشتر، سقف زود پر می‌شود و همه تا ساعت بعد وسط کار می‌ایستند
-CRIT = 20         # سقف چت‌های هم‌زمانِ روش «منتقدِ جدا»؛ هر کدام کل مبحث را در یک اجرا می‌سازد
+STALE_C = 25 * 60  # مبحثِ روش منتقد هر چند دقیقه یک خونه ثبت می‌کند؛ اگر ۲۵ دقیقه خبری نشد یعنی آن چت مرده است
+CRIT = 10         # سقف چت‌های هم‌زمانِ روش «منتقدِ جدا»؛ هر کدام کل مبحث را در یک اجرا می‌سازد
 MAXW = 16         # بالای این تعداد کلمه یعنی خونه هنوز باید بشکند
 en = lambda s: str(s).translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹', '0123456789'))
 fa = lambda s: str(s).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
@@ -79,7 +80,7 @@ def state(w, i):
     X = index(w, i); S = {}
     for t in X['order']:
         d, c = dn(w, i, t), claim(w, i, t)
-        S[t] = dict(n=X['n'][t], done=d, live=bool(c) and time.time() - c[0] < STALE and d < X['n'][t], tok=c[1] if c else None)
+        S[t] = dict(n=X['n'][t], done=d, live=bool(c) and time.time() - c[0] < (STALE_C if os.path.exists(T(w, i, t, 'mode')) else STALE) and d < X['n'][t], tok=c[1] if c else None)
     for t in X['order']: S[t]['blocked'] = any(S[b]['done'] < k for b, k in X.get('needs', {}).get(t, {}).items())
     base = {b for v in X.get('needs', {}).values() for b in v}
     for t in X['order']: S[t]['base'] = t in base  # مبحثی که بقیه منتظرش‌اند زودتر برداشته می‌شود
