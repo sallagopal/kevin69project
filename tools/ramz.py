@@ -15,6 +15,7 @@
   put ID FILE.json                    ثبت یک خونه: {"slot","ramz","key","hooks":[{"w","m"}],"state":"ok|weak|none","note","same":[],"long"}
   release ID                          پس دادن مبحث (خونه‌های ساخته‌شده می‌مانند)
   new ID DIR | guide ID DIR           کتاب تازه / عوض کردن صف و دستور کار (DIR: queue.json، GUIDE.md، hooks.json)
+  add ID FILE.json                    اضافه کردن مبحث تازه به ته صف، بدون دست زدن به قبلی‌ها: [{"title","group","slots":[{"q","text","tag"}],"needs":[],"notes":[]}]؛ شماره و شناسه را خودش می‌دهد
   init DIR                            نوشتن howto.md و prompt.txt مشترک در شاخه
   collect ID OUT.md                   همهٔ رمزهای ساخته‌شده در یک فایل
   book ID                             ساختن کتاب رمز درس از مبحث‌های تمام‌شده و گذاشتنش در بخش مخفی کتابخونه (put با تمام شدن هر مبحث خودش این کار را می‌کند)
@@ -336,6 +337,25 @@ def main(a):
         with Tree() as w: left = view(w, i, t, tok)
         if not left: library(i)
     elif cmd == 'book': pin(); library(i)
+    elif cmd == 'add':
+        pin(); P = rj(rest[0]); said = []
+        def f(w):
+            G = unpack(B(w, i) + '/guide.bin'); Q = json.loads(G['queue.json']); X = index(w, i); said.clear()
+            nz = lambda t: norm(t).rstrip('.'); old = {nz(s['text']): s['id'] for q in Q['topics'] for s in cells(q, out(w, i, q['n']))}; tags = {s['tag'] for q in Q['topics'] for s in q['slots']}; groups = {q.get('group', '') for q in Q['topics']}
+            for q in P:
+                n = str(max(int(t['n']) for t in Q['topics']) + 1); assert q['title'] and q['slots'] and len(q['slots']) <= len(LET), q.get('title')
+                S = [dict(id=f'{fa(n)} {LET[k]}', q=s['q'], text=s['text'], tag=s['tag'], maybe=bool(s.get('maybe'))) for k, s in enumerate(q['slots'])]
+                dup = [f"{s['text']} (= {old[nz(s['text'])]})" for s in S if nz(s['text']) in old]
+                if dup: sys.exit('این نکته‌ها از قبل در صف‌اند: ' + '، '.join(dup))
+                bad = [s['tag'] for s in S if s['tag'] not in tags]
+                if bad: sys.exit('شاخهٔ ناشناخته: ' + '، '.join(bad) + '. شاخه‌های این کتاب: ' + '، '.join(sorted(tags)))
+                if q.get('group', '') not in groups: said.append(f"بخش تازه: {q.get('group', '')}"); groups.add(q.get('group', ''))
+                old.update({nz(s['text']): s['id'] for s in S}); Q['topics'].append(dict(n=n, title=q['title'], group=q.get('group', ''), notes=q.get('notes', []), slots=S, needs=q.get('needs', []))); X['order'].append(n); X['n'][n] = len(S)
+                for b in q.get('needs', []):
+                    bn, bl = en(b).split(); assert bn in X['n'] and bn != n, b; v = X['needs'].setdefault(n, {}); v[bn] = max(v.get(bn, 0), LET.index(bl) + 1)
+                said.append(f"{fa(n)}. {q['title']} ({fa(len(S))} خونه)")
+            G['queue.json'] = json.dumps(Q, ensure_ascii=False, indent=1); pack(G, B(w, i) + '/guide.bin'); wj(B(w, i) + '/index.json', X); return f'{i}: {len(P)} مبحث تازه در صف'
+        retry(f); print('به صف اضافه شد:\n' + '\n'.join(said))
     elif cmd == 'low':
         pin(); ids = rj(rest[0]); said = []
         def f(w): said[:] = [triage(w, i, ids)]; return f'{i}: غربال نکته‌های کم‌سؤال'
