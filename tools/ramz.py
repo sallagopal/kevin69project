@@ -3,6 +3,7 @@
 همه‌چیز در شاخهٔ ramz همین مخزن است، نه main، تا سایت کتابخونه با هر رمز دوباره ساخته نشود. متن‌ها قفل‌اند و رمز شخصی از متغیر REF_PIN خوانده می‌شود.
   chain add|rm ID ... | list | next   فهرست کتاب‌های زنجیره (پین نمی‌خواهد)
   howto [critic]                      دستور کار کارگر؛ با critic دستور کار روش «منتقدِ جدا» (پین نمی‌خواهد)
+  relay N ok|no | relay log           ثبت/دیدنِ این‌که کارگر N توانست چت بعدی را صدا بزند
   critic N                            N مبحثِ بعدی که برداشته می‌شوند با روش «منتقدِ جدا» ساخته شوند (۰ یعنی هیچ)
   prompt N                            متن کار زمان‌بندی‌شدهٔ «زنجیرهٔ رمز N» (پین نمی‌خواهد)
   status ID                           وضعیت مبحث‌ها (پین نمی‌خواهد)
@@ -194,6 +195,14 @@ def main(a):
         k = int(en(a[1]))
         def f(w): wj(w + '/critic.json', {'left': k}); return f'روش منتقد: {k} مبحث'
         retry(f); return print(f'{fa(k)} مبحثِ بعدی با روش «منتقدِ جدا» ساخته می‌شوند')
+    if a[0] == 'relay':   # relay N ok|no : ثبت این‌که چتِ کارگر N توانست چت بعدی را صدا بزند یا نه (relay log برای دیدن)
+        if a[1] == 'log':
+            with Tree() as w: return print(open(w + '/relay.log', encoding='utf8').read() if os.path.exists(w + '/relay.log') else 'هنوز چیزی ثبت نشده')
+        line = f"{time.strftime('%m-%d %H:%M', time.gmtime())} {en(a[1])} {' '.join(a[2:])[:80]}\n"
+        def f(w):
+            L = (open(w + '/relay.log', encoding='utf8').readlines() if os.path.exists(w + '/relay.log') else [])[-300:] + [line]
+            open(w + '/relay.log', 'w', encoding='utf8').write(''.join(L)); return 'زنجیرهٔ رمز: صدا زدن چت بعدی'
+        retry(f); return print('ثبت شد')
     cmd, i, rest = a[0], a[1], a[2:]
     if cmd == 'status':
         with Tree() as w: X, S = state(w, i)
