@@ -30,6 +30,11 @@ main{max-width:1060px;margin:0 auto;padding:0 14px 110px}
 .grp{margin:44px 4px -14px;font-size:24px;font-weight:900;color:var(--ink)}
 .toc h3{margin:16px 0 2px;font-size:15px;font-weight:900;color:var(--hue)}
 .rest{margin:0 4px;font-size:14px;color:var(--mute)}
+.low{margin:10px 4px 0}
+.low>summary{cursor:pointer;min-height:44px;line-height:44px;font-size:14px;color:var(--mute);list-style-position:inside}
+.low[open]>summary{margin-bottom:6px}
+.low .r{opacity:.78}
+.toc a.dim{opacity:.6}
 .chap{margin:34px 0 0}
 .ban{background:var(--ban);color:var(--onb);border-radius:18px;padding:12px 18px;margin:0 0 14px;display:flex;gap:14px;align-items:baseline}
 .ban .n{font-weight:900;font-size:26px;line-height:1.2}
@@ -129,22 +134,23 @@ document.addEventListener('click',function(e){if(e.target.closest('[data-x]')||e
 document.addEventListener('keydown',function(e){if(e.key==='Escape')hide()});
 $('bToc').onclick=function(){show('tocS',this)};
 $('tocS').addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;e.preventDefault();clearFind();hide();go(a.getAttribute('href').slice(1))});
-function go(id){var el=$(id);if(el)el.scrollIntoView({block:'start'})}
+function go(id){var el=$(id),d=el&&el.closest('.low');if(d)d.open=true;if(el)el.scrollIntoView({block:'start'})}
 /* search */
 var cards=[].slice.call(document.querySelectorAll('main .r'));
 var norm=function(s){return s.replace(/[\u064B-\u0655\u0670\u200c\u200e\u200f«»]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/ۀ|ة/g,'ه').replace(/أ|إ|آ/g,'ا').toLowerCase()};
 var idx=cards.map(function(c){return norm(c.textContent)});
 function find(){var v=norm($('find').value.trim()),n=0;cards.forEach(function(c,i){var ok=!v||idx[i].indexOf(v)>=0;c.hidden=!ok;if(ok)n++});
+document.querySelectorAll('.low').forEach(function(d){var k=!!d.querySelector('.r:not([hidden])');d.hidden=!!v&&!k;d.open=!!v&&k});
 document.querySelectorAll('.chap').forEach(function(s){s.hidden=!s.querySelector('.r:not([hidden])')});document.querySelectorAll('.grp,.rest').forEach(function(g){g.hidden=!!v});$('none').style.display=n?'none':'block'}
 function clearFind(){if($('find').value){$('find').value='';find()}}
 $('find').addEventListener('input',find);
 /* reading position */
 var PK='__KEY__:pos',t=0;
-function savePos(){if($('find').value||!cards.length)return;var y=0,c=null;for(var i=0;i<cards.length;i++){var r=cards[i].getBoundingClientRect();if(r.bottom>70){c=cards[i];y=Math.round(r.top);break}}
+function savePos(){if($('find').value||!cards.length)return;var y=0,c=null;for(var i=0;i<cards.length;i++){var r=cards[i].getBoundingClientRect();if(r.bottom>70&&!cards[i].closest('.low:not([open])')){c=cards[i];y=Math.round(r.top);break}}
 if(window.scrollY<200)put(PK,'');else if(c)put(PK,JSON.stringify({i:c.id,y:y}))}
 addEventListener('scroll',function(){clearTimeout(t);t=setTimeout(savePos,250)},{passive:true});
 addEventListener('pagehide',savePos);
-function restore(){try{var p=JSON.parse(get(PK)||'null'),el=p&&$(p.i);if(el)window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-p.y)}catch(e){}}
+function restore(){try{var p=JSON.parse(get(PK)||'null'),el=p&&$(p.i),d=el&&el.closest('.low');if(d)d.open=true;if(el)window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-p.y)}catch(e){}}
 restore();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(restore);
 /* نظر روی هر رمز: تأیید یا رد، با دلیل. h اثر انگشت متن رمز است؛ رمزی که از نو ساخته شود دوباره بی‌نظر حساب می‌شود */
 var VK='__KEY__-vote',V={};try{V=JSON.parse(get(VK)||'{}')||{}}catch(e){}
@@ -155,7 +161,7 @@ function vrow(i){var d=el('div','vt');d.dataset.vt=i;d.innerHTML='<span class="s
 function vpaint(i){var v=vof(i),old=!v&&V[i]&&V[i].v===-1&&V[i].h!==$(i).dataset.h;document.querySelectorAll('[data-vt="'+i+'"]').forEach(function(d){
 d.closest('.r').dataset.v=v?v.v:0;d.querySelector('.y').setAttribute('aria-pressed',!!v&&v.v===1);d.querySelector('.n').setAttribute('aria-pressed',!!v&&v.v===-1);
 d.querySelector('.w').classList.toggle('has',!!(v&&v.r));d.querySelector('.s').textContent=v&&v.v===-1&&v.r?v.r:old?'از نو ساخته شده':''})}
-function vcount(){var a={y:0,n:0};cards.forEach(function(c){var v=vof(c.id);if(v)a[v.v===1?'y':'n']++});a.z=cards.length-a.y-a.n;return a}
+function vcount(){var a={y:0,n:0};cards.forEach(function(c){var v=vof(c.id);if(v)a[v.v===1?'y':'n']++});a.z=cards.filter(function(c){return !c.hasAttribute('data-low')&&!vof(c.id)}).length;return a}
 function vbars(){var a=vcount();document.querySelectorAll('.vbar').forEach(function(b){b.classList.toggle('on',a.y+a.n>0);b.querySelector('.t').textContent=fa(a.y)+' تأیید، '+fa(a.n)+' رد، '+fa(a.z)+' بدون نظر';b.querySelector('.c').hidden=!a.n;b.querySelector('.c').style.display=a.n?'':'none'})}
 function vset(i,x){var v=vof(i)||{r:''};V[i]={v:v.v===x?0:x,r:v.r||'',h:$(i).dataset.h};put(VK,JSON.stringify(V));vpaint(i);vbars();info()}
 function vnote(d,i){var o=d.parentNode.querySelector('.vn');if(o){o.blur();return}var t=el('textarea','vn');t.rows=1;t.placeholder='چرا رد شد؟';t.setAttribute('aria-label','دلیل رد');t.value=(vof(i)||{}).r||'';
@@ -176,7 +182,7 @@ if(!L.firstChild)L.appendChild(el('li','','هنوز رمزی رو رد نکرد�
 $('voteS').addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;e.preventDefault();clearFind();hide();go(a.getAttribute('href').slice(1))});
 /* spaced review: only approved mnemonics */
 var QK='__KEY__-quiz',STEP=[1,3,7,14,30],WHY=['قلاب یادم نیومد','عدد یا نکته غلط بود','با یه رمز دیگه قاطی شد'];
-var deck=cards.filter(function(c){return c.hasAttribute('data-ok')}).map(function(c){return c.id});
+var deck=cards.filter(function(c){return c.hasAttribute('data-ok')&&!c.hasAttribute('data-low')}).map(function(c){return c.id});
 var S={};try{S=JSON.parse(get(QK)||'{}')||{}}catch(e){}
 var day=function(){var d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 function due(){var n=day(),D=deck.filter(function(i){return (vof(i)||{}).v!==-1}),a=D.filter(function(i){return S[i]&&S[i].d<=n}),b=D.filter(function(i){return !S[i]});return {old:a,fresh:b}}

@@ -4,6 +4,7 @@ tools/ramz.py با تمام شدن هر مبحث خودش publish را صدا م
 کتاب با رمز شخصی در بخش مخفی و قفسهٔ «رمزها» می‌رود. قالب: rambook.html، فونت: rambook-fonts.css.
 مشخصات کتاب (اختیاری) در queue.json، کلید "book": {"id","title","color","icon","path"}. شناسه و key هیچ‌وقت عوض نمی‌شوند، چون پیشرفت مرور به آن‌ها بسته است.
 زیر هر رمز تأیید، رد و دلیل رد هست و «کپی ردها» متن ردها را با شناسهٔ خونه‌ها می‌دهد. نظرها در localStorage با کلید ramz-ID-vote می‌مانند و با اثر انگشت متن رمز (data-h) بسته‌اند؛ رمزی که عوض شود دوباره بی‌نظر می‌شود.
+نکته‌های کم‌سؤال (b/ID/low.json و کلید low در queue.json، با ramz.py low) ته هر مبحث در یک بخش بسته می‌آیند و در «مرور امروز» نیستند؛ شناسه و data-h آن‌ها عوض نمی‌شود.
 هر بار کل کتاب از نو ساخته می‌شود، پس اگر دو چت هم‌زمان تمام کنند چیزی جا نمی‌ماند.
 """
 import colorsys, hashlib, html, json, os, re, subprocess, sys, tempfile
@@ -31,27 +32,30 @@ def make(i):
     """(صفحه، مشخصات) از تازه‌ترین شاخهٔ ramz؛ اگر هنوز مبحثی تمام نشده None"""
     cache = f'{ramz.WORK}/{i}/.cache'; os.makedirs(cache, exist_ok=True)
     with ramz.Tree() as w:
-        G = ramz.unpack(ramz.B(w, i) + '/guide.bin', cache); Q = json.loads(G['queue.json']); T = []
+        G = ramz.unpack(ramz.B(w, i) + '/guide.bin', cache); Q = json.loads(G['queue.json']); T = []; LOW = set((ramz.rj(ramz.B(w, i) + '/low.json') or {}).get('slots', []))
         for q in Q['topics']:
             O = ramz.out(w, i, q['n'], cache); C = ramz.cells(q, O)
             if C and len(O['slots']) >= len(C): T.append((q, O['slots']))
     if not T: return None
-    groups = list(dict.fromkeys(q.get('group', '') for q, _ in T)); body, toc, n, m = [], [], 0, meta(i, Q)
+    groups = list(dict.fromkeys(q.get('group', '') for q, _ in T)); body, toc, n, z, m = [], [], 0, 0, meta(i, Q)
     for g in groups:
         if g: body.append(f'<h2 class="grp">{esc(g)}</h2>'); toc.append(f'<h3>{esc(g)}</h3>')
         for q, S in T:
             if q.get('group', '') != g: continue
-            cards, links, rest = [], [], []
+            cards, links, rest, lows = [], [], [], []
             for k, s in enumerate(S, 1):
                 if not s.get('ramz'): rest.append(s); continue
-                d = f"t{q['n']}-{k}"; ok = s['state'] == 'ok'; no = s['slot']
-                cards.append(f'<article class="r" id="{d}" data-h="{hashlib.sha1(s["ramz"].encode()).hexdigest()[:8]}"{" data-ok" if ok else ""}><header><span class="no">{no}</span><h3>{esc(s["q"])}</h3>{"" if ok else "<span class=chip>ضعیف</span>"}</header>{points(s["text"])}<div class="ramz"><p>«{esc(s["ramz"].strip("«»"))}»</p></div><div class="kelid"><b>کلید: </b>{esc(s["key"])}</div></article>')
-                links.append(f'<a href="#{d}">{no}. {esc(s["q"])}</a>')
-            n += len(cards); r = '<p class="rest">بدون رمز، چون خودش جوابه: ' + '؛ '.join(esc(s['q'] + ' ' + s['text'].rstrip('.')) for s in rest) + '.</p>' if rest else ''
-            body.append(f'<section class="chap" id="c{q["n"]}" data-t="{html.escape(q["title"])}"><div class="ban"><span class="n">{fa(q["n"])}</span><h2>{esc(q["title"])}</h2><span class="c">{fa(len(cards))} رمز</span></div><div class="cards">{"".join(cards)}</div>{r}</section>')
+                d = f"t{q['n']}-{k}"; ok = s['state'] == 'ok'; no = s['slot']; low = no in LOW
+                (lows if low else cards).append(f'<article class="r" id="{d}" data-h="{hashlib.sha1(s["ramz"].encode()).hexdigest()[:8]}"{" data-ok" if ok else ""}{" data-low" if low else ""}><header><span class="no">{no}</span><h3>{esc(s["q"])}</h3>{"" if ok else "<span class=chip>ضعیف</span>"}</header>{points(s["text"])}<div class="ramz"><p>«{esc(s["ramz"].strip("«»"))}»</p></div><div class="kelid"><b>کلید: </b>{esc(s["key"])}</div></article>')
+                links.append(f'<a href="#{d}"{" class=dim" if low else ""}>{no}. {esc(s["q"])}</a>')
+            n += len(cards) + len(lows); z += len(lows); free = q.get('low', []); k = len(lows) + len(free)
+            lo = f'<details class="low"><summary>{fa(k)} نکتهٔ کم‌سؤال</summary><div class="cards">{"".join(lows)}</div>' + (points('. '.join(s['text'].rstrip('.') for s in free)) if free else '') + '</details>' if k else ''
+            r = '<p class="rest">بدون رمز، چون خودش جوابه: ' + '؛ '.join(esc(s['q'] + ' ' + s['text'].rstrip('.')) for s in rest) + '.</p>' if rest else ''
+            body.append(f'<section class="chap" id="c{q["n"]}" data-t="{html.escape(q["title"])}"><div class="ban"><span class="n">{fa(q["n"])}</span><h2>{esc(q["title"])}</h2><span class="c">{fa(len(cards))} رمز</span></div><div class="cards">{"".join(cards)}</div>{r}{lo}</section>')
             toc.append(f'<details><summary>{fa(q["n"])}. {esc(q["title"])}</summary>{"".join(links)}</details>')
     a = len(Q['topics']); m['sub'] = f'{fa(a)} مبحث · {fa(n)} رمز' if len(T) == a else f'{fa(len(T))} مبحث از {fa(a)} · {fa(n)} رمز'
     sub = f'{fa(n)} رمز از {fa(len(T))} مبحث.' + ('' if len(T) == a else f' {fa(a - len(T))} مبحث دیگه هنوز ساخته نشدن و هر کدوم تموم بشه خودش این‌جا میاد.')
+    if z: sub += f' {fa(z)} رمزِ کم‌سؤال ته هر مبحث جمع شدن و توی مرور نمیان.'
     t = open(HERE + '/rambook.html', encoding='utf8').read(); L, D = palette(m['color'])
     for x, y in (('__FONTS__', open(HERE + '/rambook-fonts.css', encoding='utf8').read()), ('__LIGHT__', L), ('__DARK__', D), ('__TITLE__', html.escape(m['title'])), ('__KEY__', 'ramz-' + i), ('__ID__', i), ('__SUB__', sub), ('__BODY__', '\n'.join(body)), ('__TOC__', ''.join(toc))): t = t.replace(x, y)
     return t, m

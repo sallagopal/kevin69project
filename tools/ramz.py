@@ -2,6 +2,8 @@
 """زنجیرهٔ رمز: چند چت هم‌زمان رمزهای یک کتاب را می‌سازند. هر مبحث فقط دست یک چت است و هر پیام فقط یک خونه (یک رمز کوچک) ساخته می‌شود.
 همه‌چیز در شاخهٔ ramz همین مخزن است، نه main، تا سایت کتابخونه با هر رمز دوباره ساخته نشود. متن‌ها قفل‌اند و رمز شخصی از متغیر REF_PIN خوانده می‌شود.
   chain add|rm ID ... | list | next   فهرست کتاب‌های زنجیره (پین نمی‌خواهد)
+  low ID FILE.json                    غربال: فهرست شناسهٔ نکته‌های کم‌سؤال، مثل ["۱۱۴ الف"]. ساخته‌شده‌ها در کتاب جمع می‌شوند، ساخته‌نشده‌ها از صف به بخش «بدون رمز» می‌روند
+                                      (chain add تا غربالِ کتاب ثبت نشده باشد شروع نمی‌کند؛ روش کار: tools/triage.md)
   howto [critic]                      دستور کار کارگر؛ با critic دستور کار روش «منتقدِ جدا» (پین نمی‌خواهد)
   relay N ok|no | relay log           ثبت/دیدنِ این‌که کارگر N توانست چت بعدی را صدا بزند
   critic N                            N مبحثِ بعدی که برداشته می‌شوند با روش «منتقدِ جدا» ساخته شوند (۰ یعنی هیچ)
@@ -135,6 +137,31 @@ def view(w, i, t, tok):
         print(f"مبحث {fa(t)}: {q['title']} ({fa(len(built))} خونه از {fa(len(cells(q, O)))} ساخته شده)\nخونهٔ این پیام: {nxt['id']}. {nxt['q']}\nمتن: {nxt['text']}\nشاخه: {nxt['tag']}{'، شاید رمز نخواهد' if nxt.get('maybe') else ''}\nپوشهٔ کار: {loc} (GUIDE.md، topic.md، bases.md، hooks.md)")
     else: print(f"مبحث {fa(t)} تمام شد ({fa(len(cells(q, O)))} خونه). در این چت مبحث دیگری برندار.")
     return nxt
+def triage(w, i, ids):
+    """نکته‌های کم‌سؤال: خونهٔ ساخته‌شده فقط نشان می‌خورد (low.json)، خونهٔ ساخته‌نشده از slots به low همان مبحث می‌رود و شناسه‌ها از نو چیده می‌شوند. هیچ متنی پاک نمی‌شود"""
+    G = unpack(B(w, i) + '/guide.bin'); Q = json.loads(G['queue.json']); X = index(w, i); ids = set(ids); built = set((rj(B(w, i) + '/low.json') or {}).get('slots', [])); seen, mp = set(), {}
+    need = {b for q in Q['topics'] for b in q.get('needs', [])}
+    for q in Q['topics']:
+        O = out(w, i, q['n']); have = {s['slot'] for s in O['slots']}; C = {s['id'] for s in cells(q, O)}; hit = ids & (C | have); seen |= hit; built |= hit & have; move = hit - have
+        if not move: continue
+        if have or O.get('plan'): sys.exit(f"مبحث {q['n']} نیمه‌کاره است؛ خونهٔ ساخته‌نشده‌اش را نمی‌شود جابه‌جا کرد: " + '، '.join(sorted(move)))
+        if move & need: sys.exit('این خونه‌ها پایهٔ مبحث دیگری‌اند و باید بمانند: ' + '، '.join(sorted(move & need)))
+        if len(move) == len(q['slots']): sys.exit(f"همهٔ خونه‌های مبحث {q['n']} کم‌سؤال شده‌اند؛ دست‌کم یکی بماند")
+        q['low'] = q.get('low', []) + [dict(q=s['q'], text=s['text']) for s in q['slots'] if s['id'] in move]; q['slots'] = [s for s in q['slots'] if s['id'] not in move]
+        for k, s in enumerate(q['slots']):
+            d = f"{fa(q['n'])} {LET[k]}"
+            if d != s['id']: mp[s['id']] = d
+        X['n'][q['n']] = len(q['slots'])
+    if ids - seen: sys.exit('این شناسه‌ها در کتاب نیستند: ' + '، '.join(sorted(ids - seen)))
+    if mp:  # هر جا به شناسهٔ خونه‌ای اشاره شده، همان‌جا هم عوض می‌شود
+        pat = re.compile('(?<![۰-۹])(' + '|'.join(sorted(map(re.escape, mp), key=len, reverse=True)) + ')(?![\u0621-\u06cc\u200c])'); re_id = lambda t: pat.sub(lambda m: mp[m[1]], t)
+        Q = json.loads(re_id(json.dumps(Q, ensure_ascii=False))); G['GUIDE.md'] = re_id(G['GUIDE.md']); G['hooks.json'] = re_id(G['hooks.json'])
+        X['needs'] = {}
+        for t in Q['topics']:
+            for b in t.get('needs', []): bn, bl = en(b).split(); v = X['needs'].setdefault(t['n'], {}); v[bn] = max(v.get(bn, 0), LET.index(bl) + 1)
+    if any(q.get('low') for q in Q['topics']): G['queue.json'] = json.dumps(Q, ensure_ascii=False, indent=1); pack(G, B(w, i) + '/guide.bin'); wj(B(w, i) + '/index.json', X)
+    wj(B(w, i) + '/low.json', {'slots': sorted(built)})
+    return f"غربال ثبت شد: {fa(len(built))} رمزِ ساخته‌شده کم‌سؤال است و {fa(sum(len(q.get('low', [])) for q in Q['topics']))} نکته بدون رمز می‌ماند"
 def library(i):
     """مبحث تمام شد: کتاب رمز همین درس در کتابخونه تازه می‌شود. اگر نشد، رمزها در شاخهٔ ramz می‌مانند و با تمام شدن مبحث بعدی دوباره امتحان می‌شود"""
     w = tempfile.mkdtemp(); os.rmdir(w)
@@ -154,6 +181,7 @@ def chain(a):
         def f(w):
             c = rj(w + '/chain.json', {'books': []}); old = list(c['books'])
             for i in ids:
+                if sub == 'add' and not os.path.exists(B(w, i) + '/low.json'): sys.exit(f'کتاب {i} هنوز غربال نشده. اول طبق tools/triage.md نکته‌های کم‌سؤالش را جدا و با «low {i} FILE.json» ثبت کن (اگر هیچ‌کدام نبود، فهرست خالی [])، بعد دوباره chain add بزن. خواستهٔ Salla: برای نکته‌ای که سؤال نمی‌آید رمز ساخته نشود.')
                 if sub == 'add': index(w, i); c['books'] = [b for b in c['books'] if b != i] + [i]
                 else: c['books'] = [] if i == 'all' else [b for b in c['books'] if b != i]
             if c['books'] == old: return None
@@ -308,6 +336,10 @@ def main(a):
         with Tree() as w: left = view(w, i, t, tok)
         if not left: library(i)
     elif cmd == 'book': pin(); library(i)
+    elif cmd == 'low':
+        pin(); ids = rj(rest[0]); said = []
+        def f(w): said[:] = [triage(w, i, ids)]; return f'{i}: غربال نکته‌های کم‌سؤال'
+        retry(f); print(said[0])
     elif cmd == 'release':
         t, tok = mine(i)
         def f(w):
