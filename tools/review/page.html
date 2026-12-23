@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>__TITLE__</title>
-<meta name="claude:search" content="صفحهٔ بازبینی نکته‌های رمز پاتولوژی: هر نکته با پیشنهاد و دلیلش می‌آید و خواننده برای هر کدام انتخاب می‌کند رمزش باشد یا نباشد. تیره، فارسی و مناسب گوشی. فهرست بازبینی، چک‌لیست انتخاب.">
+<meta name="claude:search" content="صفحهٔ بازبینی نکته‌های رمز («__TITLE__»): هر نکته با پیشنهاد و دلیلش می‌آید و خواننده برای هر کدام انتخاب می‌کند رمزش باشد یا نباشد. تیره، فارسی و مناسب گوشی. فهرست بازبینی، چک‌لیست انتخاب.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>__FONTS__
 :root{color-scheme:dark;--bg:#14121a;--card:#1e1b26;--line:#322d3f;--ink:#efecf5;--mute:#a9a2ba;--hue:#c0a3ee;--ban:#46306f;--yes:#8fd6b0;--no:#efa08d}
@@ -11,7 +11,7 @@ button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:2px soli
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 h1{font-size:34px;line-height:1.3;font-weight:900;margin:0 0 6px;color:var(--hue)}
 .lead{margin:0;color:var(--mute)}
-nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;padding:12px 0;margin:14px 0 0}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:8px;padding:12px 0;margin:14px 0 0}
 nav button{border:1px solid var(--line);background:var(--card);border-radius:14px;min-height:52px;padding:4px 6px;line-height:1.5;font-weight:700;font-size:15px}
 nav button small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
 nav button[aria-selected=true]{background:var(--ban);border-color:transparent}nav button[aria-selected=true] small{color:var(--ink)}
@@ -34,18 +34,23 @@ footer div{max-width:820px;margin:0 auto;display:flex;gap:12px;align-items:cente
 <script>{
 const D=__DATA__;
 const G={h:['هایلایت خودت','نکته‌هایی که خودت توی کیوبی هایلایت کردی و هنوز رمز ندارن.'],n:['تازه','نکته‌هایی که الان رمز ندارن و به نظرم ارزش رمز شدن دارن.'],r:['برگرده','این‌ها رو قبلاً کم‌سؤال حساب کرده بودم، ولی با معیار تازه‌ت پیشنهادم اینه که بمونن.'],f:['جمع بشه','این‌ها هنوز به نظرم ارزش مرور ندارن. رمزشون پاک نمی‌شه، فقط ته مبحث جمع می‌شن.']};
+const X=__GROUPS__;/* برچسب‌های دلخواه: {کلید:{t,h,on,off,onH,offH,ids}}؛ بدون آن همان چهار بخش بالاست */
+if(X){for(const k in G)delete G[k];for(const k in X)G[k]=[X[k].t,X[k].h]}
 const K='__KEY__',$=i=>document.getElementById(i),fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 for(const k in G)if(!D.some(x=>x.k===k))delete G[k];
 const isNew=x=>x.k==='n'||x.k==='h';let C={},tab=Object.keys(G)[0];try{C=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){}
 const val=x=>x.id in C?C[x.id]:x.d,save=()=>{try{localStorage.setItem(K,JSON.stringify(C))}catch(e){}};
 const put=(p,s)=>{let i=0;for(const m of s.matchAll(/[A-Za-z0-9](?:[A-Za-z0-9 \/.\-]*[A-Za-z0-9])?/g)){p.append(s.slice(i,m.index));const b=document.createElement('bdi');b.dir='ltr';b.textContent=m[0];p.append(b);i=m.index+m[0].length}p.append(s.slice(i))};
 const el=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e};
-function sum(){const on=k=>D.filter(x=>x.k===k&&val(x)).length;$('sum').textContent=fa(on('n')+on('h'))+' رمز تازه'+(D.some(x=>!isNew(x))?'، '+fa(on('r')+on('f'))+' نکته می‌مونه، '+fa(D.filter(x=>!isNew(x)&&!val(x)).length)+' نکته جمع می‌شه':' از '+fa(D.length)+' نکته')}
+const heads=()=>{const H=new Map();for(const k in X)for(const x of D.filter(x=>x.k===k)){const h=val(x)?X[k].onH:X[k].offH;if(!H.has(h))H.set(h,[]);H.get(h).push(x)}return H};
+function sum(){if(X){const n=(k,v)=>D.filter(x=>k.includes(x.k)&&!!val(x)===v).length;$('sum').textContent=fa(n('dq',false))+' حذف، '+fa(n('e',true))+' اصلاح، '+fa(n('n',true))+' تازه';return}
+const on=k=>D.filter(x=>x.k===k&&val(x)).length;$('sum').textContent=fa(on('n')+on('h'))+' رمز تازه'+(D.some(x=>!isNew(x))?'، '+fa(on('r')+on('f'))+' نکته می‌مونه، '+fa(D.filter(x=>!isNew(x)&&!val(x)).length)+' نکته جمع می‌شه':' از '+fa(D.length)+' نکته')}
 function draw(){const nav=document.querySelector('nav');nav.textContent='';for(const k in G){const b=el('button');b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',k===tab);b.append(G[k][0]);const s=el('small');s.textContent=fa(D.filter(x=>x.k===k).length)+' نکته';b.append(s);b.onclick=()=>{tab=k;draw();scrollTo(0,0)};nav.append(b)}
 $('hint').textContent=G[tab][1];const L=$('list');L.textContent='';let g='';for(const x of D.filter(x=>x.k===tab)){if(x.g!==g){g=x.g;const h=el('h2');put(h,g);L.append(h)}
-const a=el('article'),d=el('div'),t=el('p','t'),w=el('p','w'),b=el('button','sw');put(t,x.x);put(w,x.w);d.append(t,w);b.type='button';const on=isNew(x)?'رمز بشه':'بمونه',of=isNew(x)?'نمی‌خواد':'جمع بشه';
+const a=el('article'),d=el('div'),t=el('p','t'),w=el('p','w'),b=el('button','sw');put(t,x.x);put(w,x.w);d.append(t,w);b.type='button';const on=X?X[x.k].on:isNew(x)?'رمز بشه':'بمونه',of=X?X[x.k].off:isNew(x)?'نمی‌خواد':'جمع بشه';
 const p=()=>{const v=!!val(x);b.textContent=v?on:of;b.setAttribute('aria-pressed',v);a.classList.toggle('off',!v)};b.onclick=()=>{C[x.id]=val(x)?0:1;save();p();sum()};p();a.append(d,b);L.append(a)}sum()}
 function text(){const o=['نتیجهٔ __TITLE__'],s=(t,f)=>{const l=D.filter(f);if(!l.length)return;o.push('',t+' ('+fa(l.length)+')');l.forEach(x=>o.push('- '+x.id+': '+x.x))};
+if(X){for(const h of['از صف حذف بشه','متنش اصلاح بشه','اصلاح نشه','به صف اضافه بشه','تازه، ولی رمز نمی‌خواد','توی صف بمونه']){const l=heads().get(h);if(!l)continue;o.push('',h+' ('+fa(l.length)+')');if(h==='توی صف بمونه')o.push(l.map(x=>x.id).join('، '));else l.forEach(x=>o.push('- '+x.id+': '+x.x))}return o.join('\n')}
 s('رمز تازه ساخته بشه',x=>isNew(x)&&val(x));s('تازه، ولی رمز نمی‌خواد',x=>isNew(x)&&!val(x));s('بمونه',x=>!isNew(x)&&val(x));s('جمع بشه',x=>!isNew(x)&&!val(x));return o.join('\n')}
 $('copy').onclick=async()=>{const t=text(),b=$('copy');let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){ok=false;const a=$('out');a.style.display='block';a.value=t;a.focus();a.select();a.scrollIntoView({block:'center'})}b.textContent=ok?'کپی شد':'دستی کپی کن';setTimeout(()=>b.textContent='کپی نتیجه',2200)};
 draw()}</script></body></html>
