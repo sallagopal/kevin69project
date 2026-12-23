@@ -19,7 +19,7 @@
 import glob, hashlib, json, os, random, re, secrets, shutil, subprocess, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BR, WORK = 'ramz', '/home/claude/ramz-work'
-STALE = 25 * 60   # رزروی که این‌قدر تازه نشده مرده حساب می‌شود و مبحثش از همان‌جا ادامه پیدا می‌کند
+STALE = 100 * 60  # رزروی که این‌قدر تازه نشده مرده حساب می‌شود. سقف حساب ۱۰۰ اجرای زمان‌بندی‌شده در ساعت است و چت ممکن است تا یک ساعت منتظر «بعدی» بماند
 MAXW = 16         # بالای این تعداد کلمه یعنی خونه هنوز باید بشکند
 en = lambda s: str(s).translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹', '0123456789'))
 fa = lambda s: str(s).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
