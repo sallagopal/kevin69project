@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """اجرای انتخاب‌های Salla روی صفِ ساخته‌نشدهٔ یک درس. خودش چیزی را در مخزن عوض نمی‌کند؛ آخرش «ramz.py guide ID DIR» و «ramz.py low ID FILE.json» زده می‌شود.
   edit.py pull ID DIR                      صف زندهٔ درس را در DIR می‌گذارد (queue.json، GUIDE.md، hooks.json) و بخش‌ها و شاخه‌هایش را چاپ می‌کند
-  edit.py pick REVIEW.json TEXT.txt OUT    متن کپی‌شدهٔ او را می‌خواند: OUT/drop.json (خونه‌هایی که می‌روند) و OUT/pick.json (نکته‌های تازه‌ای که می‌آیند)
+  edit.py pick REVIEW.json TEXT.txt OUT    متن کپی‌شدهٔ او را می‌خواند: OUT/drop.json (خونه‌هایی که می‌روند) و OUT/pick.json (نکته‌های تازه‌ای که می‌آیند، با متن ویرایش‌شدهٔ خودش: edited)
+  edit.py text DIR OUT/edit.json           متن خونه‌هایی که خودش روی صفحه ویرایش کرده؛ قبل از drop
   edit.py drop DIR OUT/drop.json           خونه‌ها را از صف برمی‌دارد، حرف‌ها را از نو می‌چیند و همهٔ ارجاع‌ها را درست می‌کند. متنشان در کلید low می‌ماند
   edit.py place DIR OUT/pick.json PLAN.json  نکته‌های تازه را طبق نقشه به صف اضافه می‌کند. نقشه:
       [{"n":"12", "slots":[…]},                                   خونهٔ تازه ته مبحثِ موجود
@@ -36,7 +37,25 @@ def pick(rev, txt, o):
             else: V[k] = v
     if bad: sys.exit('این شناسه‌ها در فهرست نیستند: ' + '، '.join(bad))
     P = [r for k, r in I.items() if r['id'][0] in 'نم' and V[k]]; D = [r['id'] for k, r in I.items() if r['id'][0] not in 'نم' and not V[k]]
-    wj(o + '/pick.json', P); wj(o + '/drop.json', D); print('نکتهٔ تازه‌ای که می‌آید:', len(P), '| خونه‌ای که از صف می‌رود:', len(D), '| تغییر او نسبت به پیشنهاد:', sum(V[k] != r['pre'] for k, r in I.items()))
+    X = {}; e = s.split('ویرایش خودم (', 1)   # متنی که خودش روی صفحه نوشته، جای متن قبلی می‌نشیند
+    if len(e) > 1:
+        for l in e[1].split('\n')[1:]:
+            m2 = re.match(r'\s*-\s*([^:]+):\s*(.*?)\s*⟵\s*(.*\S)\s*$', l)
+            if not l.strip(): continue
+            if not m2 or key(m2[1]) not in I: sys.exit('این خط ویرایش خوانده نشد: ' + l)
+            X[key(m2[1])] = (m2[2], m2[3])
+    for r in P:
+        if key(r['id']) in X: r['was'] = [r['q'], r['text']]; r['q'], r['text'] = X[key(r['id'])]; r['edited'] = 1
+    W = [dict(id=r['id'], q=X[k][0], text=X[k][1], was=[r['q'], r['text']]) for k, r in I.items() if k in X and r['id'][0] not in 'نم' and V[k]]
+    wj(o + '/edit.json', W); wj(o + '/pick.json', P); wj(o + '/drop.json', D); print('نکتهٔ تازه‌ای که می‌آید:', len(P), '| خونه‌ای که از صف می‌رود:', len(D), '| تغییر او نسبت به پیشنهاد:', sum(V[k] != r['pre'] for k, r in I.items()), '| ویرایش متن:', sum('edited' in r for r in P), 'تازه و', len(W), 'خونهٔ صف')
+def text(d, f):
+    Q = rj(d + '/queue.json'); S = {key(s['id']): s for t in Q['topics'] for s in t['slots']}; W = rj(f)
+    for w in W:
+        s = S.get(key(w['id']))
+        if not s: sys.exit('این خونه در صف نیست: ' + w['id'])
+        if norm(s['q'] + s['text']) != norm(''.join(w['was'])): sys.exit(f"متن خونهٔ {w['id']} در صف با متن صفحه یکی نیست؛ دستی ببین")
+        s['q'], s['text'] = w['q'], w['text']
+    wj(d + '/queue.json', Q); print('متن عوض شد:', '، '.join(w['id'] for w in W) or 'هیچ')
 def drop(d, f):
     Q = rj(d + '/queue.json'); G = open(d + '/GUIDE.md', encoding='utf8').read(); H = open(d + '/hooks.json', encoding='utf8').read()
     gone = {key(x) for x in rj(f)}; ids = {key(s['id']): s['id'] for t in Q['topics'] for s in t['slots']}; miss = gone - set(ids)
@@ -93,6 +112,6 @@ def place(d, pk, plan):
     big = [f"{t['n']} ({len(t['slots'])})" for t in Q['topics'] if len(t['slots']) > 12]
     if big: print('بیشتر از ۱۲ خونه، بهتر است بشکنند:', '، '.join(big))
 if __name__ == '__main__':
-    c = dict(pull=pull, pick=pick, drop=drop, place=place)
+    c = dict(pull=pull, pick=pick, text=text, drop=drop, place=place)
     if len(sys.argv) < 2 or sys.argv[1] not in c: sys.exit(__doc__)
     c[sys.argv[1]](*sys.argv[2:])
