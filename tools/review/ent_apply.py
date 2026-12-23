@@ -25,6 +25,14 @@ def part(h):
 dele, fold, back, add = part('حذف'), part('ادغام'), part('از حذف یا ادغام برگرده'), part('اضافه'); A = {x['id']: x for x in I['add']}; F = {x['id']: x['into'] for x in I['fold']}
 bad = [x for x in dele + fold + back if x not in S] + [x for x in fold if x not in F] + [x for x in add if x not in A]
 if bad or set(dele) & set(fold): sys.exit('شناسهٔ ناشناخته یا تکراری: ' + '، '.join(bad or sorted(set(dele) & set(fold))))
+# متن‌هایی که خودش روی صفحه ویرایش کرده، عیناً جای متن اول می‌نشینند
+ed = re.findall(r'^\s*[-•]\s*(\S+(?: \S+)?) \(ویرایش خودم\):[ \t]*(.+?)\s*$', t, re.M); m = re.search(r'متن‌هایی که خودم ویرایش کردم \(([۰-۹]+)\)', t); n = int(m[1].translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹', '0123456789'))) if m else 0
+if len(ed) != n: sys.exit(f'بخش ویرایش‌ها {n} مورد گفته ولی {len(ed)} تا خوانده شد؛ متن ناقص است')
+for x, tx in ed:
+    if x in S: S[x][1]['text'] = tx
+    elif x in A: A[x]['t'] = tx; A[x]['p'] += ' | ویرایش خودم: همین متن مبناست'
+    else: sys.exit('شناسهٔ ناشناخته در ویرایش‌ها: ' + x)
+if [x for x, _ in ed if x in S]: print('متن این خونه‌ها را خودش عوض کرده؛ اگر سؤالشان (q) با متن تازه نمی‌خواند، در OUT/guide/queue.json درستش کن: ' + '، '.join(x for x, _ in ed if x in S))
 move = list(dele)
 for x in fold:
     to = F[x]; tx = S[x][1]['text']
