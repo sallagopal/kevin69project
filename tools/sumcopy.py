@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """نسخهٔ جدای جمع‌بندی‌هایی که داخل خود کتاب‌ها هستند، برای قفسهٔ «جمع‌بندی». خود کتاب‌ها دست نمی‌خورند.
-  REF_PIN='رمز شخصی' python3 tools/sumcopy.py            هر پنج کتاب را از روی کتاب اصلی دوباره می‌سازد (فقط اگر متنی عوض شده باشد)
+  REF_PIN='رمز شخصی' python3 tools/sumcopy.py            همهٔ کتاب‌های زیر را از روی کتاب اصلی دوباره می‌سازد (فقط اگر متنی عوض شده باشد)
   REF_PIN=… python3 tools/sumcopy.py surg-sum eye-sum    فقط همین‌ها
   REF_PIN=… python3 tools/sumcopy.py -o DIR [ID …]       فقط می‌سازد و در DIR می‌گذارد، بدون دست زدن به books.json
-بعد از هر تغییری در جمع‌بندیِ داخل جراحی، نورولوژی، ارولوژی، عفونی یا چشم، این را بزن تا نسخهٔ قفسهٔ جمع‌بندی هم تازه شود.
+کتابی که در بخش شخصی است (مثل gi) نسخهٔ جمع‌بندی‌اش هم در بخش شخصی می‌نشیند؛ بعد از lock.py open-public همان نسخهٔ عمومی تازه می‌شود.
+بعد از هر تغییری در جمع‌بندیِ داخل جراحی، نورولوژی، ارولوژی، عفونی، چشم یا گوارش، این را بزن تا نسخهٔ قفسهٔ جمع‌بندی هم تازه شود.
 «جمع‌بندی جراحی» علاوه بر ۱۶ فصلِ داخل لارنس، ۹ فصل کیوبی جراحی ۱ (refs/surg1-sum) را هم دارد؛ PLUS پایین را ببین.
 متن عوض نمی‌شود. فقط لینک‌های «درسنامه» (که به خود کتاب می‌رفتند) و شمارهٔ بخشِ اول تیترهای جراحی برداشته می‌شوند.
 """
@@ -18,6 +19,7 @@ B = {
     'uro-sum': R('uro-atropine-2', 'جمع‌بندی ارولوژی', '#6a3fe0', 'kidney', 'ارولوژی آتروپین (بازنویسی)', 'sumwrap topic', ('wrap', 'chapter rw')),
     'inf-sum': R('infectious', 'جمع‌بندی عفونی', '#2e7d4f', 'microbe', 'بانک سؤال عفونی', 'sumwrap topic', ('wrap', 'chapter rw'), day=1),
     'eye-sum': R('ophthalmology', 'جمع‌بندی چشم', '#6f64e6', 'eye', 'تست تکمیلی چشم‌پزشکی', 'sumwrap topic', ('wrap', 'chapter')),
+    'gi-sum': R('gi', 'جمع‌بندی گوارش و کبد', '#0f6b5c', 'stomach', 'گوارش و کبد', 'topic sumtop', ('page', 'chapter')),
 }
 # کتاب‌های یکی‌شده: فصل‌های refs/ID هم داخل همین کتاب می‌آیند. n داخلی فصل‌های قبلی عوض نمی‌شود (هایلایت‌ها به آن بسته‌اند)؛
 # فصل‌های تازه با n+shift می‌آیند و order ترتیب و شمارهٔ دیده‌شده را می‌سازد (ترتیب خود کیوبی: تروما ۸ و فتق ۱۱).
@@ -217,23 +219,26 @@ def main(a):
     if a and a[0] in ('-h', '--help'): sys.exit(__doc__)
     out = None
     if a and a[0] == '-o': out, a = a[1], a[2:]
-    d = lock.load(); _, cat = lock.hidden(d, os.environ['REF_PIN']); pub = lock.unb64(cat['s'])
+    d = lock.load(); prv, cat = lock.hidden(d, os.environ['REF_PIN']); pub = lock.unb64(cat['s'])
     get = lambda i: next((b for b in d['books'] if b['id'] == i), None)
+    priv = lambda i: next((b for b in cat['books'] if b['id'] == i), None)
+    look = lambda i: (pub, get(i)) if get(i) else (prv, priv(i))
     cache = {}
     def read(i):
-        if i not in cache: cache[i] = lock.read_book(pub, get(i)).decode()
+        if i not in cache: cache[i] = lock.read_book(*look(i)).decode()
         return cache[i]
     for i in a or B:
         c = B[i]; h, n, _ = make(i, read)
         if i in PLUS: h, n = plus(i, h)
         h = sumshell.dress(h, i, c['title'], c['color'], sumshell.quizzes(i)); path = i.replace('-sum', '-summary') + '.html'
         if out: open(os.path.join(out, i + '.html'), 'w', encoding='utf8').write(h); print(i, n, 'فصل', len(h) // 1024, 'KB'); continue
-        old = get(i)
-        if old and lock.read_book(pub, old) == h.encode(): print(i, 'همان قبلی است'); continue
+        old = look(i)[1]; hid = not get(i) and (priv(i) or not get(c['src'])); k, lst = (prv, cat['books']) if hid else (pub, d['books'])
+        if old and lock.read_book(k, old) == h.encode(): print(i, 'همان قبلی است'); continue
         with tempfile.TemporaryDirectory() as t:
             f = os.path.join(t, path); open(f, 'w', encoding='utf8').write(h)
-            lock.upsert(d['books'], {'id': i, 'title': c['title'], 'sub': f'هر {fa(n)} فصل', 'shelf': 'درسنامه و تست', 'color': c['color'], 'icon': c['icon'], 'path': path, 'enc': 1, **({} if old else {'file': i + '.bin'})})
-            lock.write_book(pub, lock.prepare(f, path), get(i))
+            lock.upsert(lst, {'id': i, 'title': c['title'], 'sub': f'هر {fa(n)} فصل', 'shelf': 'درسنامه و تست', 'color': c['color'], 'icon': c['icon'], 'path': path, 'enc': 2 if hid else 1, **({} if old else {'file': 'h-' + os.urandom(6).hex() + '.bin' if hid else i + '.bin'})})
+            lock.write_book(k, lock.prepare(f, path), look(i)[1])
+        if hid: lock.put_hidden(d, prv, cat)
         lock.save(d); print(i, n, 'فصل ساخته شد')
 
 
