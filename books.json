@@ -809,8 +809,8 @@
       "enc": 1,
       "file": "amar.bin",
       "z": 1,
-      "k": "wO77ogk6uLDI75M0PbL3kzByWmKwHKzVjlqS3Z1GQw37hSLtX0I12OIQFB0gLAHYV8KjWlyYe/AwFpfW",
-      "v": 11
+      "k": "TUQMlae/hSZ06jqtWVjrU89RTYSZdQHI0JtlWZyCnGZ0I5+s8KBiXJ6q10G8Tk9pWHWBxFNSkiEpd3/q",
+      "v": 12
     },
     {
       "id": "gi",
@@ -839,6 +839,19 @@
       "z": 1,
       "k": "OfbufSNHCyzWwe1/OA7aX6soIHEmfeA426ZptzfDPS1NIdRZyu29pouJZRXgVHRX/jtq6SVbgINuPtQO",
       "v": 3
+    },
+    {
+      "id": "amar-sum",
+      "title": "جمع‌بندی آمار پزشکی",
+      "sub": "هر ۱۱ فصل",
+      "shelf": "درسنامه و تست",
+      "color": "#4054c8",
+      "icon": "chart",
+      "path": "amar-summary.html",
+      "enc": 1,
+      "file": "amar-sum.bin",
+      "z": 1,
+      "k": "8dQlQbM5pmL2izdR9GND9QQVc/niNosJoR+TiZ+6TUUBf6EwTp5ffMUDx34S8+KUNyEQiAtkeCzQc0j6"
     }
   ],
   "lock": {
