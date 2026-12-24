@@ -5,8 +5,8 @@ f=sys.argv[1];out=sys.argv[2] if len(sys.argv)>2 else '/tmp/amar-'
 P='amar-book:v1:'
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(args=['--no-sandbox'])
-        c=await b.new_context(viewport={'width':412,'height':880},device_scale_factor=1.3,is_mobile=True,has_touch=True)
+        br=await p.chromium.launch(args=['--no-sandbox'])
+        c=await br.new_context(viewport={'width':412,'height':880},device_scale_factor=1.3,is_mobile=True,has_touch=True)
         pg=await c.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('dialog',lambda d:asyncio.ensure_future(d.accept()))
         cdp=await c.new_cdp_session(pg)
         E=pg.evaluate; W=pg.wait_for_timeout
@@ -50,5 +50,5 @@ async def main():
         R['marks']=await E("document.querySelectorAll('mark.hl').length")
         R['errors']=errs
         for k,v in R.items(): print(k,'=',json.dumps(v,ensure_ascii=False)[:300])
-        await b.close()
+        await br.close()
 asyncio.run(main())

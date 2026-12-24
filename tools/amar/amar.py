@@ -4,7 +4,7 @@
   status            فصل‌های آماده، در دست کار و آزاد
   start N | next    فصل را رزرو می‌کند و پوشهٔ کار را در /home/claude/amar-work می‌سازد (راهنما، نقشهٔ فصل‌ها، متن وایس‌ها، عکس‌های کانال، فصل‌های آماده)
   shot N            ساخت محلی و عکس گوشی از سرفصل، وسط و جمع‌بندی فصل (‎/home/claude/amar-work/shot-*.jpg)
-  publish N         فصل را قفل می‌کند، کل کتاب را از همهٔ فصل‌های آماده روی تازه‌ترین main می‌سازد و در کتابخونه می‌گذارد
+  publish N         فصل را قفل می‌کند، کل کتاب را از همهٔ فصل‌های آماده روی تازه‌ترین main می‌سازد و در کتابخونه می‌گذارد؛ وقتی هر ۱۱ فصل هست نسخهٔ قفسهٔ جمع‌بندی (amar-sum) را هم تازه می‌کند
   mat N             مواد خام فصل N به ترتیب کانال در یک فایل (mat-NN.txt)
   release N         پس دادن فصل رزروشده
 """
@@ -167,6 +167,7 @@ def publish(n):
         out = os.path.join(tempfile.mkdtemp(), 'amar.html'); log = build(src, out)
         m = re.search(r'(\d+) فصل، (\d+) تست', log); meta = dict(META, sub='درس و تست با وایس · %s فصل از %s · %s تست' % (fa(m.group(1)), fa(NCH), fa(m.group(2))) if int(m.group(1)) < NCH else 'درس و تست با وایس · %s فصل · %s تست' % (fa(NCH), fa(m.group(2))))
         subprocess.run([PY, os.path.join(ROOT, 'tools/lock.py'), 'add', os.environ['PUB_PIN'], out, json.dumps(meta, ensure_ascii=False)], check=True, cwd=ROOT)
+        if len(done()) == NCH: subprocess.run([PY, os.path.join(ROOT, 'tools/sumcopy.py'), 'amar-sum'], check=True, cwd=ROOT)
         c = os.path.join(ROOT, R, 'claim', '%02d' % n)
         if os.path.exists(c): os.remove(c)
         if push('آمار پزشکی: فصل %d' % n):
