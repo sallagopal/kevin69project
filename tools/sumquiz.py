@@ -173,7 +173,7 @@ def tok(i):
 def build(i):
     fetch('main'); m = next(b for b in json.loads(git('show', 'FETCH_HEAD:books.json').stdout)['books'] if b['id'] == i)
     def f(w): subprocess.run([sys.executable, w + '/tools/sumshell.py', i], check=True, env=os.environ); return f'{i}: خودت رو بسنج'
-    retry('main', f, ['/tools/*.py', '/tools/sumshell/', '/books.json', '/books/' + m['file']]); print('کتاب با سؤال‌های تازه منتشر شد')
+    retry('main', f, ['/tools/*.py', '/tools/sumshell/', '/refs/author.bin', '/books.json', '/books/' + m['file']]); print('کتاب با سؤال‌های تازه منتشر شد')
 
 
 def main(a):
@@ -214,7 +214,7 @@ def main(a):
         import lock; p = f'{WORK}/{i}/view.html'; page = f'<style id="sx-book">{d["css"]}</style><!--sx:arts-->{d["arts"]}<!--/sx:arts--><!--sx:extra-->{d["extra"]}<!--/sx:extra--><script id="sx-src" type="application/json">{src}</script>'
         open(p, 'w', encoding='utf8').write(sumshell.dress(page, i, m['title'], m['color'], Q))
         with sync_playwright() as pw:
-            b = pw.chromium.launch(); g = b.new_page(viewport={'width': 412, 'height': 900}); g.goto('file://' + p); g.wait_for_selector('html.sx-rdy', state='attached'); g.click('.sx-tb'); g.click(f'[data-c="{n}"]'); g.click(f'[data-s="sxq{n}"]'); g.wait_for_timeout(500)
+            b = pw.chromium.launch(); g = b.new_page(viewport={'width': 412, 'height': 900}); g.goto('file://' + p); g.wait_for_selector('html.sx-rdy', state='attached'); g.click('.sx-tt1'); g.click(f'.sx-dl [data-c="{n}"]'); g.click(f'.sx-dl [data-s="sxq{n}"]'); g.wait_for_timeout(500)
             g.click('[data-f="ans"]'); g.locator(f'#sxq{n}').screenshot(path=p[:-4] + 'png'); b.close()
         print('عکس:', p[:-4] + 'png')
     elif cmd == 'release':

@@ -6,7 +6,7 @@ function $(q,r){return (r||D).querySelector(q)}function $$(q,r){return [].slice.
 function g(k){try{return localStorage.getItem(K+k)}catch(e){return null}}function s(k,v){try{v==null?localStorage.removeItem(K+k):localStorage.setItem(K+k,v)}catch(e){}}
 function j(k,d){try{var v=JSON.parse(g(k));return v==null?d:v}catch(e){return d}}
 var fa=function(n){return String(n).replace(/\d/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'[d]})},esc=function(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})},plain=function(t){return t.replace(/[\u200c\u200e\u200f\u2066-\u2069]*\s+[\u200c]*/g,' ').replace(/^[\s\u200c]+|[\s\u200c]+$/g,'')};
-var cover=$('.sx-cover'),main=$('main.sx-m'),fb=$('.sx-fb'),dt=$('.sx-dt'),dr=$('.sx-dr'),hb=$('.sx-hb'),toEl=$('.sx-to');
+var cover=$('.sx-cover'),cont=$('.sx-ct'),main=$('main.sx-m'),dt=$('.sx-dt'),hb=$('.sx-hb'),toEl=$('.sx-to');
 var A={};CH.forEach(function(c){A[c.n]=D.getElementById(X.p+c.n)});
 function chOf(n){return CH.filter(function(c){return c.n===n})[0]}
 var tt=0;function toast(t){toEl.textContent=t;toEl.hidden=false;clearTimeout(tt);tt=setTimeout(function(){toEl.hidden=true},1900)}
@@ -27,39 +27,45 @@ function place(n){var p=(g('-p'+n)||'').split(',');if(p.length===2)back(n,[+p[0]
 var keep=null,qt;
 addEventListener('scroll',function(){clearTimeout(qt);var n=cur;qt=setTimeout(function(){if(n!==cur||!n||Date.now()<busy)return;keep=where();if(keep)s('-p'+n,keep.join())},220)},{passive:true});
 var W=innerWidth;addEventListener('resize',function(){if(innerWidth===W)return;W=innerWidth;var n=cur,p=keep;if(!n||!p)return;busy=Date.now()+700;[0,120,350].forEach(function(t){setTimeout(function(){if(cur===n)back(n,p)},t)})});
-function show(n,o){o=o||{};clearTimeout(qt);cur=A[n]?n:0;n=cur;cover.hidden=!!n;main.hidden=!n;dt.hidden=!n||!hon;
-  CH.forEach(function(c){A[c.n].hidden=c.n!==n});if(!o.peek)s('-ch',n);
-  if(!n){go();jump(0);return}
+function show(n,o){o=o||{};clearTimeout(qt);cur=A[n]?n:0;n=cur;cover.hidden=cont.hidden=!!n;main.hidden=!n;dt.hidden=!n||!hon;
+  CH.forEach(function(c){A[c.n].hidden=c.n!==n});s('-ch',n);
+  if(!n){go();opn.pg=0;list('pg');jump(0);return}
   s('-lc',n);keep=null;paint(n);quiz(n);
   if(o.top)jump(0);else if(!o.el)place(n);
   keep=where()}
 function to(e,mid){if(!e)return;for(var d=e.closest('details');d;d=d.parentElement.closest('details'))d.open=true;var r=e.getBoundingClientRect();jump(r.top+scrollY-(mid?Math.max(70,(innerHeight-r.height)/2):58))}
-function go(){var b=$('.sx-go'),l=chOf(+g('-lc'));b.innerHTML=l?'ادامه: '+l.t:'شروع از '+(CH[0].l?'فصل '+CH[0].l:'اول');b.onclick=function(){show(l?l.n:CH[0].n)}}
+/* جلد ← فهرست خود کتاب ← درس‌ها. اگر قبلاً جایی خوانده، از روی جلد یک‌راست به همان‌جا هم می‌رود */
+function toc(){cont.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'start'})}
+function go(){var b=$('.sx-go'),l=chOf(+g('-lc'));b.hidden=!l;if(l)b.innerHTML='ادامه: '+l.t;b.onclick=function(){show(l.n)}}
+$('.sx-gt').onclick=toc;$('.sx-art').addEventListener('click',toc);
 
-/* ---------- کشو: فهرست و هایلایت‌ها ---------- */
-var tab='toc',opn={toc:0,hl:0},pane=$('.sx-pn');
-function drawer(o){H.classList.toggle('sx-on',o);$('.sx-tb').setAttribute('aria-expanded',o);if(o){opn.toc=cur;opn.hl=cur;hideBar();list();var c=$('.sx-op',pane);if(c)pane.scrollTop=Math.max(0,c.offsetTop-pane.offsetTop-8)}else $('.sx-tb').focus({preventScroll:true})}
-$('.sx-tb').onclick=function(){drawer(true)};$('.sx-sc').onclick=$('.sx-cl').onclick=function(){drawer(false)};
-$('.sx-hm').onclick=function(){drawer(false);show(0)};
-D.addEventListener('keydown',function(e){if(e.key==='Escape')drawer(false)});
-$('.sx-tabs').onclick=function(e){var b=e.target.closest('button');if(!b)return;tab=b.dataset.t;list();pane.scrollTop=0};
+/* ---------- فهرست و هایلایت‌ها: pg فهرست روی صفحهٔ دوم، toc کشوی چپ، hl کشوی راست ---------- */
+var tab='toc',opn={toc:0,hl:0,pg:0},P={toc:$('.sx-dl .sx-pn'),hl:$('.sx-dg .sx-pn'),pg:$('.sx-cl')},BT={toc:$('.sx-tt1'),hl:$('.sx-tt2')},pane=P.toc,open_='';
+function drawer(w){var was=open_;open_=w||'';H.classList.toggle('sx-on',!!w);H.classList.toggle('sx-ol',w==='toc');H.classList.toggle('sx-or',w==='hl');BT.toc.setAttribute('aria-expanded',w==='toc');BT.hl.setAttribute('aria-expanded',w==='hl');
+  if(!w){if(was)BT[was].focus({preventScroll:true});return}opn[w]=cur;hideBar();list(w);var c=$('.sx-op',pane);pane.scrollTop=c?Math.max(0,c.offsetTop-pane.offsetTop-8):0}
+BT.toc.onclick=function(){drawer(open_?'':'toc')};BT.hl.onclick=function(){drawer(open_?'':'hl')};$('.sx-sc').onclick=function(){drawer('')};
+$('.sx-hm').onclick=function(){drawer('');show(0)};
+D.addEventListener('keydown',function(e){if(e.key==='Escape'&&open_)drawer('')});
+/* کشیدن کشو به سمت بیرون هم می‌بنددش */
+$$('.sx-dr').forEach(function(d){var x,y;d.addEventListener('touchstart',function(e){x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
+  d.addEventListener('touchend',function(e){var t=e.changedTouches[0],dx=t.clientX-x,dy=t.clientY-y;if(Math.abs(dx)>56&&Math.abs(dx)>1.6*Math.abs(dy)&&(open_==='toc')===(dx<0))drawer('')},{passive:true})});
 function secNow(){var r=null;if(cur)chOf(cur).s.forEach(function(x){var e=D.getElementById(x[0]);if(e&&e.getBoundingClientRect().top<innerHeight*.4)r=x[0]});return r}
 function rowHead(c,n){return '<button type="button" class="sx-cr" data-c="'+c.n+'" aria-expanded="'+(opn[tab]===c.n)+'"><i>'+c.l.replace(/،? بخش /,'-')+'</i><b>'+c.t+'</b><em>'+(tab==='hl'?fa(n):'')+'</em>'+CHEV+'</button>'}
 function box(c,n,h){return '<div class="sx-c'+(/\D.*\d|[-،]/.test(c.l)?' sx-lb':'')+(opn[tab]===c.n?' sx-op':'')+'">'+rowHead(c,n)+h+'</div>'}
-function list(){$$('.sx-tabs button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===tab)});
-  var tot=0;CH.forEach(function(c){tot+=load(c.n).length});$('.sx-tabs i').textContent=tot?fa(tot):'';
-  if(tab==='toc'){var now=secNow();pane.innerHTML=CH.map(function(c){return box(c,c.s.length,'<ol class="sx-sl">'+c.s.map(function(x){return '<li><button type="button" data-n="'+c.n+'" data-s="'+x[0]+'"'+(c.n===cur&&x[0]===now?' aria-current="true"':'')+'>'+x[1]+'</button></li>'}).join('')+'</ol>')}).join('');return}
-  var h=CH.filter(function(c){return load(c.n).length}).map(function(c){var r=rows(c.n);return r.length?box(c,r.length,'<div class="sx-ls">'+rowsHtml(c.n,r)+'</div>'):''}).join('');
+function list(w){tab=w;pane=P[w];
+  if(w!=='hl'){var now=secNow();pane.innerHTML=CH.map(function(c){return box(c,c.s.length,'<ol class="sx-sl">'+c.s.map(function(x){return '<li><button type="button" data-n="'+c.n+'" data-s="'+x[0]+'"'+(c.n===cur&&x[0]===now?' aria-current="true"':'')+'>'+x[1]+'</button></li>'}).join('')+'</ol>')}).join('');return}
+  var tot=0,h=CH.filter(function(c){return load(c.n).length}).map(function(c){var r=rows(c.n);tot+=r.length;return r.length?box(c,r.length,'<div class="sx-ls">'+rowsHtml(c.n,r)+'</div>'):''}).join('');$('.sx-dg .sx-hm i').textContent=tot?fa(tot):'';
   pane.innerHTML='<div class="sx-sw"><button type="button" class="sx-tg" aria-pressed="'+hon+'">هایلایت با انگشت</button>'+(h?'<span><button type="button" data-a="cp">کپی</button><button type="button" class="sx-dn" data-a="cl">پاک کردن همه</button></span>':'')+'</div>'+(h||'<p class="sx-he">هنوز چیزی هایلایت نکردی.<br>روی یک کلمه دو بار بزن، یا انگشتت رو از راست به چپ روی جمله بکش.<br>با هایلایت کردن اولِ الگوریتم یا جدول، خودش کامل میاد این‌جا.</p>');
   $$('.sx-at',pane).forEach(function(d){d.appendChild(ATT[+d.dataset.x])})}
-pane.addEventListener('click',function(e){var b=e.target.closest('[data-c]'),x;
-  if(b&&pane.contains(b)){var c=+b.dataset.c;opn[tab]=opn[tab]===c?0:c;var y=b.getBoundingClientRect().top;list();b=$('[data-c="'+c+'"]',pane);pane.scrollTop+=b.getBoundingClientRect().top-Math.min(y,pane.getBoundingClientRect().top+Math.max(0,y-pane.getBoundingClientRect().top));if(opn[tab])b.parentNode.scrollIntoView({block:'nearest'});return}
-  if((x=e.target.closest('[data-s]'))){drawer(false);if(+x.dataset.n!==cur)show(+x.dataset.n,{el:1});to(D.getElementById(x.dataset.s));return}
-  if((x=e.target.closest('[data-i]'))){drawer(false);if(+x.dataset.n!==cur)show(+x.dataset.n,{el:1});var m=$('mark.sx-hl[data-i="'+x.dataset.i+'"]',A[cur]);to(m,1);if(m)$$('mark.sx-hl[data-i="'+x.dataset.i+'"]',A[cur]).forEach(function(q){q.classList.add('sx-fl');setTimeout(function(){q.classList.remove('sx-fl')},1600)});return}
-  if(e.target.closest('.sx-tg')){hon=!hon;s(':hon',hon?'1':'0');dt.hidden=!cur||!hon;list();return}
+['toc','hl','pg'].forEach(function(w){P[w].addEventListener('click',function(e){var b=e.target.closest('[data-c]'),x;
+  if(b){var c=+b.dataset.c,y=b.getBoundingClientRect().top;opn[w]=opn[w]===c?0:c;list(w);b=$('[data-c="'+c+'"]',pane);y=b.getBoundingClientRect().top-y;if(w==='pg')jump(scrollY+y);else pane.scrollTop+=y;
+    if(opn[w]){var r=b.parentNode.getBoundingClientRect(),d=Math.min(r.bottom-innerHeight+80,r.top-70);if(d>0)(w==='pg'?window:pane).scrollBy({top:d,behavior:'smooth'})}return}
+  if((x=e.target.closest('[data-s]'))){drawer('');if(+x.dataset.n!==cur)show(+x.dataset.n,{el:1});to(D.getElementById(x.dataset.s));return}
+  if((x=e.target.closest('[data-i]'))){drawer('');if(+x.dataset.n!==cur)show(+x.dataset.n,{el:1});var m=$('mark.sx-hl[data-i="'+x.dataset.i+'"]',A[cur]);to(m,1);if(m)$$('mark.sx-hl[data-i="'+x.dataset.i+'"]',A[cur]).forEach(function(q){q.classList.add('sx-fl');setTimeout(function(){q.classList.remove('sx-fl')},1600)});return}
+  if(e.target.closest('.sx-tg')){hon=!hon;s(':hon',hon?'1':'0');dt.hidden=!cur||!hon;list('hl');return}
   x=e.target.closest('[data-a]');if(!x)return;
   if(x.dataset.a==='cp')copy(text()).then(function(ok){toast(ok?'کپی شد':'کپی نشد')});
-  else if(confirm('همهٔ هایلایت‌های این کتاب پاک بشه؟')){CH.forEach(function(c){if(load(c.n).length){IT[c.n]=[];s(':hl:'+c.n,null);paint(c.n)}});list();toast('پاک شد')}});
+  else if(confirm('همهٔ هایلایت‌های این کتاب پاک بشه؟')){CH.forEach(function(c){if(load(c.n).length){IT[c.n]=[];s(':hl:'+c.n,null);paint(c.n)}});list('hl');toast('پاک شد')}})});
 
 /* ---------- هایلایت: جای هر تکه با شمارهٔ نویسه در همان فصل ---------- */
 var IT={},LOST={},DN={},SN=30,C='ygpbs',NM={y:'زرد',g:'سبز',p:'صورتی',b:'بنفش',s:'آبی'},hc=C.indexOf(g(':hc'))>=0&&g(':hc')||'y',hon=g(':hon')!=='0';
@@ -205,7 +211,7 @@ D.addEventListener('click',function(e){var t=e.target,x;if(!t.closest)return;
   if((x=t.closest('.all,[data-rc]'))){var d=$$('details',x.closest('.sb,.ss')||x.parentNode),o=d.some(function(q){return !q.open});d.forEach(function(q){q.open=o});x.textContent=o?'بستن همه':'باز کردن همه';return}
   if((x=t.closest('main a[href^="#"]'))){e.preventDefault();to(D.getElementById(x.getAttribute('href').slice(1)))}});
 
-/* ---------- شروع: بار اول جلد، بعد از آن همان‌جایی که مانده بود ---------- */
-(D.fonts?D.fonts.ready:Promise.resolve()).then(function(){var st=+g('-ch')||0,first=!g(':cv');s(':cv','1');if(first)show(0,{peek:1});else show(st);H.classList.add('sx-rdy')});
+/* ---------- شروع: همیشه جلد. جای قبلی با دکمهٔ «ادامه» ---------- */
+(D.fonts?D.fonts.ready:Promise.resolve()).then(function(){show(0);H.classList.add('sx-rdy')});
 addEventListener('load',function(){var n=cur,p=keep;setTimeout(function(){if(n&&n===cur&&p&&keep===p)back(n,p)},60)});
 })();

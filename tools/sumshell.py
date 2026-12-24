@@ -7,7 +7,7 @@
   REF_PIN=… python3 tools/sumshell.py -w IN OUT ID TITLE COLOR   یک صفحهٔ خام را می‌پوشاند (sums.py این را صدا می‌زند)
 برای عوض کردن ظاهر یا رفتار: فقط tools/sumshell/shell.css، shell.js و motifs.py را عوض کن و همین دستور را بزن.
 """
-import html as H, json, os, re, sys
+import html as H, json, os, re, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); DIR = os.path.join(HERE, 'sumshell')
 sys.path[:0] = [HERE, DIR]
 import motifs
@@ -31,6 +31,17 @@ def art(i):
     for k in range(24, 0, -1):
         w = k * 11; r += f'<g class="sx-rg" style="--k:{k};--p:{max(5, 58 - k * 3)}"><use href="#sx-mo" stroke-width="{w + 1.4:.1f}"/><use href="#sx-mo" stroke-width="{w}"/></g>'
     return f'<svg class="sx-art" viewBox="0 0 200 200" aria-hidden="true"><defs><g id="sx-mo">{o}</g></defs>{r}<g class="sx-o">{o}</g><g class="sx-d">{d}</g></svg>'
+
+
+def author():
+    """اسم روی جلد. چون مخزن عمومی است قفل‌دار در refs/author.bin نگه داشته می‌شود، نه در کد"""
+    if not hasattr(author, 'v'):
+        t = tempfile.mkdtemp(); f = os.path.join(os.path.dirname(HERE), 'refs', 'author.bin')
+        if not os.path.exists(f):  # نسخهٔ موقتی که فقط بعضی پوشه‌ها را دارد
+            b = subprocess.run(['git', 'show', 'HEAD:refs/author.bin'], cwd=HERE, capture_output=True, check=True).stdout; f = t + '/a.bin'; open(f, 'wb').write(b)
+        subprocess.run([sys.executable, HERE + '/ref.py', 'open', f, t], check=True)
+        author.v = open(t + '/name.txt', encoding='utf8').read().strip(); shutil.rmtree(t)
+    return author.v
 
 
 def head(label, title, intro, legend, extra=''):
@@ -80,10 +91,15 @@ def dress(s, bid, title, color, quiz=None):
             i = c['s'].pop()[0]; hide += f'#{i},.ss:has(>#{i}){{display:none!important}}'
         c['s'].append([f'sxq{c["n"]}', QUIZ]); qs += f'<script type="application/json" class="sx-qd" data-n="{c["n"]}">{J(q)}</script>'
     short = re.sub(r'^جمع[‌ ]?بندی\s+', '', title); ic = lambda p: f'<svg class="sx-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{p}"/></svg>'
-    top = (f'<section class="sx sx-cover ui" aria-label="جلد">{art(bid)}<div class="sx-tx"><div class="sx-br">{LOGO}<span>جمع‌بندی</span></div><div class="sx-tt" role="heading" aria-level="1">{short}</div><p class="sx-su">{d["sub"]}</p><button type="button" class="sx-go"></button></div></section>')
-    ui = ('<div class="sx sx-fb ui"><button type="button" class="sx-tb" aria-label="فهرست" aria-expanded="false">' + ic('M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01') + '</button><button type="button" class="sx-dt" hidden></button></div>'
-          f'<div class="sx sx-sc ui"></div><aside class="sx sx-dr ui" aria-label="فهرست و هایلایت‌ها"><div class="sx-dh"><button type="button" class="sx-hm" aria-label="رفتن به جلد">{LOGO}<span>{short}</span></button><button type="button" class="sx-ib sx-th"></button><button type="button" class="sx-ib sx-cl" aria-label="بستن">' + ic('M6 6l12 12M18 6 6 18') + '</button></div>'
-          '<div class="sx-tabs" role="tablist"><button type="button" role="tab" data-t="toc">فهرست</button><button type="button" role="tab" data-t="hl">هایلایت‌ها<i></i></button></div><div class="sx-pn"></div></aside>'
+    x = '<svg class="sx-xx" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+    fab = lambda c, t, p: f'<button type="button" class="sx-tb {c}" aria-label="{t}" aria-expanded="false">{ic(p)}{x}</button>'
+    top = (f'<section class="sx sx-cover ui" aria-label="جلد">{art(bid)}<div class="sx-tx"><div class="sx-br">{LOGO}<span>جمع‌بندی</span></div><div class="sx-tt" role="heading" aria-level="1">{short}</div><p class="sx-au">{author()}</p><p class="sx-su">{d["sub"]}</p>'
+           '<div class="sx-cb"><button type="button" class="sx-go" hidden></button><button type="button" class="sx-gt">فهرست' + ic('m6 9 6 6 6-6') + '</button></div></div></section>'
+           '<section class="sx sx-ct ui" aria-label="فهرست کتاب"><div class="sx-cw"><div class="sx-cn" role="heading" aria-level="2">فهرست</div><div class="sx-cl"></div></div></section>')
+    ui = ('<div class="sx sx-fb ui">' + fab('sx-tt1', 'فهرست', 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01') + '</div>'
+          '<div class="sx sx-fb sx-fr ui">' + fab('sx-tt2', 'هایلایت‌ها', 'm9.5 11.5-4 4V19H9l4-4M9.5 11.5 16.6 4.4a1.4 1.4 0 0 1 2 0l1.5 1.5a1.4 1.4 0 0 1 0 2L13 15M9.5 11.5 13 15M13 20.5h7.5') + '<button type="button" class="sx-dt" hidden></button></div>'
+          f'<div class="sx sx-sc ui"></div><aside class="sx sx-dr sx-dl ui" aria-label="فهرست"><div class="sx-dh"><button type="button" class="sx-hm" aria-label="رفتن به جلد">{LOGO}<span>{short}</span></button><button type="button" class="sx-ib sx-th"></button></div><div class="sx-pn"></div></aside>'
+          '<aside class="sx sx-dr sx-dg ui" aria-label="هایلایت‌ها"><div class="sx-dh"><div class="sx-hm"><span>هایلایت‌ها</span><i></i></div></div><div class="sx-pn"></div></aside>'
           '<div class="sx sx-hb ui" hidden>' + ''.join(f'<button type="button" class="sxc-{c}" data-h="{c}" aria-label="{t}"></button>' for c, t in zip('ygpbs', ('زرد', 'سبز', 'صورتی', 'بنفش', 'آبی'))) + '<button type="button" class="sx-x" data-h="x">پاک</button></div><div class="sx sx-to ui" role="status" hidden></div>')
     keep = {k: d[k] for k in ('id', 'p', 'cls', 'mcls', 'ch', 'sub')}
     mc = ' '.join(x for x in (d['mcls'], 'sx-m') if x)
