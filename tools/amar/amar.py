@@ -70,7 +70,12 @@ def start(n):
         sync(); d, c = done(), claims(); ok = ready()
         if n == 'next':
             free = [x for x in range(1, NCH + 1) if x not in d and x not in c]
-            if not free: print('فصل آزادی نمانده.'); return
+            if not free:
+                if len(d) == NCH and not os.path.exists(os.path.join(ROOT, R, 'final.done')):
+                    os.makedirs(W, exist_ok=True); ref('open', R + '/guide.bin', W)
+                    print('هر ۱۱ فصل منتشر شده. کار پایانی مانده: بخش «بعد از فصل ۱۱» در %s/GUIDE.md را انجام بده و آخرش فایل خالی %s/final.done را بساز و push کن.' % (W, R))
+                else: print('فصل آزادی نمانده' + ('؛ کار پایانی هم انجام شده.' if len(d) == NCH else ' (بقیه دست چت‌های دیگر است).'))
+                return
             free = [x for x in free if x in ok]
             if not free: print('فصل آزادی هست ولی متن وایس‌هایش هنوز آماده نشده؛ بعداً دوباره start next بزن.'); return
             m = free[0]
