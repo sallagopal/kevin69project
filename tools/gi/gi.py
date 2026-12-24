@@ -6,13 +6,14 @@
   shot N            ساخت محلی و عکس گوشی از سرفصل، وسط و جمع‌بندی فصل (‎/home/claude/gi-work/shot-*.jpg)
   publish N         فصل را قفل می‌کند، کل کتاب را از همهٔ فصل‌های آماده روی تازه‌ترین main می‌سازد و در کتابخونه می‌گذارد
   release N         پس دادن فصل رزروشده
+  rebuild           کل کتاب را از فصل‌های منتشرشده دوباره می‌سازد (بعد از تغییر skin.css یا build.py؛ اول خود تغییر را روی main بفرست) و نسخهٔ قفسهٔ جمع‌بندی (gi-sum) را هم تازه می‌کند
 """
 import glob, json, os, re, shutil, subprocess, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W = '/home/claude/gi-work'
 R = 'refs/gi-book'
 NCH = 16
-META = {'id': 'gi', 'title': 'گوارش و کبد', 'shelf': 'درسنامه و تست', 'color': '#0f6b5c', 'icon': 'stomach', 'path': 'gi.html'}
+META = {'id': 'gi', 'title': 'گوارش و کبد', 'shelf': 'درسنامه و تست', 'color': '#b9744f', 'icon': 'stomach', 'path': 'gi.html'}
 STALE = 8 * 3600
 fa = lambda s: str(s).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
 PY = sys.executable
@@ -138,6 +139,25 @@ def publish(n):
     raise RuntimeError('انتشار نشد؛ دوباره publish بزن')
 
 
+def rebuild():
+    neuro()
+    for k in range(8):
+        sync()
+        src = tempfile.mkdtemp(); os.makedirs(src + '/ch'); os.makedirs(src + '/fig')
+        for x in done():
+            u = tempfile.mkdtemp(); ref('open', '%s/ch/%02d.bin' % (R, x), u)
+            for f in os.listdir(u): shutil.copy(os.path.join(u, f), os.path.join(src, 'ch' if f.endswith('.gi') else 'fig', f))
+        out = os.path.join(tempfile.mkdtemp(), 'gi.html'); log = build(src, out)
+        m = re.search(r'(\d+) فصل، (\d+) تست', log); assert int(m.group(1)) == NCH, 'همهٔ فصل‌ها منتشر نشده‌اند'
+        meta = dict(META, sub='QB بازنویسی · ۱۶ فصل · %s تست' % fa(m.group(2)))
+        subprocess.run([PY, os.path.join(ROOT, 'tools/lock.py'), 'add-hidden', os.environ['REF_PIN'], out, json.dumps(meta, ensure_ascii=False)], check=True, cwd=ROOT)
+        subprocess.run([PY, os.path.join(ROOT, 'tools/sumcopy.py'), 'gi-sum'], check=True, cwd=ROOT)
+        if push('گوارش و کبد: ساخت دوبارهٔ کل کتاب'):
+            print('منتشر شد: کتاب «گوارش و کبد» و «جمع‌بندی گوارش و کبد» (دکمهٔ بروزرسانی کتابخونه)'); return
+        time.sleep(5 + k * 3)
+    raise RuntimeError('انتشار نشد؛ دوباره rebuild بزن')
+
+
 def release(n):
     sync(); c = os.path.join(ROOT, R, 'claim', '%02d' % n)
     if os.path.exists(c): os.remove(c); push('گوارش: فصل %d آزاد شد' % n)
@@ -147,4 +167,4 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if not a: sys.exit(__doc__)
     if a[0] != 'status' and not os.environ.get('REF_PIN'): sys.exit('REF_PIN را بده (رمز شخصی، در حافظه)')
-    {'status': status, 'start': lambda: start(a[1]), 'shot': lambda: shot(int(a[1])), 'publish': lambda: publish(int(a[1])), 'release': lambda: release(int(a[1]))}[a[0]]()
+    {'status': status, 'start': lambda: start(a[1]), 'shot': lambda: shot(int(a[1])), 'publish': lambda: publish(int(a[1])), 'release': lambda: release(int(a[1])), 'rebuild': rebuild}[a[0]]()

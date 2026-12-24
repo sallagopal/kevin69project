@@ -11,8 +11,8 @@ FA = lambda x: str(x).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸�
 PREFIX = 'gi-book:v1:'
 TITLE = 'گوارش و کبد'
 OPT = ['الف', 'ب', 'ج', 'د']
-SUMC = ['#0f8a74', '#d9603b', '#b8860b', '#2f86b8', '#8a5bd6', '#c2478a', '#5a8f3c', '#d98a1f']
-BRC = ['#0f8a74', '#d9603b', '#b8860b', '#7a5bd0']
+SUMC = ['#b9744f', '#5b7cc0', '#b58a2a', '#8a6fce', '#c2607a', '#4f93ad', '#a07f5c', '#7c88a6']   # بدون سبز؛ پوسته خودش کم‌رنگشان می‌کند
+BRC = ['#5b7cc0', '#b9744f', '#b58a2a', '#8a6fce']
 
 LAT = re.compile(r'(?<![A-Za-z0-9])((?:[0-9]+-(?=[A-Za-z]))?[0-9]*[A-Za-zµμαβγ][A-Za-z0-9µμαβγ%+\-/=.<>]*(?: [A-Za-z0-9µμαβγ%+\-/=.<>]+)*)')
 
@@ -304,10 +304,7 @@ def chapter(path, figs_dir):
     return n, ''.join(H), book, stats
 
 
-COVER_ART = ('<svg class="gi-art ui" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
-             '<path class="a1" d="M-20 46H318a26 26 0 0 1 0 52H92a26 26 0 0 0 0 52H318a26 26 0 0 1 0 52H92a26 26 0 0 0 0 52H430"/>'
-             '<path class="a2" d="M-20 62H318a10 10 0 0 1 0 20H92a42 42 0 0 0 0 84H318a10 10 0 0 1 0 20H92a42 42 0 0 0 0 84H430"/>'
-             '<circle class="a3" cx="344" cy="72" r="5"/><circle class="a3" cx="66" cy="176" r="5"/></svg>')
+COVER_ART = '<span class="gi-mono ui" aria-hidden="true">GI</span>'   # جلد فقط با حروف: «GI» توخالیِ بزرگ پشت عنوان
 
 
 def main():
@@ -318,8 +315,8 @@ def main():
     BOOK = [b for _, _, b, _ in built]
     tq = sum(s['q'] for *_, s in built); tn = sum(s['new'] for *_, s in built)
     td = sum(s['dam'] for *_, s in built); tf = sum(s['flow'] for *_, s in built)
-    cover = ('<header class="cover gi-cover">%s<div class="cv-in"><p class="cv-kick">Question Bank · بازنویسی</p><h1 class="cv-title">گوارش و کبد</h1>'
-             '<p class="cv-ed"><bdi dir="ltr">Harrison 2025 · Cecil 2022</bdi></p><p class="cv-sub">درسنامهٔ روان، دام‌ها، الگوریتم‌ها و تست با پاسخ تشریحی</p>'
+    cover = ('<header class="cover gi-cover">%s<div class="cv-in"><p class="cv-kick">GASTROENTEROLOGY · HEPATOLOGY</p><h1 class="cv-title">گوارش و کبد</h1>'
+             '<p class="cv-ed"><bdi dir="ltr">Harrison 2025 · Cecil 2022</bdi></p><p class="cv-sub">بازنویسی <bdi dir="ltr">Question Bank</bdi> با درسنامهٔ روان، دام‌ها، الگوریتم‌ها و تست با پاسخ تشریحی</p>'
              '<div class="cv-stats"><div><b>%s</b><span>فصل</span></div><div><b>%s</b><span>تست</span></div><div><b>%s</b><span>دام</span></div><div><b>%s</b><span>الگوریتم</span></div></div>'
              '</div></header>') % (COVER_ART, FA(len(built)) + (' از ۱۶' if len(built) < 16 else ''), FA(tq), FA(td), FA(tf))
     notes = ('<section class="notes"><details><summary>راهنمای کتاب</summary><div class="preface">'
@@ -347,6 +344,10 @@ def main():
     # «سؤال قبل از متن»: صورت سؤال و گزینه‌ها با همان چیدمان (خط آزمایش و کلمهٔ لاتین) می‌آیند، نه متن خام
     r1("p.textContent=plain(t.el.querySelector('.q-stem').textContent)", "p.innerHTML=t.el.querySelector('.q-stem').innerHTML")
     r1("li.textContent=plain(o.textContent);\n    li.addEventListener('click',function(){if(t.el.classList.contains('answered'))return;setAnswer(t,i)})", "li.innerHTML=o.innerHTML;\n    li.addEventListener('click',function(){if(t.el.classList.contains('answered'))return;setAnswer(t,i)})")
+    # تم: کتاب پیش‌فرض شب است؛ با آمدن پوستهٔ ۲ هر دستگاه یک بار روی شب می‌رود (خواستهٔ Salla، ۲۴ دسامبر ۲۰۲۶) و بعد انتخاب خود خواننده می‌ماند
+    r1('<html lang="fa" dir="rtl" data-theme="light">', '<html lang="fa" dir="rtl" data-theme="dark">')
+    r1("(function(){var t=S.theme||((window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light');applyTheme(t)})();",
+       "(function(){if(!load('skin2',0)){save('skin2',1);if(S.theme!=='dark'){S.theme='dark';save('theme','dark')}}applyTheme(S.theme||'dark')})();")
     # پوسته
     skin = open(os.path.join(HERE, 'skin.css'), encoding='utf8').read()
     k = o.index('</style>', o.index('<style id="lux">')) + len('</style>')

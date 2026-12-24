@@ -19,7 +19,7 @@ B = {
     'uro-sum': R('uro-atropine-2', 'جمع‌بندی ارولوژی', '#6a3fe0', 'kidney', 'ارولوژی آتروپین (بازنویسی)', 'sumwrap topic', ('wrap', 'chapter rw')),
     'inf-sum': R('infectious', 'جمع‌بندی عفونی', '#2e7d4f', 'microbe', 'بانک سؤال عفونی', 'sumwrap topic', ('wrap', 'chapter rw'), day=1),
     'eye-sum': R('ophthalmology', 'جمع‌بندی چشم', '#6f64e6', 'eye', 'تست تکمیلی چشم‌پزشکی', 'sumwrap topic', ('wrap', 'chapter')),
-    'gi-sum': R('gi', 'جمع‌بندی گوارش و کبد', '#0f6b5c', 'stomach', 'گوارش و کبد', 'topic sumtop', ('page', 'chapter')),
+    'gi-sum': R('gi', 'جمع‌بندی گوارش و کبد', '#b9744f', 'stomach', 'گوارش و کبد', 'topic sumtop', ('page', 'chapter')),
 }
 # کتاب‌های یکی‌شده: فصل‌های refs/ID هم داخل همین کتاب می‌آیند. n داخلی فصل‌های قبلی عوض نمی‌شود (هایلایت‌ها به آن بسته‌اند)؛
 # فصل‌های تازه با n+shift می‌آیند و order ترتیب و شمارهٔ دیده‌شده را می‌سازد (ترتیب خود کیوبی: تروما ۸ و فتق ۱۱).
