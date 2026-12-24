@@ -174,22 +174,30 @@ function text(){var o=['هایلایت‌های '+X.t];CH.forEach(function(c){if
 function copy(t){function old(){var a=D.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';D.body.appendChild(a);a.select();var ok=false;try{ok=D.execCommand('copy')}catch(e){}a.remove();return ok}
   return navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(t).then(function(){return true},old):Promise.resolve(old())}
 
-/* ---------- خودت رو بسنج: سؤال کوتاه، جواب یک‌کلمه‌ای، با ثبت «بلد بودم / نبودم» ---------- */
-var QD={};function hsh(t){var h=5381;for(var i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)}
-function quiz(n){var src=$('script.sx-qd[data-n="'+n+'"]');if(!src||QD[n])return;var Q=JSON.parse(src.textContent),c=chOf(n),el=D.createElement('section');QD[n]=1;el.className='sx-q ui';el.id='sxq'+n;
-  var V=j(':qz:'+n,{}),f='all',op={},ti=function(x){return '<svg viewBox="0 0 24 24"><path d="'+(x?'m5 12.5 4.5 4.5L19 7.5':'M6.5 6.5l11 11M17.5 6.5l-11 11')+'"/></svg>'};Q.forEach(function(q){q.k=hsh(q.q.replace(/<[^>]+>/g,''))});
-  function draw(){var y=0,x=0;Q.forEach(function(q){if(V[q.k]==='y')y++;else if(V[q.k]==='n')x++});var L=Q.filter(function(q){return f==='all'||(f==='n'?V[q.k]==='n':!V[q.k])}),ls=null,h='';
-    h='<h2>خودت رو بسنج <small>'+fa(Q.length)+' سؤال</small></h2><div class="sx-qp"><i style="width:'+y/Q.length*100+'%"></i><i style="width:'+x/Q.length*100+'%"></i></div><div class="sx-qf">'+[['all','همه'],['new','ندیده‌ها'],['n','بلد نبودم'+(x?' ('+fa(x)+')':'')]].map(function(b){return '<button type="button" data-f="'+b[0]+'" aria-pressed="'+(f===b[0])+'">'+b[1]+'</button>'}).join('')+'<button type="button" class="sx-e" data-f="ans">'+(op.all?'پنهان کردن جواب‌ها':'دیدن همهٔ جواب‌ها')+'</button></div>';
-    L.forEach(function(q){if(q.s!==ls){ls=q.s;var sc=c.s[q.s-1];if(sc)h+='<h3>'+sc[1]+'<button type="button" data-s="'+sc[0]+'">دیدن متن</button></h3>'}
-      h+='<div class="sx-qi'+(V[q.k]?' sx-'+V[q.k]:'')+(op.all||op[q.k]?' sx-ot':'')+'" data-k="'+q.k+'"><button type="button">'+q.q+'</button><div class="sx-qa"><b>'+q.a+(q.w?'<small>'+q.w+'</small>':'')+'</b><span><button type="button" data-v="n" aria-label="بلد نبودم">'+ti(0)+'</button><button type="button" data-v="y" aria-label="بلد بودم">'+ti(1)+'</button></span></div></div>'});
+/* ---------- خودت رو بسنج: سؤال کوتاه، جواب یک‌کلمه‌ای ----------
+   ID:qz:N = {t: زمان آخرین جواب، v: جواب‌های این دور، w: چند دور غلط زده}.
+   دور بعد (نیم ساعت بعد از آخرین جواب، یا وقتی همه را جواب داده و دوباره به فصل برگشته، یا با دکمهٔ «از نو») علامت‌ها پاک می‌شوند و غلط‌ها شمرده می‌مانند */
+var QD={},GAP=18e5,TM=['','یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه','ده'];function hsh(t){var h=5381;for(var i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)}
+function quiz(n,wake){if(QD[n])return QD[n](wake);var src=$('script.sx-qd[data-n="'+n+'"]');if(!src)return;var Q=JSON.parse(src.textContent),c=chOf(n),el=D.createElement('section');el.className='sx-q ui';el.id='sxq'+n;
+  var S=j(':qz:'+n,0),f='all',op={},ti=function(x){return '<svg viewBox="0 0 24 24"><path d="'+(x?'m5 12.5 4.5 4.5L19 7.5':'M6.5 6.5l11 11M17.5 6.5l-11 11')+'"/></svg>'};if(!S||!S.v||!S.w)S={t:0,v:{},w:{}};Q.forEach(function(q){q.k=hsh(q.q.replace(/<[^>]+>/g,''))});
+  function put(){s(':qz:'+n,JSON.stringify(S))}
+  function num(){var r={y:0,n:0,w:0};Q.forEach(function(q){var v=S.v[q.k];if(v)r[v]++;if(v==='n'||S.w[q.k])r.w++});return r}
+  function turn(){for(var k in S.v)if(S.v[k]==='n')S.w[k]=(S.w[k]||0)+1;S.v={};op={};f='all';put();draw()}
+  function draw(){var m=num(),L=Q.filter(function(q){return f==='all'||(f==='n'?S.v[q.k]==='n'||S.w[q.k]:!S.v[q.k])}),ls=null,h='';
+    h='<h2>خودت رو بسنج <small>'+fa(Q.length)+' سؤال</small></h2><div class="sx-qp"><i></i><i></i></div><div class="sx-qf">'+[['all','همه'],['new','ندیده‌ها'],['n','غلط‌ها<span></span>']].map(function(b){return '<button type="button" data-f="'+b[0]+'" aria-pressed="'+(f===b[0])+'">'+b[1]+'</button>'}).join('')+'<button type="button" data-f="re">از نو</button><button type="button" class="sx-e" data-f="ans">'+(op.all?'پنهان کردن جواب‌ها':'دیدن جواب‌ها')+'</button></div>';
+    L.forEach(function(q){var v=S.v[q.k],w=S.w[q.k];if(q.s!==ls){ls=q.s;var sc=c.s[q.s-1];if(sc)h+='<h3>'+sc[1]+'<button type="button" data-s="'+sc[0]+'">دیدن متن</button></h3>'}
+      h+='<div class="sx-qi'+(v?' sx-'+v:'')+(op.all||op[q.k]?' sx-ot':'')+'" data-k="'+q.k+'"><button type="button">'+q.q+(w?' <em>'+(TM[w]||fa(w))+' بار غلط زدی</em>':'')+'</button><div class="sx-qa"><b>'+q.a+(q.w?'<small>'+q.w+'</small>':'')+'</b><span><button type="button" data-v="n" aria-label="بلد نبودم">'+ti(0)+'</button><button type="button" data-v="y" aria-label="بلد بودم">'+ti(1)+'</button></span></div></div>'});
     el.classList.toggle('sx-ra',!!op.all);
-    if(!L.length)h+='<p class="sx-he">'+(f==='n'?'سؤالی نمونده که بلد نباشی.':'همهٔ سؤال‌ها رو دیدی.')+'</p>';el.innerHTML=h}
+    if(!L.length)h+='<p class="sx-he">'+(f==='n'?'سؤال غلطی نداری.':'همهٔ سؤال‌ها رو جواب دادی.')+'</p>';el.innerHTML=h;bar(m)}
+  function bar(m){var p=$$('.sx-qp i',el);p[0].style.width=m.y/Q.length*100+'%';p[1].style.width=m.n/Q.length*100+'%';$('[data-f="n"] span',el).textContent=m.w?' ('+fa(m.w)+')':'';$('[data-f="re"]',el).hidden=!(m.y+m.n)}
   draw();el.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var i=b.closest('.sx-qi');
-    if(b.dataset.f){var t=b.dataset.f;if(t==='ans')op=op.all?{}:{all:1};else f=t;draw();return}
+    if(b.dataset.f){var t=b.dataset.f;if(t==='re'){turn();to(el);return}if(t==='ans')op=op.all?{}:{all:1};else f=t;draw();return}
     if(b.dataset.s){to(D.getElementById(b.dataset.s));return}if(!i)return;var k=i.dataset.k;
-    if(b.dataset.v){V[k]=V[k]===b.dataset.v?undefined:b.dataset.v;s(':qz:'+n,JSON.stringify(V));i.classList.toggle('sx-y',V[k]==='y');i.classList.toggle('sx-n',V[k]==='n');var a=0,z=0;Q.forEach(function(q){if(V[q.k]==='y')a++;else if(V[q.k]==='n')z++});var p=$$('.sx-qp i',el);p[0].style.width=a/Q.length*100+'%';p[1].style.width=z/Q.length*100+'%';return}
+    if(b.dataset.v){if(S.v[k]===b.dataset.v)delete S.v[k];else S.v[k]=b.dataset.v;S.t=Date.now();put();i.classList.toggle('sx-y',S.v[k]==='y');i.classList.toggle('sx-n',S.v[k]==='n');bar(num());return}
     op[k]=i.classList.toggle('sx-ot')});
-  A[n].insertBefore(el,$(':scope>.pn,:scope>.k-pn',A[n]))}
+  A[n].insertBefore(el,$(':scope>.pn,:scope>.k-pn',A[n]));
+  (QD[n]=function(wake){var m=num(),d=m.y+m.n;if(d&&(Date.now()-S.t>GAP||(!wake&&d===Q.length)))turn()})()}
+D.addEventListener('visibilitychange',function(){if(!D.hidden&&cur)quiz(cur,1)});
 
 /* ---------- کلیک‌های داخل متن ---------- */
 D.addEventListener('click',function(e){var t=e.target,x;if(!t.closest)return;

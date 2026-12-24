@@ -113,6 +113,7 @@ mark.sx-hl.sx-fl{animation:sxf 1.5s ease-out}@keyframes sxf{0%,45%{box-shadow:0 
 .sx-qi{border-bottom:1px solid var(--sl);position:relative}
 .sx-q .sx-qi>button{display:block;width:100%;padding:10px 16px 10px 2px;text-align:right}
 .sx-qi::before{content:"";position:absolute;right:0;top:21px;width:7px;height:7px;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--sm)}.sx-qi.sx-y::before{background:#34b384;box-shadow:none}.sx-qi.sx-n::before{background:#e2685c;box-shadow:none}
+.sx-qi em{font-style:normal;font-size:12px;color:#e2685c;white-space:nowrap;margin-inline-start:6px}html.light .sx-qi em{color:#b23a30}.sx-qf button[hidden]{display:none!important}
 .sx-qa{display:none;padding:0 16px 11px 2px;align-items:flex-end;justify-content:space-between;gap:12px}.sx-qi.sx-ot .sx-qa{display:flex}
 .sx-qa b{font-weight:900;font-size:16.5px;color:var(--ac);line-height:1.7}.sx-qa b small{display:block;font-weight:400;font-size:13.5px;color:var(--sm)}
 .sx-qa span{display:flex;gap:6px;flex:none}.sx-q .sx-qa button{width:38px;height:38px;border-radius:99px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--sl);color:var(--sm)}.sx-qa svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}

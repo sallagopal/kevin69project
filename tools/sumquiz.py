@@ -116,6 +116,11 @@ def plainmd(x):
     return re.sub(r'\n\s*\n+', '\n', re.sub(r'[ \t\u2066-\u2069]+', ' ', x)).strip()
 
 
+def span(L):
+    """تعداد سؤال به اندازهٔ حجم متن فصل (نویسه): فصل کوتاه ۸ تا ۱۱، فصل میانه حدود ۲۰، بزرگ‌ترین فصل‌ها ۴۰"""
+    hi = min(40, round(5 + L / 550)); return max(3, round(hi * .6)), hi
+
+
 def chapter(d, n):
     import sumshell
     c = next((c for c in d['ch'] if c['n'] == n), None)
@@ -126,12 +131,13 @@ def chapter(d, n):
         t = plainmd(x[x.rindex('<', 0, pos[k]):x.rindex('<', 0, pos[k + 1]) if k + 1 < len(c['s']) else pos[k + 1]])
         if s in L: o += [f'## {L.index(s) + 1}. {sumshell.plain(s[1])}', t, '']
         else: old = t
+    size = len('\n'.join(o))
     if old: o += ['## سؤال‌های کوتاه نسخهٔ قبلی (خوب‌هایش را نگه دار)', old]
-    return c, L, '\n'.join(o)
+    return c, L, '\n'.join(o), span(size)
 
 
 def check(i, n, quiet=False):
-    f = f'{WORK}/{i}/{n}.txt'; S = json.load(open(f'{WORK}/{i}/.sec-{n}.json', encoding='utf8'))
+    f = f'{WORK}/{i}/{n}.txt'; M = json.load(open(f'{WORK}/{i}/.sec-{n}.json', encoding='utf8')); S, lo, hi = M['s'], M['lo'], M['hi']
     if not os.path.exists(f): sys.exit(f'فایل {f} نیست')
     Q, bad = parse(open(f, encoding='utf8').read()); err = list(bad); warn = []; seen = {}
     for q in Q:
@@ -141,14 +147,14 @@ def check(i, n, quiet=False):
         elif w(p[1]) > 7: warn.append(f'خط {ln}: جواب {w(p[1])} کلمه‌ای؛ کوتاه‌تر یا دو سؤال')
         if w(p[0]) > 24: warn.append(f'خط {ln}: سؤال {w(p[0])} کلمه است')
         if re.search(r'(سؤال|سوال|س) ?[۰-۹]+', p[0] + ' ' + p[1]): err.append(f'خط {ln}: شمارهٔ سؤال کتاب نباید بیاید')
+        if p[1].strip('. ') in ('نه', 'بله', 'آره', 'خیر'): warn.append(f'خط {ln}: جواب بله یا نه است؛ سؤال را طوری بنویس که خود نکته جواب شود')
         k = re.sub(r'[\s\u200c؟*]', '', p[0])
         if k in seen: err.append(f'خط {ln}: تکرار خط {seen[k]}')
         seen[k] = ln
     cnt = [sum(q['s'] == k for q in Q) for k in range(1, len(S) + 1)]
     for k, c in enumerate(cnt, 1):
-        if c < 2: err.append(f'بخش {k} ({S[k - 1]}) فقط {c} سؤال دارد؛ دست‌کم ۲')
-    need = max(12, 3 * len(S))
-    if len(Q) < need: err.append(f'{len(Q)} سؤال کم است؛ دست‌کم {need}')
+        if not c: warn.append(f'بخش {k} ({S[k - 1]}) سؤالی ندارد؛ فقط اگر واقعاً نکتهٔ پرسیدنی ندارد همین‌طور بماند')
+    if not lo <= len(Q) <= hi: err.append(f'{len(Q)} سؤال برای حجم این فصل ' + ('کم' if len(Q) < lo else 'زیاد') + f' است؛ {lo} تا {hi}. ' + ('' if len(Q) < lo else 'بدیهی‌ها و کم‌اهمیت‌ها را بردار'))
     if [q['s'] for q in Q] != sorted(q['s'] for q in Q): err.append('بخش‌ها باید به ترتیب خود فصل باشند')
     for x in warn[:15]: print('بهتر است:', x)
     if err: print('\n'.join(err)); sys.exit('ذخیره نشد؛ اول این‌ها را درست کن')
@@ -197,9 +203,9 @@ def main(a):
             open(f'{w}/b/{i}/{got[0]}.claim', 'w').write(f'{int(time.time())} {k}'); return f'{i}: رزرو {got[0]}'
         retry(BR, f, [f'/b/{i}/'])
         if not got: return print('فصل آزادی نمانده. اگر status نشان می‌دهد همه آماده‌اند، کار این کتاب تمام است.')
-        n = got[0]; c, L, t = chapter(d, n); import sumshell
-        open(f'{WORK}/{i}/read/{n}.md', 'w', encoding='utf8').write(t); json.dump([sumshell.plain(s[1]) for s in L], open(f'{WORK}/{i}/.sec-{n}.json', 'w', encoding='utf8'), ensure_ascii=False)
-        return print(f"فصل {n} ({c['l']}: {c['t']}) مال این چت شد. {len(L)} بخش، دست‌کم {max(12, 3 * len(L))} سؤال.\nبخوان: {WORK}/{i}/read/{n}.md\nبنویس: {WORK}/{i}/{n}.txt")
+        n = got[0]; c, L, t, (lo, hi) = chapter(d, n); import sumshell
+        open(f'{WORK}/{i}/read/{n}.md', 'w', encoding='utf8').write(t); json.dump(dict(s=[sumshell.plain(s[1]) for s in L], lo=lo, hi=hi), open(f'{WORK}/{i}/.sec-{n}.json', 'w', encoding='utf8'), ensure_ascii=False)
+        return print(f"فصل {n} ({c['l']}: {c['t']}) مال این چت شد. {len(L)} بخش، {lo} تا {hi} سؤال.\nبخوان: {WORK}/{i}/read/{n}.md\nبنویس: {WORK}/{i}/{n}.txt")
     n = int(en(a[2])); f0 = f'{WORK}/{i}/{n}.txt'
     if cmd == 'check': check(i, n)
     elif cmd == 'view':
