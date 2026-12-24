@@ -17,16 +17,16 @@
     {
       "id": "surgery",
       "title": "جراحی لارنس",
-      "sub": "ویرایش ۲۰۲۵ · ۱۴ فصل",
+      "sub": "ویرایش ۲۰۲۵ · ۱۶ فصل",
       "shelf": "درسنامه و تست",
       "color": "#b5452f",
       "icon": "scalpel",
       "path": "surgery-lawrence.html",
       "enc": 1,
       "file": "surgery.bin",
-      "v": 10,
+      "v": 11,
       "z": 1,
-      "k": "isu0BfdXX5Vdhs4HUPkzS98G2HjlC4rdxWw2dDY63FdrCP5CJSfITVSV5ZsuKVfFQ5whomv3mDXCrFU5"
+      "k": "b33r0D2H7CWD3KvDjc8s/HJyN025b8zbDghK6DB/+VNHV7TawU5ZJI65tX0hUSQIpODSEYQUXXBCKh2V"
     },
     {
       "id": "neuro",
@@ -731,7 +731,7 @@
     {
       "id": "surg-sum",
       "title": "جمع‌بندی جراحی",
-      "sub": "هر ۱۴ فصل",
+      "sub": "هر ۱۶ فصل",
       "shelf": "درسنامه و تست",
       "color": "#b5452f",
       "icon": "scalpel",
@@ -739,8 +739,8 @@
       "enc": 1,
       "file": "surg-sum.bin",
       "z": 1,
-      "k": "XmlStm4PF2pkR2OO9lQgr0/9SRPRtE7C62+CHqiGpv9MYQKzBLPUJGGAmUuSBx05lYvTRUMFWDP9eBFN",
-      "v": 3
+      "k": "a8hy6UpCU7QtDE/vQOJrViE3+RevxihZB8vd54Zygi7G9veYs3zeQ4vLIrNZKyHWACyVblaikm5Ig0H+",
+      "v": 4
     },
     {
       "id": "neuro-sum",
