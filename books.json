@@ -797,6 +797,19 @@
       "z": 1,
       "k": "nw7VgrUl9a5UbSXE3Dqx8wXJ8pklW0dhN3FRyjpJUNaUyHtKB3ux7ZVTls+k6Lx1zNSL/TR/X+ucTqew",
       "v": 4
+    },
+    {
+      "id": "amar",
+      "title": "آمار پزشکی",
+      "shelf": "درسنامه و تست",
+      "color": "#232a63",
+      "icon": "chart",
+      "path": "amar.html",
+      "sub": "درس و تست با وایس · ۱ فصل از ۱۱ · ۴ تست",
+      "enc": 1,
+      "file": "amar.bin",
+      "z": 1,
+      "k": "jvqOROnTXkCCYajd4vciXjXoHJRLFZTwtE7gwSkcUIlrldhPY+tq7fD20ny95vURWKlkr3FHjjRgNiRC"
     }
   ],
   "lock": {
