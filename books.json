@@ -816,28 +816,29 @@
       "id": "gi",
       "title": "گوارش و کبد",
       "shelf": "درسنامه و تست",
-      "color": "#0f6b5c",
+      "color": "#b9744f",
       "icon": "stomach",
       "path": "gi.html",
       "sub": "QB بازنویسی · ۱۶ فصل · ۶۸۱ تست",
       "enc": 1,
       "file": "h-2d4d1e839f42.bin",
       "z": 1,
-      "k": "D8i7gcqTZfytNX+7sIAOX4a3ogi3PejD0xjb/kUN2PvKl8qIMHBn8rAhXCdrNRz4QXfW08+7a87t0vNr",
-      "v": 18
+      "k": "WDrphQXXgRsdNYMmNLt0iA+JNrw4CDHcFEPNCDz8ooyULWeGpxoUTWW/4QWPt72J5WbpBByPiSefHwnf",
+      "v": 19
     },
     {
       "id": "gi-sum",
       "title": "جمع‌بندی گوارش و کبد",
       "sub": "هر ۱۶ فصل",
       "shelf": "درسنامه و تست",
-      "color": "#0f6b5c",
+      "color": "#b9744f",
       "icon": "stomach",
       "path": "gi-summary.html",
       "enc": 1,
       "file": "h-f8bc14a2c923.bin",
       "z": 1,
-      "k": "f0KsOP0NmbIgx9wU4kwgCDaTdamlQZ+lwlbCpzwgvltWJlfSqQAWfmNRqU+pSlpIhQDHY8DK3lkXh77z"
+      "k": "fbQGfsmKKKqLmTfOhbRJw+MQuGROAI3s3HbwGVLgGdgLfGCxXYnFM5Xzgpyi3zh79NgDZc4AX9ZxD2lC",
+      "v": 2
     }
   ],
   "lock": {
