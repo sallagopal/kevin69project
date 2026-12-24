@@ -16,6 +16,7 @@ rd = lambda f: open(os.path.join(DIR, f), encoding='utf8').read()
 plain = lambda s: re.sub(r'\s+', ' ', re.sub('<[^>]+>', '', s)).strip()
 LOGO = '<svg class="sx-lo" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 4.5H6l6 7.5-6 7.5h11.5"/><circle cx="17.6" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>'
 QUIZ = 'خودت رو بسنج'
+isquiz = lambda t: plain(t).startswith(QUIZ)  # گوارش عنوان بلندتری دارد: «خودت رو بسنج: سرنخ رو ببین، …»
 
 
 def element(s, i):
@@ -87,7 +88,7 @@ def dress(s, bid, title, color, quiz=None):
     for c in ch:
         q = (quiz or {}).get(c['n'])
         if not q: continue
-        if plain(c['s'][-1][1]) == QUIZ:  # نسخهٔ کوتاه قبلی پنهان می‌شود (پاک نمی‌شود)
+        if isquiz(c['s'][-1][1]):  # نسخهٔ کوتاه قبلی پنهان می‌شود (پاک نمی‌شود)
             i = c['s'].pop()[0]; hide += f'#{i},.ss:has(>#{i}){{display:none!important}}'
         c['s'].append([f'sxq{c["n"]}', QUIZ]); qs += f'<script type="application/json" class="sx-qd" data-n="{c["n"]}">{J(q)}</script>'
     short = re.sub(r'^جمع[‌ ]?بندی\s+', '', title); ic = lambda p: f'<svg class="sx-i" viewBox="0 0 24 24" aria-hidden="true"><path d="{p}"/></svg>'

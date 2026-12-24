@@ -16,7 +16,6 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE);
 BR, WORK, STALE = 'quiz', '/home/claude/quiz', 3 * 3600
 en = lambda s: str(s).translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹', '0123456789'))
 fa = lambda s: str(s).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
-QUIZ = 'خودت رو بسنج'
 
 
 def git(*c, cwd=ROOT, check=True):
@@ -125,7 +124,7 @@ def chapter(d, n):
     import sumshell
     c = next((c for c in d['ch'] if c['n'] == n), None)
     if not c: sys.exit(f'فصل {n} در این کتاب نیست')
-    a = d['arts']; x = sumshell.element(a, a.rindex('<article', 0, a.index(f'id="{d["p"]}{n}"'))); L = [s for s in c['s'] if sumshell.plain(s[1]) != QUIZ]; old = ''
+    a = d['arts']; x = sumshell.element(a, a.rindex('<article', 0, a.index(f'id="{d["p"]}{n}"'))); L = [s for s in c['s'] if not sumshell.isquiz(s[1])]; old = ''
     pos = [x.index(f'id="{s[0]}"') for s in c['s']] + [len(x)]; o = [f'# فصل {c["l"]}: {c["t"]}', '']
     for k, s in enumerate(c['s']):
         t = plainmd(x[x.rindex('<', 0, pos[k]):x.rindex('<', 0, pos[k + 1]) if k + 1 < len(c['s']) else pos[k + 1]])
