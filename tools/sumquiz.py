@@ -170,9 +170,13 @@ def tok(i):
 
 
 def build(i):
-    fetch('main'); m = next(b for b in json.loads(git('show', 'FETCH_HEAD:books.json').stdout)['books'] if b['id'] == i)
-    def f(w): subprocess.run([sys.executable, w + '/tools/sumshell.py', i], check=True, env=os.environ); return f'{i}: خودت رو بسنج'
-    retry('main', f, ['/tools/*.py', '/tools/sumshell/', '/refs/author.bin', '/books.json', '/books/' + m['file']]); print('کتاب با سؤال‌های تازه منتشر شد')
+    import sumcopy
+    fetch('main'); L = json.loads(git('show', 'FETCH_HEAD:books.json').stdout)['books']; m = next(b for b in L if b['id'] == i); src = sumcopy.B.get(i, {}).get('src'); own = [b['file'] for b in L if b['id'] == src]
+    def f(w):
+        subprocess.run([sys.executable, w + '/tools/sumshell.py', i], check=True, env=os.environ)
+        if own: subprocess.run([sys.executable, w + '/tools/inquiz.py', i], check=True, env=os.environ)  # همان سؤال‌ها داخل جمع‌بندیِ خود کتاب
+        return f'{i}: خودت رو بسنج'
+    retry('main', f, ['/tools/*.py', '/tools/sumshell/', '/refs/author.bin', '/refs/share.bin', '/exams/books.json', '/books.json', '/books/' + m['file'], *('/books/' + x for x in own)]); print('کتاب با سؤال‌های تازه منتشر شد')
 
 
 def main(a):

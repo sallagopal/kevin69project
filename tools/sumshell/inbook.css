@@ -1,0 +1,20 @@
+/* «خودت رو بسنج» داخل جمع‌بندیِ خود کتاب‌ها (tools/inquiz.py). همهٔ نام‌ها با iq شروع می‌شوند؛ رنگ نوشته از خود کتاب می‌آید و --iqb رنگ همان کتاب است */
+/* پیمایش نرمِ خود صفحه با «نگه داشتن جای مطالعه» کتاب نمی‌سازد: بعد از هر به‌روزرسانی، جای خواننده در جراحی گم می‌شد */
+html{scroll-behavior:auto!important}
+.iq{--iqm:color-mix(in srgb,currentColor 66%,transparent);--iql:color-mix(in srgb,currentColor 17%,transparent);--iqa:color-mix(in oklab,var(--iqb) 76%,#26241f);--iqr:#b23a30;margin:26px 0 12px;padding:18px 4px 0;border-top:1px solid var(--iql);font:400 15.5px/1.85 Estedad,Tahoma,sans-serif;direction:rtl;text-align:right;scroll-margin-top:14px;column-span:all}
+html[data-theme="dark"] .iq,html[data-theme="dark"] .iq-go{--iqa:color-mix(in oklab,var(--iqb) 52%,#f3eee2);--iqr:#e2685c}
+.iq *{box-sizing:border-box}.iq button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}.iq [hidden]{display:none!important}
+.iq button:focus-visible,.iq-go:focus-visible{outline:1.5px solid var(--iqa);outline-offset:2px}
+.iq-h{display:flex;align-items:baseline;gap:9px;font-weight:900;font-size:21px;line-height:1.6}.iq-h small{font-weight:400;font-size:13px;color:var(--iqm)}
+.iq-p{height:3px;border-radius:3px;background:var(--iql);margin:12px 0 10px;display:flex;overflow:hidden}.iq-p i{background:#34b384;transition:width .3s}.iq-p i+i{background:#e2685c}
+.iq-f{display:flex;flex-wrap:wrap;gap:4px 18px;padding:8px 0;font-size:13.5px}.iq .iq-f button{padding:5px 0;color:var(--iqm)}.iq .iq-f button[aria-pressed=true]{color:inherit;font-weight:700;box-shadow:0 2px 0 var(--iqa)}.iq .iq-f .iq-e{margin-inline-start:auto}
+.iq-s{display:flex;align-items:center;gap:10px;margin:20px 0 4px;font-weight:700;font-size:14px;line-height:1.7}.iq-s span,.iq-x{color:var(--iqa)}.iq .iq-s button{flex:none;margin-inline-start:auto;font-weight:400;font-size:12.5px;color:var(--iqm);padding:6px 0}
+.iq-i{border-bottom:1px solid var(--iql);position:relative}.iq .iq-i>button{display:block;width:100%;padding:10px 16px 10px 2px;text-align:right}
+.iq-i::before{content:"";position:absolute;right:0;top:21px;width:7px;height:7px;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--iqm)}.iq-i.iq-y::before{background:#34b384;box-shadow:none}.iq-i.iq-n::before{background:#e2685c;box-shadow:none}
+.iq-i em{font-style:normal;font-size:12px;color:var(--iqr);white-space:nowrap;margin-inline-start:6px}.iq-b{font-weight:700}
+.iq-a{display:none;padding:0 16px 11px 2px;align-items:flex-end;justify-content:space-between;gap:12px}.iq-i.iq-o .iq-a{display:flex}
+.iq-w{font-weight:900;font-size:16.5px;line-height:1.7}.iq-w small{display:block;font-weight:400;font-size:13.5px;color:var(--iqm)}
+.iq-v{display:flex;gap:6px;flex:none}.iq .iq-v button{width:38px;height:38px;border-radius:99px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--iql);color:var(--iqm)}.iq-v svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.iq .iq-y [data-v=y]{background:#34b384;color:#06120d}.iq .iq-n [data-v=n]{background:#e2685c;color:#1b0705}
+.iq-all .iq-v{display:none}.iq.iq-all .iq-i>button{padding-bottom:3px}.iq-0{color:var(--iqm);text-align:center;padding:30px 12px}
+.iq-go{--iqa:color-mix(in oklab,var(--iqb) 76%,#26241f);display:block;width:fit-content;margin:12px 0 2px;padding:6px 16px;border:1px solid color-mix(in srgb,var(--iqb) 55%,transparent);border-radius:99px;font:700 14px/1.9 Estedad,Tahoma,sans-serif;color:var(--iqa)!important;text-decoration:none!important}

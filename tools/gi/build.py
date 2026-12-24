@@ -309,7 +309,7 @@ COVER_ART = '<span class="gi-mono ui" aria-hidden="true">GI</span>'   # جلد �
 
 def main():
     neuro, src, dst = sys.argv[1:4]
-    n = open(neuro, encoding='utf8').read()
+    n = open(neuro, encoding='utf8').read(); n = re.sub(r'<!--iq-->.*?<!--/iq-->', '', n, flags=re.S)
     chs = sorted(glob.glob(os.path.join(src, 'ch', '[0-9][0-9].gi')))
     built = [chapter(p, src) for p in chs]
     BOOK = [b for _, _, b, _ in built]

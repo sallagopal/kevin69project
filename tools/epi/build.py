@@ -314,7 +314,7 @@ COVER_ART = ('<svg class="gi-art ui" viewBox="0 0 400 300" preserveAspectRatio="
 
 def main():
     neuro, src, dst = sys.argv[1:4]
-    n = open(neuro, encoding='utf8').read()
+    n = open(neuro, encoding='utf8').read(); n = re.sub(r'<!--iq-->.*?<!--/iq-->', '', n, flags=re.S)
     chs = sorted(glob.glob(os.path.join(src, 'ch', '[0-9][0-9].gi')))
     built = [chapter(p, src) for p in chs]
     BOOK = [b for _, _, b, _ in built]

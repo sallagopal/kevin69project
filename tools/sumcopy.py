@@ -90,7 +90,7 @@ def styles(s):
 
 
 def make(i, read):
-    c = B[i]; s = read(c['src'])
+    c = B[i]; s = re.sub(r'<!--iq-->.*?<!--/iq-->', '', read(c['src']), flags=re.S)  # «خودت رو بسنج» را پوستهٔ مشترک می‌گذارد، نه این (inquiz.py)
     book = json.JSONDecoder().raw_decode(s, s.index('window.BOOK=') + 12)[0]
     heads = list(re.finditer(rf'<section class="{c["sec"]}" id="([^"]+)">', s))
     secs = {m[1]: element(s, m.start()) for m in heads}
@@ -240,6 +240,7 @@ def main(a):
             lock.write_book(k, lock.prepare(f, path), look(i)[1])
         if hid: lock.put_hidden(d, prv, cat)
         lock.save(d); print(i, n, 'فصل ساخته شد')
+    if not out: import inquiz; inquiz.main(list(a) or list(B))  # همان سؤال‌ها داخل جمع‌بندیِ خود کتاب
 
 
 if __name__ == '__main__': main(sys.argv[1:])

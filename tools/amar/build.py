@@ -512,7 +512,7 @@ document.addEventListener('click',function(e){
 
 def main():
     neuro, src, dst = sys.argv[1:4]
-    n = open(neuro, encoding='utf8').read()
+    n = open(neuro, encoding='utf8').read(); n = re.sub(r'<!--iq-->.*?<!--/iq-->', '', n, flags=re.S)
     vj = json.load(open(os.path.join(src, 'voices.json'), encoding='utf8'))
     VOICES.update(vj['v'])
     chs = sorted(glob.glob(os.path.join(src, 'ch', '[0-9][0-9].am')))
