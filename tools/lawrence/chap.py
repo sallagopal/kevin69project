@@ -141,12 +141,13 @@ class Chapter:
             if m: cur = {'S': bool(m.group(1)), 'n': int(m.group(2)), 't': m.group(3), 'L': []}; s.T.append(cur); continue
             if cur: cur['L'].append(l)
         s.id = s.m['id']; s.n = s.id[1:]
-        s.rng = random.Random(s.id); s.last = []; s.cnt = [0] * 4
+        s.rng = random.Random(s.id); s.last = []; s.cnt = [0] * 4; s.key = [0] * 4; s.show = 0; s.vol = []
     def slot(s):
         c = [i for i in range(4) if not (len(s.last) > 1 and s.last[-1] == s.last[-2] == i)]
         mn = min(s.cnt[i] for i in c); i = s.rng.choice([i for i in c if s.cnt[i] <= mn + 1]); s.last.append(i); s.cnt[i] += 1; return i
-    def question(s, head, L):   # Q2 یا Q2= (ترتیب ثابت) + برچسب زنجیره
-        m = re.match(r'Q([123])(=?)\s*(.*)', head); lv = int(m.group(1)); tw = m.group(3).strip()
+    # Q2 یا Q2= (ترتیب ثابت) + برچسب زنجیره. Q2x = کنار گذاشته: در کتاب نمی‌آید ولی id و ترتیب گزینهٔ بقیه عوض نمی‌شود (جواب‌های ذخیره‌شده سر جایشان می‌مانند)
+    def question(s, head, L):
+        m = re.match(r'Q([123])(=?)x?\s*(.*)', head); lv = int(m.group(1)); tw = m.group(3).strip(); drop = bool(re.match(r'Q[123]=?x', head))
         s.qn += 1; qid = '%s-q%d' % (s.id, s.qn); opts = []; op = []; stem = []
         for l in L:
             if l[:2] in ('+ ', '- '): a, b = split2(l[2:]); opts.append([a, l[0] == '+', b])
@@ -156,8 +157,9 @@ class Chapter:
         if not m.group(2):
             good = next(o for o in opts if o[1]); bad = [o for o in opts if not o[1]]; s.rng.shuffle(bad); k = s.slot(); bad.insert(k, good); opts = bad
         else: k = next(i for i, o in enumerate(opts) if o[1]); s.last.append(k); s.cnt[k] += 1
-        s.Q.append((qid, lv, k + 1, ' '.join(stem)))
-        h = '<div class="q" data-a="%d" data-l="%d"%s id="%s"><div class="qh"><span class="qn">تست %s</span><span class="lvl l%d">%s</span>%s<button aria-label="نشان‌دار کردن این تست" aria-pressed="false" class="star ui" title="نشان‌دار کردن" type="button"></button></div>\n' % (k + 1, lv, ' data-twin="%s"' % inl(tw) if tw else '', qid, fa(s.qn), lv, LV[lv], '<span class="twin">%s</span>' % inl(tw) if tw else '')
+        if drop: return ''
+        s.show += 1; s.key[k] += 1; s.Q.append((qid, lv, k + 1, ' '.join(stem)))
+        h = '<div class="q" data-a="%d" data-l="%d"%s id="%s"><div class="qh"><span class="qn">تست %s</span><span class="lvl l%d">%s</span>%s<button aria-label="نشان‌دار کردن این تست" aria-pressed="false" class="star ui" title="نشان‌دار کردن" type="button"></button></div>\n' % (k + 1, lv, ' data-twin="%s"' % inl(tw) if tw else '', qid, fa(s.show), lv, LV[lv], '<span class="twin">%s</span>' % inl(tw) if tw else '')
         h += '<p class="stem">%s</p>\n<ol class="opts">\n' % inl(' '.join(stem)) + ''.join('<li>%s</li>\n' % inl(o[0]) for o in opts) + '</ol>\n'
         h += '<button class="show">جواب و توضیح</button><div class="ans"><p class="key">جواب: گزینهٔ %s</p><ul>\n' % fa(k + 1)
         h += ''.join('<li><b>%s%s:</b> %s</li>\n' % (fa(i + 1), ' (جواب)' if o[1] else '', inl(o[2])) for i, o in enumerate(opts)) + '</ul>\n'
@@ -165,7 +167,7 @@ class Chapter:
     def topic(s, T):
         sid = '%s-s%d' % (s.id, T['n']); L = T['L']; qs = []; body = []; i = 0; q0 = s.qn
         while i < len(L):
-            if re.match(r'Q[123]=?(\s|$)', L[i]):
+            if re.match(r'Q[123]=?x?(\s|$)', L[i]):
                 j = i + 1
                 while j < len(L) and L[j].strip(): j += 1
                 qs.append((L[i], L[i + 1:j])); i = j
@@ -178,10 +180,12 @@ class Chapter:
         for h, P in parts:
             if h is None: r = Body(s.fig).run(P); o += [r] if r else []; continue
             t, *pre = [x.strip() for x in h.split('|')]; hid = '%s-h%d' % (sid, len(subs) + 1); subs.append({'id': hid, 't': inl(t)})
-            pa = ' data-pre="%s"' % ' '.join('%s-q%d' % (s.id, q0 + int(x)) for x in pre[0].split()) if pre else ''
+            pre = [x for x in (pre[0].split() if pre else []) if not re.match(r'Q[123]=?x', qs[int(x) - 1][0])]
+            pa = ' data-pre="%s"' % ' '.join('%s-q%d' % (s.id, q0 + int(x)) for x in pre) if pre else ''
             o.append('<h3%s id="%s">%s</h3>\n%s<div class="ckp ui" data-s="%s"></div>' % (pa, hid, inl(t), Body(s.fig).run(P), hid))
-        Q = [s.question(a, b) for a, b in qs]; h = '<section class="card topic" id="%s">\n<h2><span class="n">%s</span>%s</h2>\n<div class="blk">%s</div>' % (sid, fa(T['n']), inl(T['t']), '\n'.join(o))
+        Q = [q for q in [s.question(a, b) for a, b in qs] if q]; h = '<section class="card topic" id="%s">\n<h2><span class="n">%s</span>%s</h2>\n<div class="blk">%s</div>' % (sid, fa(T['n']), inl(T['t']), '\n'.join(o))
         if Q: h += '%s<div class="tests">%s<div class="qgrid">%s</div></div>' % ('\n', '' if 'زنجیره' in T['t'] else '<div class="tests-h">تست‌های مبحث %s</div>' % fa(T['n']), ''.join(Q))
+        if Q and 'زنجیره' not in T['t']: s.vol.append((len(plain('\n'.join(o))), len(Q)))
         s.B['topics'].append({'id': sid, 't': inl(T['t']), 'c': len(Q), 's': subs})
         return h + '\n</section>'
     def summary(s, T):   # %% عنوان | شماره مبحث‌ها ؛ CASE ، ASK ، + / -
@@ -215,7 +219,7 @@ class Chapter:
         return h + '\n'.join(o) + '\n</section>\n<div class="foot">%s</div>\n\n<script class="sumq" type="application/json" data-root="%s">%s</script>' % (inl(s.m['foot']), sid, js)
     def build(s):
         s.B = {'id': s.id, 'n': fa(s.n), 't': s.m['title'], 'c': 0, 'topics': []}
-        o = [s.summary(T) if T['S'] else s.topic(T) for T in s.T]; s.B['c'] = s.qn; t = s.B['topics']
+        o = [s.summary(T) if T['S'] else s.topic(T) for T in s.T]; s.B['c'] = s.show; t = s.B['topics']
         toc = '<nav class="toc">\n<b>فهرست</b>\n<p style="margin:4px 0"><a href="#%s"><b>۰. پیش‌نیاز: چی به چیه؟ (علائم و ویژگی هر تشخیص)</b></a></p>\n<ol>\n' % t[0]['id']
         toc += ''.join('<li><a href="#%s">%s</a></li>\n' % (x['id'], x['t']) for x in t[1:-1]) + '<li><a href="#%s"><b>جمع‌بندی کلی (برای دوران مرور)</b></a></li>\n</ol>\n</nav>' % t[-1]['id']
         s.html = '<article class="chapter" id="%s" data-n="%s">\n\n<div class="chapno">فصل %s</div><h1>%s</h1>\n<div class="sub">%s</div>\n%s\n%s\n</article>' % (s.id, fa(s.n), fa(s.n), inl(s.m['h1']), inl(s.m['sub']), toc, '\n'.join(o))
@@ -234,7 +238,10 @@ class Chapter:
         ids = re.findall(r' id="([^"]+)"', s.html); assert len(ids) == len(set(ids)), 'id تکراری'
         lv = [sum(q[1] == i for q in s.Q) for i in (1, 2, 3)]
         cs = sum(len(c['C']) for c in s.secs); st = sum(len(k['steps']) for c in s.secs for k in c['C'])
-        print(s.id, s.m['title'], '| مبحث', len(s.B['topics']), '| تست', s.qn, 'سطح', lv, 'کلید', s.cnt, '| بخش جمع‌بندی', len(s.secs), 'کیس', cs, 'قدم', st, '| حجم', len(re.sub(r'base64,[^"]+', '', s.html)))
+        print(s.id, s.m['title'], '| مبحث', len(s.B['topics']), '| تست', s.show, 'سطح', lv, 'کلید', s.key, '| بخش جمع‌بندی', len(s.secs), 'کیس', cs, 'قدم', st, '| حجم', len(re.sub(r'base64,[^"]+', '', s.html)))
+        # نسبت ۱۳ فصل اول: میانگین ۱٫۹۴ تست (بدون کیس زنجیره‌ای) در هر ۱۰۰۰ نویسهٔ درسنامه، بازه ۱٫۶ تا ۲٫۳؛ هر مبحث حدود ۲ + ۱٫۲ برای هر ۱۰۰۰ نویسه
+        V = sum(a for a, _ in s.vol); N = sum(b for _, b in s.vol)
+        print('   نسبت: %.2f تست در ۱۰۰۰ نویسه (هدف ۱٫۹۴) | هدف کل بدون کیس: %d، الان: %d | مبحث‌ها (الان/هدف): %s' % (1000 * N / V, round(1.94 * V / 1000), N, ' '.join('%d/%.1f' % (b, 2.05 + 1.17 * a / 1000) for a, b in s.vol)))
 
 def add(book, out, srcs):
     g = open(book, encoding='utf8').read()
