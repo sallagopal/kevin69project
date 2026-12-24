@@ -24,9 +24,9 @@
       "path": "surgery-lawrence.html",
       "enc": 1,
       "file": "surgery.bin",
-      "v": 11,
+      "v": 12,
       "z": 1,
-      "k": "b33r0D2H7CWD3KvDjc8s/HJyN025b8zbDghK6DB/+VNHV7TawU5ZJI65tX0hUSQIpODSEYQUXXBCKh2V"
+      "k": "yZP9EOw9j8nNFREBiwDcGTa5Nr6tk+u2sEX1I/MSWp12UaFMFaQQ3S3oEjVmVAvtjWKJkDkwSlgtoAZD"
     },
     {
       "id": "neuro",
@@ -80,9 +80,9 @@
       "path": "urology-atropine-2.html",
       "enc": 1,
       "file": "uro-atropine-2.bin",
-      "v": 20,
+      "v": 21,
       "z": 1,
-      "k": "HYstZdaFdsvjNMIrJgb37xA0+Amzt0XRC+Op/8R9APuqFegkHxdSogVxltrjjJjifdbhJj/yU7PK8/w6"
+      "k": "/VX93RuBsw3H49nisWXc3Tgl8M1uvi/ddSfsjDvYkYJifTvp9aBcTDb9bBfOav7myYon+nj+Lzc9kv7M"
     },
     {
       "id": "infectious",
@@ -94,9 +94,9 @@
       "path": "infectious.html",
       "enc": 1,
       "file": "infectious.bin",
-      "v": 37,
+      "v": 38,
       "z": 1,
-      "k": "vofcQcPEEy3ZHundSuG8RcakYJNgnEL3MSEd9uzx7+32rzruq6iuoXxy/5pDLXyPoazIhKCcc8y4fPWh"
+      "k": "boXHBpD9Wv6ZRYuZtOqw7py7AvQctLdxPON2oTBj+lQr5m9hJ/JMHDoyRCd/YCutihG/mXfeNZpcfsQF"
     },
     {
       "id": "ophthalmology",
@@ -108,9 +108,9 @@
       "path": "ophthalmology.html",
       "enc": 1,
       "file": "ophthalmology.bin",
-      "v": 7,
+      "v": 8,
       "z": 1,
-      "k": "P2hjVCoEWoGgE5E0RpO7tlbg+Vj0UESXK4J7c5yuzvixKbiJh1BaYVrs3yWE76cZXWPB1yJuZpRP9MZS"
+      "k": "fS7yayFLyNuBrj4Lg1foi3D6uho6IjlPqr4HkiipHf4jyscKLmknAVMyQCiobiyq0LcKtkwecxa7RuCM"
     },
     {
       "id": "eye",
