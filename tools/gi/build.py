@@ -22,7 +22,7 @@ def bdi(t):
         s = m.group(1); tail = ''
         while s and s[-1] in '.-/=':
             tail = s[-1] + tail; s = s[:-1]
-        return '<bdi>' + s + '</bdi>' + tail
+        return ('<bdi class="nwr">' if len(s) <= 26 else '<bdi>') + s + '</bdi>' + tail   # کلمهٔ کوتاه لاتین وسط خط نمی‌شکند
     return LAT.sub(f, t)
 
 

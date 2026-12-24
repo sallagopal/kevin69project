@@ -141,3 +141,4 @@ html:root .ss .cd{border-radius:14px;padding:9px 12px;border:1px solid color-mix
 html:root .ss .cd h4{margin:0 0 2px;color:var(--t,var(--head))}
 @media(max-width:520px){html:root .ss .cds{grid-template-columns:1fr}}
 @media(min-width:860px){html:root .algo .brs.n4{grid-template-columns:repeat(4,1fr)}}
+html:root .nwr{white-space:nowrap}
