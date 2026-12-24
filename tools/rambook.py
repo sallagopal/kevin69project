@@ -67,6 +67,8 @@ def publish(i):
         t, m = r; lock = [sys.executable, w + '/tools/lock.py']; pin = os.environ['REF_PIN']
         H = json.loads(subprocess.run(lock + ['list-hidden', pin], check=True, capture_output=True, text=True).stdout); old = next((b for b in H if b['id'] == m['id']), None)
         if old and not old.get('rz'): sys.exit(f"کتابی با شناسهٔ {m['id']} از قبل در کتابخونه هست که زنجیره نساخته؛ برای این‌که رویش نوشته نشود، در queue.json برای book شناسهٔ دیگری بگذار")
+        # قفل‌شده به خواستهٔ Salla (2026-12-24) برای همهٔ درس‌ها: کتاب نو فقط مخفی و فقط با رمز شخصی؛ کتاب رمز قدیمیِ قفسهٔ عمومی سر جاش می‌ماند. بدون حرف خودش عوض نشود
+        if any(b['id'] == m['id'] and not b.get('rz') for b in json.load(open(w + '/books.json', encoding='utf8'))['books']): sys.exit(f"کتابی با شناسهٔ {m['id']} در قفسهٔ عمومی هست؛ کتاب نو باید مخفی بماند. در queue.json برای book شناسهٔ دیگری بگذار")
         p = tempfile.mkdtemp() + '/' + m['path']; open(p, 'w', encoding='utf8').write(t)
         subprocess.run(lock + ['add-hidden', pin, p, json.dumps(m, ensure_ascii=False)], check=True); said.append(f"کتاب «{m['title']}» در کتابخونه تازه شد: {m['sub']}"); return f"{m['title']}: {m['sub']}"
     sums.retry(f); print(said[-1])
