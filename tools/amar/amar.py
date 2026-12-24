@@ -53,18 +53,30 @@ def push(msg):
 def status():
     sync(); d, c = done(), claims()
     print('آماده:', fa(d) if d else '—'); print('در دست کار:', fa(sorted(set(c) - set(d))) or '—')
-    print('آزاد:', fa([n for n in range(1, NCH + 1) if n not in d and n not in c]))
+    ok = ready() if os.environ.get('REF_PIN') else list(range(1, NCH + 1))
+    print('آزاد:', fa([n for n in range(1, NCH + 1) if n not in d and n not in c and n in ok]) or '—')
+    print('منتظر متن وایس:', fa([n for n in range(1, NCH + 1) if n not in d and n not in ok]) or '—')
+
+
+def ready():
+    """فصل‌هایی که متن همهٔ وایس‌هایشان در بستهٔ راهنما هست (متن وایس‌ها کم‌کم اضافه می‌شود)."""
+    t = tempfile.mkdtemp(); ref('open', R + '/guide.bin', t); have = set(os.listdir(t))
+    plan = json.load(open(t + '/plan.json', encoding='utf8')); shutil.rmtree(t)
+    return [c['n'] for c in plan['chapters'] if all('tr-%03d.txt' % v in have for v in c['voices'])]
 
 
 def start(n):
     for k in range(6):
-        sync(); d, c = done(), claims()
+        sync(); d, c = done(), claims(); ok = ready()
         if n == 'next':
             free = [x for x in range(1, NCH + 1) if x not in d and x not in c]
             if not free: print('فصل آزادی نمانده.'); return
+            free = [x for x in free if x in ok]
+            if not free: print('فصل آزادی هست ولی متن وایس‌هایش هنوز آماده نشده؛ بعداً دوباره start next بزن.'); return
             m = free[0]
         else:
             m = int(n)
+            if m not in ok: print('متن وایس‌های فصل %d هنوز کامل نیست؛ amar.py start next' % m); return
             if m in c and m not in d: print('این فصل دست چت دیگری است؛ amar.py start next'); return
         p = os.path.join(ROOT, R, 'claim'); os.makedirs(p, exist_ok=True); open(os.path.join(p, '%02d' % m), 'w').write(str(time.time()))
         if push('آمار: فصل %d در دست کار' % m): break
