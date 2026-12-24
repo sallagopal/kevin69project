@@ -64,6 +64,11 @@ var st=+g('-ch')||0;if(!D.getElementById('k'+st))st=0;(D.fonts?D.fonts.ready:Pro
 var q;addEventListener('scroll',function(){clearTimeout(q);var n=cur;q=setTimeout(function(){if(n===cur)s('-y'+n,Math.round(scrollY))},250)},{passive:true})})();'''
 
 
+def URO_CSS():
+    """خود کتاب ارولوژی پوستهٔ تازه گرفته؛ جمع‌بندیِ جدایش همان استایل قبلی را نگه می‌دارد"""
+    return open(os.path.join(lock.ROOT, 'tools', 'atropine', 'sum-copy.css'), encoding='utf8').read()
+
+
 def element(s, i):
     """تگی که از i شروع شده، تا بسته شدن خودش"""
     t, d = re.match(r'<(\w+)', s[i:])[1], 0
@@ -83,9 +88,9 @@ def make(i, read):
     book = json.JSONDecoder().raw_decode(s, s.index('window.BOOK=') + 12)[0]
     heads = list(re.finditer(rf'<section class="{c["sec"]}" id="([^"]+)">', s))
     secs = {m[1]: element(s, m.start()) for m in heads}
-    css, js = styles(s), ''
+    css, js = (URO_CSS() if i == 'uro-sum' else styles(s)), ''
     if c.get('day'):
-        u = read('uro-atropine-2'); css += '\n@media screen{' + '\n'.join(re.findall(r'(?m)^html:not\(\[data-theme="dark"\]\) \.rw .*$', u)) + '}\n' + DAY
+        u = URO_CSS(); css += '\n@media screen{' + '\n'.join(re.findall(r'(?m)^html:not\(\[data-theme="dark"\]\) \.rw .*$', u)) + '}\n' + DAY
     chs = []
     for ch in book:  # هر فصل: همان بخشی که خود کتاب در فهرستش «جمع‌بندی» نامیده
         k = [t['id'] for t in ch['topics'] if t['id'] in secs]
