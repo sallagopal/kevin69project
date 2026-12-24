@@ -1,6 +1,6 @@
 // کتابخونهٔ من — service worker (آفلاین)
 // برای آپدیتِ خودِ برنامه، فقط عدد SHELL رو یکی بالا ببر.
-const SHELL = 'shell-v31';
+const SHELL = 'shell-v32';
 const BOOKS = 'books';
 const SHELL_FILES = ['./', './index.html', './fonts.css', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
