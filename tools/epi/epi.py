@@ -83,7 +83,7 @@ def start(n):
     if not os.path.exists(W + '/scan/qb.pdf'):
         os.makedirs(W + '/scan', exist_ok=True); ref('open', 'refs/epi-scan.bin', W + '/scan')
     neuro()
-    print(fa('بستهٔ %d رزرو شد: فصل %s. پوشهٔ کار: %s  (اول GUIDE.md را کامل بخوان؛ جدول فصل‌ها: plan.json؛ فصل نمونه: ch/01.gi)' % (m, '، '.join(map(str, UNITS[m])), W)))
+    print(fa('بستهٔ %d رزرو شد: فصل %s.' % (m, '، '.join(map(str, UNITS[m])))) + ' پوشهٔ کار: %s  (اول GUIDE.md را کامل بخوان؛ جدول فصل‌ها: plan.json؛ فصل نمونه: ch/01.gi)' % W)
 
 
 def neuro():
