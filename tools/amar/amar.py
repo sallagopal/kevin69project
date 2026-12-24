@@ -71,6 +71,9 @@ def start(n):
     else: raise RuntimeError('رزرو نشد')
     os.makedirs(W, exist_ok=True)
     ref('open', R + '/guide.bin', W)
+    for f in os.listdir(W):   # بسته تخت است: tr-012.txt و ph-009_0.jpg به پوشهٔ خودشان می‌روند
+        for pre, d in (('tr-', 'tr'), ('ph-', 'photo')):
+            if f.startswith(pre): os.makedirs(os.path.join(W, d), exist_ok=True); shutil.move(os.path.join(W, f), os.path.join(W, d, f[len(pre):]))
     for x in done():
         t = tempfile.mkdtemp(); ref('open', '%s/ch/%02d.bin' % (R, x), t)
         os.makedirs(W + '/ch', exist_ok=True); os.makedirs(W + '/fig', exist_ok=True)
