@@ -68,7 +68,7 @@ def retry(br, fn, only=None):
 
 
 # ---------- قالب سؤال‌ها ----------
-LAT = re.compile(r"\((?:[A-Za-z][A-Za-z0-9 .,\-–/+'’&]*)\)|(?<![A-Za-z<&;0-9.])(?:[0-9]+(?:[.\-–/][0-9]+)*[ -]?)?[A-Za-z](?:[A-Za-z0-9.\-–/+'’&]| (?=[A-Za-z0-9]))*")
+LAT = re.compile(r"(?<![A-Za-z])(?:t|inv|del)\([0-9XYpq;.]+\)|S/β[⁰⁺]?|O157:H7|2,3-BPG|\((?:[A-Za-z][A-Za-z0-9 .,\-–/+'’&]*)\)|(?<![A-Za-z<&;0-9.])(?:[0-9]+(?:[.\-–/][0-9]+)*[ -]?)?[A-Za-z](?:[A-Za-z0-9.\-–/+'’&]| (?=[A-Za-z0-9]))*")
 def inl(s):
     s = H.escape(s.strip(), quote=False); s = LAT.sub(lambda m: '<bdi dir="ltr">' + m[0].rstrip() + '</bdi>' + (' ' if m[0].endswith(' ') else ''), s)
     return re.sub(r'\*(.+?)\*', r'<b>\1</b>', s)
