@@ -1,0 +1,62 @@
+
+/* ===== فرق‌های کتاب چشم: کارت‌های .hcard، کادرها، برچسب‌ها. رنگ هر بخش (--c) می‌ماند، زمینه‌ها ساده می‌شوند ===== */
+h1,.sumhero{background:linear-gradient(150deg,var(--wine),var(--wine2))!important}
+.chapno::before{background:var(--uc2)}
+.cover{border:0;max-width:560px;margin-inline:auto}
+.legendbox,html.day .legendbox{background:var(--card);border-color:var(--line);border-radius:16px;box-shadow:none}
+.chmap,html.day .chmap{background:var(--card);border-color:var(--line);border-radius:14px;box-shadow:none}
+.chmap>summary::before{background:var(--uc2)}
+.toc li a::before,.toc li:last-child a::before{background:none!important;color:var(--uc2)!important}
+.toc li.tsum a{background:linear-gradient(150deg,var(--wine),var(--wine2))!important}
+.toc li.tsum a::before{color:#fbf3e6!important}
+
+section.card,html.day section.card{background:none!important;border:0}
+section.card>h2 .n,.dupsec h2 .n{background:none!important;box-shadow:none!important;color:var(--c,var(--uc2))}
+html.day section.card>h2 .n{color:color-mix(in srgb,var(--c,#8a6d3b) 72%,#000)}
+section.card>h2::after{background:linear-gradient(270deg,var(--c,var(--uc2)),var(--ucm))}
+section.card h3::before{background:var(--c,var(--uc2))!important}
+h3 .lbl,h2 .lbl{font-weight:700}
+
+/* کارت: خط نازکِ رنگی کنار متن، بدون جعبه؛ در دو ستون هم سالم می‌شکند */
+.hcard,html.day .hcard{overflow:visible;background:none;border:0;border-right:2px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:0;padding:0 13px 0 0;margin:20px 0}
+.hcard::before{display:none}
+section.card .hcard>h4{margin:0 0 6px;font-size:1.05rem}
+section.card .hcard>h4::before{border-radius:2px;transform:rotate(45deg)}
+.hcard>ul>li,.hcard>ol>li,html.day .hcard>ul>li,html.day .hcard>ol>li{background:none;border:0;border-radius:0;padding:2px 18px 2px 0;margin:4px 0}
+.hcard>ul>li::before{right:2px;top:15px;width:6px;height:6px}
+section.card .blk>ul>li::before{background:var(--c,var(--uc2))!important}
+.hcard>ol>li,section.card .blk>ol>li{padding-right:28px}
+.hcard>ol>li::before{right:0;top:7px;background:none;border:1px solid color-mix(in srgb,var(--c) 65%,transparent);color:color-mix(in srgb,var(--c) 80%,var(--ink))}
+/* بندی که «دام» دارد رنگ خودش را نگه می‌دارد */
+:is(.hcard,section.card .blk)>:is(ul,ol)>li:has(>.dam),html.day :is(.hcard,section.card .blk)>:is(ul,ol)>li:has(>.dam){background:rgba(255,93,115,.09);border-radius:10px;padding-top:5px;padding-bottom:5px;padding-left:10px}
+:is(.hcard,section.card .blk)>ul>li:has(>.dam)::before{background:#ff5d73!important;top:18px}
+
+.ebox,.nbox{border-radius:12px;margin:12px 0;box-shadow:none}
+.ebox .tw{margin-bottom:4px}
+.bookfig,html.day .bookfig{border-radius:12px}
+.bookfig figcaption{font-size:.8rem;margin-top:4px}
+.q .bookfig{margin:8px 0}
+.gref{text-align:right}
+.ckp{margin:10px 0 4px}
+.ans,html.day .ans{background:var(--exp);border-color:var(--exp-b)}
+.kv{background:none}
+html.day table.tb th{color:#fff}
+.dupsec{opacity:.9}
+.ss .cards>div,html.day .ss .cards>div{background:color-mix(in srgb,var(--c,#4aa8e0) 7%,var(--soft));border-color:color-mix(in srgb,var(--c,#4aa8e0) 28%,var(--line2))}
+.ss .tl .ti,html.day .ss .tl .ti{background:var(--soft)}
+@media (max-width:640px){
+  main table tr,html.day main table tr{border-color:var(--line2)}
+  main table td[data-cr~="t"],html.day main table td[data-cr~="t"]{background:var(--n3)!important}
+}
+@media(min-width:860px){
+  .hcard .tw,.hcard .flow,.blk .ebox:has(.tw){column-span:all}
+  .hcard>:is(.damrow,.ebox,.nbox,.chips,.bookfig,.figrow),.hcard>ul>li,.hcard>ol>li,.blk>:is(.ebox,.nbox,.figrow){break-inside:avoid}
+  .hcard>h4{break-after:avoid}
+  .hcard .cbw{column-span:all}
+  .bookfig img{max-height:calc(100svh - 130px);width:auto}
+  .cover{max-width:380px}
+}
+.tcn,html.day .tcn{background:linear-gradient(150deg,var(--wine),var(--wine2))!important;color:#fbf3e6}
+.hcard>ol>li,html.day .hcard>ol>li,html.day section.card .blk>ol>li{padding-right:28px}
+html.day .ss .cards>div{background:color-mix(in srgb,var(--c,#4aa8e0) 6%,#fffefb);border-color:color-mix(in srgb,var(--c,#4aa8e0) 32%,#fffefb)}
+html.day .pre-h{color:var(--uc2)}
