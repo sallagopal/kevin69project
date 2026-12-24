@@ -44,7 +44,7 @@ class Tree:
         else: raise RuntimeError(r.stderr)
         s.w = tempfile.mkdtemp(); os.rmdir(s.w); sha = git('rev-parse', 'FETCH_HEAD').stdout.strip()
         git('worktree', 'add', '-q', '--no-checkout', '--detach', s.w, sha)
-        git('sparse-checkout', 'set', '--no-cone', '/tools/*.py', '/refs/', '/books.json', cwd=s.w); git('checkout', '-q', cwd=s.w)
+        git('sparse-checkout', 'set', '--no-cone', '/tools/*.py', '/tools/sumshell/', '/refs/', '/books.json', cwd=s.w); git('checkout', '-q', cwd=s.w)
         return s.w
     def __exit__(s, *a): git('worktree', 'remove', '--force', s.w, check=False); shutil.rmtree(s.w, ignore_errors=True)
 def push(w, msg):
@@ -277,6 +277,7 @@ def main(a):
     else: sys.exit(__doc__)
 def site(w, i, t, msg):
     B = json.load(open(t + '/book.json')); C = json.load(open(t + '/chapters.json')); k = len(done(w, i)); p = f"{t}/{B['file']}"
-    shutil.copy(t + '/out.html', p); m = dict(B['meta'], id=i, title=B['title'], sub=f'هر {fa(len(C))} فصل' if k == len(C) else f'{fa(k)} فصل از {fa(len(C))}')
+    subprocess.run([sys.executable, w + '/tools/sumshell.py', '-w', t + '/out.html', p, i, B['title'], B['meta']['color']], check=True)  # پوستهٔ مشترک: جلد، فهرست، هایلایت، خودت رو بسنج
+    m = dict(B['meta'], id=i, title=B['title'], sub=f'هر {fa(len(C))} فصل' if k == len(C) else f'{fa(k)} فصل از {fa(len(C))}')
     subprocess.run([sys.executable, w + '/tools/lock.py', 'add-hidden', os.environ['REF_PIN'], p, json.dumps(m, ensure_ascii=False)], check=True); return msg
 if __name__ == '__main__': main(sys.argv[1:])

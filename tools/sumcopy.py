@@ -8,7 +8,7 @@
 """
 import html as H, json, os, re, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import lock
+import lock, sumshell
 
 R = lambda src, title, color, icon, frm, sec, wrap, **k: dict(src=src, title=title, color=color, icon=icon, frm=frm, sec=sec, wrap=wrap, **k)
 B = {
@@ -137,7 +137,7 @@ def main(a):
         if i not in cache: cache[i] = lock.read_book(pub, get(i)).decode()
         return cache[i]
     for i in a or B:
-        c = B[i]; h, n, _ = make(i, read); path = i.replace('-sum', '-summary') + '.html'
+        c = B[i]; h, n, _ = make(i, read); h = sumshell.dress(h, i, c['title'], c['color'], sumshell.quizzes(i)); path = i.replace('-sum', '-summary') + '.html'
         if out: open(os.path.join(out, i + '.html'), 'w', encoding='utf8').write(h); print(i, n, 'فصل', len(h) // 1024, 'KB'); continue
         old = get(i)
         if old and lock.read_book(pub, old) == h.encode(): print(i, 'همان قبلی است'); continue
