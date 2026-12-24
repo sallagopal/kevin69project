@@ -1,0 +1,206 @@
+/* ===== پوستهٔ تازه: هم‌رنگ صفحهٔ اول کتابخونه (روز کاغذی، شب مشکی، تأکید طلایی) + فیروزه‌ای خود کتاب.
+   رنگ معنی‌دار کادرها (نکته، دام، نگاه طراح، منظور ناگفته، جدید، مهم برای دستیاری، ۱۰۰٪ امتحانی) دست‌نخورده ===== */
+:root{
+  --page:#0c0c0d; --card:#151516; --soft:#19191b; --n3:#1f1f21; --line:#262628; --line2:#323235;
+  --ink:#efece4; --ink2:#cfcbc1; --muted:#8b8880; --mut:#8b8880; --head:#e9dcc0;
+  --uc:#c9ad7c; --uc2:#c9ad7c; --ucs:#211c12; --ucm:#262628; --ucd:#8fd3de; --sky:#8a7650;
+  --pri:#2f93a6; --pri-d:#a9dde6; --pri-s:#142a2f; --pri-m:#2c6b78; --hero1:#0d3f4a; --hero2:#081f26; --thb:#15323a; --thk:#d3eef3;
+  --acc:#c9ad7c; --fu:#ee7440; --fut:#f0a070; --bd:#f3f0e8;
+  --ok:#34d399; --ok-s:rgba(52,211,153,.13); --no:#ff7a8a; --no-s:rgba(255,93,115,.13); --red:#ff7a8a; --red-s:rgba(255,93,115,.13); --star:#f5b301;
+  --exp:#171718; --exp-b:#2a2a2c; --teal:#5fc6c4; --teal-s:#12282a; --amber:#f0b44a; --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.3);
+}
+html.day{
+  --page:#f6f4ee; --card:#fffefb; --soft:#f6f3ea; --n3:#efebe1; --line:#e3dfd4; --line2:#d9d4c7;
+  --ink:#18181a; --ink2:#3a3833; --muted:#7a766d; --mut:#7a766d; --head:#18181a;
+  --uc:#2a2926; --uc2:#8a6d3b; --ucs:#f4eddc; --ucm:#e3dfd4; --ucd:#0e5e6f; --sky:#c9ad7c;
+  --pri:#0e5e6f; --pri-d:#0b4753; --pri-s:#e6efee; --pri-m:#9cc7cf; --hero1:#0f6170; --hero2:#07333d; --thb:#0f4a57; --thk:#eef8f9;
+  --acc:#b08b4c; --fu:#d65a26; --fut:#9a3b12; --bd:#0f2f37;
+  --ok:#0f8a5f; --ok-s:rgba(16,150,100,.12); --no:#c4223e; --no-s:rgba(200,30,60,.10); --red:#c4223e; --red-s:rgba(200,30,60,.10); --star:#d99a00;
+  --exp:#f5f1e8; --exp-b:#e3dfd4; --teal:#0f6e72; --teal-s:#e6f1ef; --amber:#8a6200; --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05);
+}
+html{color-scheme:dark;font-size:var(--fs,15px);-webkit-text-size-adjust:100%}html.day{color-scheme:light}
+html body{background:var(--page)!important;color:var(--ink)}
+html b,html strong,html[data-theme="dark"] b,html[data-theme="dark"] strong{color:var(--bd)}
+.wrap{max-width:1180px;margin:0 auto;padding:6px 13px 120px}
+html.wide .wrap{max-width:none}
+@media(min-width:860px){.wrap{padding:6px 26px 120px}html.wide .wrap{padding:6px 34px 120px}}
+
+/* جلد و فهرست اول کتاب */
+.bookhero{margin:58px 0 26px;border-radius:20px;padding:30px 22px 22px;background:radial-gradient(120% 90% at 88% 0%,var(--hero1),transparent 70%),linear-gradient(150deg,var(--hero1),var(--hero2) 75%);box-shadow:inset 0 0 0 1px rgba(201,173,124,.26)}
+.bookhero::before{border-color:rgba(201,173,124,.18)}.bookhero::after{border-color:rgba(201,173,124,.22)}
+.bookhero .k{background:none;border:1px solid rgba(201,173,124,.6);color:#e3cfa4;font-size:.76rem;padding:1px 14px}
+.bookhero .bt{color:#f7f1e4}.bookhero .bar{background:#c9ad7c;height:4px;width:74px}
+.bookhero p{color:#dbe6e6;opacity:1}
+.bookhero .hst div{background:rgba(0,0,0,.2);border-color:rgba(201,173,124,.3);border-radius:14px}
+.bookhero .hst b{color:#e3cfa4}.bookhero .hst span{color:#cfd9d9;font-weight:400;opacity:1}
+.toc-sec{margin:22px 0 14px}
+.toc-sec .sec-h{margin:0 0 10px;font-weight:900;font-size:1.36rem;color:var(--ink)}
+.toc-sec .sec-h small{font-weight:400;font-size:.78rem;color:var(--muted);margin-inline-start:.6em}
+.booktoc[hidden]{display:none!important}
+details.guide{border:1px solid var(--line);border-radius:14px;background:var(--card);margin:14px 0 26px;padding:0 14px}
+details.guide>summary{cursor:pointer;list-style:none;font-weight:700;padding:9px 0;color:var(--ink)}
+details.guide>summary::-webkit-details-marker{display:none}
+details.guide>summary::before{content:"◂";display:inline-block;margin-inline-end:9px;color:var(--uc2);transition:transform .15s}
+details.guide[open]>summary::before{transform:rotate(-90deg)}
+details.guide .frontbox{margin:2px 0 16px}
+details.guide .ftitle{display:none}
+.lg{border-color:var(--line)}.lg p{color:var(--ink2)}
+
+/* سرفصل */
+article.chapter{margin-top:46px;padding-top:26px;border-top:1px solid var(--line)}
+.chapno{background:none;color:var(--uc2);border:0;padding:0;margin:0 2px 7px;font-size:.88rem}
+.chapno::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--uc2);transform:rotate(45deg);margin-inline-end:9px;vertical-align:.06em}
+article.chapter>h1{margin:0 0 10px;padding:20px 20px 17px;border-radius:18px;font-size:1.62rem;color:#f7f1e4;background:linear-gradient(150deg,var(--hero1),var(--hero2));box-shadow:inset 0 0 0 1px rgba(201,173,124,.24)}
+article.chapter>.sub{color:var(--muted)}
+.chmap{border-color:var(--line);border-radius:14px;background:var(--card)}
+.chmap summary{color:var(--ink)}.chnote{color:var(--ink2);border-right-color:var(--uc2)}
+.chmap .pvb{background:var(--n3)}.chmap .pvb i{background:linear-gradient(270deg,var(--pri),var(--pri-m))}
+article.chapter>nav.toc{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px 16px}
+article.chapter>nav.toc>b{color:var(--ink)}
+nav.toc li::marker{color:var(--uc2)}
+nav.toc li.tsum a b,html[data-theme="dark"] nav.toc li.tsum a b{color:var(--uc2)}nav.toc li.tsum::marker{color:var(--uc2)}
+@media(min-width:860px){article.chapter>nav.toc{columns:3}}
+
+/* مبحث (در حالت تمرین تیترها تا جواب دادن پنهان‌اند) */
+h2.sec{position:relative;display:block;background:none;color:var(--head);border-radius:0;margin:30px 0 14px;padding:0 0 9px;font-weight:900;font-size:1.36rem;line-height:1.6}
+h2.sec::before{display:none}
+h2.sec::after{content:""!important;position:absolute;right:0;bottom:0;width:90px;height:5px;border-radius:3px;margin:0;background:linear-gradient(270deg,var(--uc2),var(--ucm))}
+h2.sec.done span::after{content:" ✓";color:var(--ok)}
+h3.sub{color:var(--ucd)}h3.sub::before,.xh::before,.exp h4::before{background:var(--uc2)}h3.sub::after{background:var(--line)}
+.xh,.exp h4,.tcap,caption{color:var(--ucd)}
+.quiz-on .topic{border-top-color:var(--line)}
+
+/* سؤال */
+.q{margin:14px 0 20px}
+.qcard,html[data-theme="dark"] .qcard{background:var(--card);border:1px solid var(--line);border-right:1px solid var(--line);border-radius:16px;box-shadow:none;padding:12px 14px 11px}
+html .q.answered.right>.qcard,html[data-theme="dark"] .q.answered.right>.qcard{border-color:var(--ok)}html .q.answered.wrong>.qcard,html[data-theme="dark"] .q.answered.wrong>.qcard{border-color:var(--no)}
+.q.marked .qcard,html[data-theme="dark"] .q.marked .qcard{box-shadow:inset -4px 0 0 var(--star)}
+.qn{background:var(--uc2);color:#fff;border-radius:999px;min-width:2.15em;height:2.15em;font-size:.86rem}html:not(.day) .qn{color:#18181a}
+.q.mini .qn{background:color-mix(in srgb,var(--uc2) 55%,var(--muted))}
+.stem,html[data-theme="dark"] .stem{color:var(--ink);text-align:start}
+.stem b{color:inherit!important}
+.qsrc::before{color:var(--muted)}
+.op{border:1px solid transparent;border-radius:10px}
+@media(max-width:640px){.opts{margin-right:0}}
+.op .ol,html[data-theme="dark"] .op .ol{border-color:var(--line2);color:var(--uc2);background:var(--soft)}
+.quiz-on .q:not(.answered) .op:hover{background:var(--ucs);border-color:color-mix(in srgb,var(--uc2) 45%,transparent)}
+.quiz-on .q:not(.answered) .op{-webkit-tap-highlight-color:transparent}
+li.op.o-ok{background:var(--ok-s);border:1px solid var(--ok)}li.op.o-no{background:var(--no-s);border:1px solid var(--no)}
+li.op.o-ok .ol,html[data-theme="dark"] li.op.o-ok .ol{background:var(--ok);border-color:var(--ok);color:#fff}
+li.op.o-no .ol,html[data-theme="dark"] li.op.o-no .ol{background:var(--no);border-color:var(--no);color:#fff}
+html:not(.day) li.op.o-ok .ol,html:not(.day) li.op.o-no .ol{color:#0c0c0d!important}
+button.show{background:none;color:var(--muted);border:1px solid var(--line2);padding:1px 14px;margin-top:9px;font-size:.78rem}
+.ans{margin-top:4px}
+.ansp{border-color:var(--ok)}.ansp .av,html[data-theme="dark"] .ansp .av{background:var(--card)}
+html:not(.day) .ansp .al{color:#0c0c0d}
+.q-res.seen,html.day .q-res.seen{background:var(--ucs);color:var(--uc2)}
+.qtopic,html[data-theme="dark"] .qtopic{background:var(--ucs);border-color:color-mix(in srgb,var(--uc2) 35%,transparent);color:var(--ink)}
+.qtopic .qtl{background:var(--uc2);color:#fff}html:not(.day) .qtopic .qtl{color:#18181a}
+.exp{text-align:start}
+b.kq,.kq{color:#6d3fd6}html[data-theme="dark"] b.kq,html[data-theme="dark"] .kq{color:#c4b0ff}
+li::marker{color:var(--uc2)}ol>li::marker{color:var(--pri)}
+ul.dot>li::before{background:var(--uc2)}
+.rows>.sn::before,.rows>.sn:nth-of-type(even)::before{background:var(--uc2);opacity:.85}
+.rows>.slab,html[data-theme="dark"] .rows>.slab{color:var(--ucd)}
+li.rows>.sn+.sn,div.rows>.sn+.sn,html[data-theme="dark"] li.rows>.sn+.sn,html[data-theme="dark"] div.rows>.sn+.sn{border-top-color:var(--line)}
+.ref{color:var(--muted)}
+
+/* کادرها: همان رنگ‌های معنی‌دار، روی زمینهٔ تازه */
+.fu,html[data-theme="dark"] .fu{border:1px solid color-mix(in srgb,var(--fu) 45%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--fu) 8%,var(--card)),var(--card) 130px);border-radius:16px}
+.fuh{background:var(--fu)}.fu ol>li::marker{color:var(--fu)}.futitle,html[data-theme="dark"] .futitle{color:var(--fut)}
+.abx,html[data-theme="dark"] .abx{background:var(--soft);border-color:var(--line);border-radius:14px}
+.abxh{color:var(--ucd)}.abxh::before{background:var(--uc2)}.abx li,html[data-theme="dark"] .abx li{border-top-color:var(--line)}
+.abx .abl,html[data-theme="dark"] .abx .abl{border-color:var(--line2);color:var(--uc2)}
+html:not(.day) .abx li:is(.yes,.no) .abv{color:#0c0c0d}
+.xbox,html[data-theme="dark"] .xbox{background:var(--ucs);border-color:color-mix(in srgb,var(--uc2) 35%,transparent)}
+.xbox .bt,html[data-theme="dark"] .xbox .bt{color:var(--uc2)}
+.nw,html[data-theme="dark"] .nw{background:var(--ok-s)}
+.pdfx .pdfh,html[data-theme="dark"] .pdfx .pdfh{border-color:var(--uc2);color:var(--uc2);background:var(--ucs)}
+.pdfx .pdfsec.open>.pdfh,html[data-theme="dark"] .pdfx .pdfsec.open>.pdfh{background:var(--uc2);color:#fff}html:not(.day) .pdfx .pdfsec.open>.pdfh{color:#18181a!important}
+.bookfig{margin:12px 0;text-align:center}
+.bookfig img{max-width:100%;height:auto;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+html:not(.day) .bookfig img{filter:brightness(.9)}
+
+/* جدول */
+.tw,.tscroll{margin:10px 0}.tw>table{margin:0}
+table,html[data-theme="dark"] table{background:var(--card);border-color:var(--line);border-radius:12px}
+th{background:var(--thb);color:var(--thk)}th b,th strong,html[data-theme="dark"] th b{color:inherit}
+th,td,html[data-theme="dark"] th,html[data-theme="dark"] td{border-bottom-color:var(--line);border-left-color:var(--line)}
+th,html[data-theme="dark"] th{border-left-color:color-mix(in srgb,var(--thk) 20%,transparent)}
+tr:nth-child(even) td,html[data-theme="dark"] tr:nth-child(even) td{background:var(--soft)}
+table.kcol td:first-child,td.k,html[data-theme="dark"] table.kcol td:first-child,html[data-theme="dark"] td.k{background:var(--n3)}
+tr.grp td,html[data-theme="dark"] tr.grp td{background:var(--ucs)!important;color:var(--uc2)}
+.hlatt{direction:rtl}
+
+/* جمع‌بندی */
+.sumwrap{--sc:var(--card);--sc2:var(--soft);--sl:var(--line2);--stx:var(--ink);--smut:var(--muted);background:none;border:0;border-radius:0;box-shadow:none;padding:0;max-width:940px;margin:44px auto 10px;color:var(--ink)}
+.sumwrap b,.sumwrap strong,html[data-theme="dark"] .sumwrap b{color:var(--bd)}
+.sumhero{border-radius:18px;padding:19px 18px 15px;background:linear-gradient(150deg,var(--hero1),var(--hero2));box-shadow:inset 0 0 0 1px rgba(201,173,124,.26)}
+.sumhero::before{border-color:rgba(201,173,124,.09)}
+.sumhero b,html .sumwrap .sumhero b,html[data-theme="dark"] .sumwrap .sumhero b{color:#f7f1e4}.sumhero p{color:#dcd0b4}
+.sumhero .chip,.sumhero .chip.ok,.sumhero .chip.no,.sumhero .chip.nm,.sumhero .chip.dq{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.26);color:#fff}
+.sumhero .chip.ok{border-color:#34d399}.sumhero .chip.no{border-color:#ff7a8a}.sumhero .chip.nm{border-color:#f5c542}.sumhero .chip.dq{border-color:#7db4ff}
+html .ss{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 9%,var(--card)),var(--card) 130px);border-color:color-mix(in srgb,var(--c) 32%,var(--line));border-radius:18px;padding:14px 13px 11px;margin:14px 0}
+.ss .ssh .ic{color:#fff;box-shadow:none}.ss .ssh .tt{color:var(--head)}
+html.day .ss h4.sub2{color:color-mix(in srgb,var(--c) 68%,#14181f)}
+.ss .cards>div{background:var(--soft)}html.day .ss .cards .h{color:color-mix(in srgb,var(--cc,var(--c)) 66%,#14181f)}
+.ss .chip,.ss .chip b{color:var(--ink)}.ss .chip{background:var(--soft);border-color:var(--line2)}
+.ss .chip.ok{background:rgba(52,211,153,.13);border-color:rgba(32,170,120,.45);color:var(--ink)}
+.ss .chip.no{background:rgba(255,93,115,.11);border-color:rgba(225,70,95,.42);color:var(--ink)}
+.ss .chip.nm{background:rgba(245,179,1,.14);border-color:rgba(214,155,0,.5);color:var(--ink)}
+.ss .chip.dq{background:rgba(74,140,240,.13);border-color:rgba(70,130,220,.5);color:var(--ink)}
+.ss .ck>li::marker,.toc-sec li::marker{content:""}
+.ss .ck>li::before{background:rgba(52,211,153,.18);color:var(--ok)}
+.ss .warnline{background:linear-gradient(135deg,rgba(255,93,115,.14),rgba(255,93,115,.03)),var(--card);border-color:rgba(230,75,100,.42)}
+.ss .tl .ti{background:var(--soft);border-color:var(--line2)}.ss .tl .ti::before{box-shadow:0 0 0 4px var(--card)}
+.ss .tb{border-color:color-mix(in srgb,var(--c) 32%,var(--line))}
+.ss .tb th{background:color-mix(in srgb,var(--c) 72%,#14181f);color:#fff}
+.ss .tb td,.ss .tb tr:nth-child(odd) td,html[data-theme="dark"] .ss .tb tr:nth-child(even) td{background:var(--card);border-bottom-color:var(--line)}
+.ss .tb tr:nth-child(odd) td{background:var(--soft)}
+.ss .tb td:first-child{color:var(--bd)}
+@media (max-width:640px){
+  .sumwrap{padding:0;margin-inline:0}
+  .ss .tb tr{background:var(--card);border-color:var(--line2)}
+  .ss .tb tr td,.ss .tb tr:nth-child(odd) td,html[data-theme="dark"] .ss .tb tr:nth-child(even) td{background:var(--card)}
+  .ss .tb td:first-child{background:color-mix(in srgb,var(--c) 14%,var(--soft))!important;border-bottom-color:var(--line)}
+}
+.ss .sft{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:4px 16px;margin-top:9px}
+.ss .sgo{color:var(--uc2);font-size:.8rem;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+/* فلوچارت‌ها */
+.atree{--tl:var(--pri)}html[data-theme="dark"] .atree{--tl:var(--pri)}
+.troot b,html[data-theme="dark"] .troot b{color:#fff}
+.tn-a,html[data-theme="dark"] .tn-a{background:var(--card);color:var(--ink)}.tn-c,.tn-m,html[data-theme="dark"] .tn-c,html[data-theme="dark"] .tn-m{color:var(--ink)}
+.node,html[data-theme="dark"] .node{background:var(--soft);border-color:var(--line2)}
+.node.main{border-color:var(--pri)}
+.node.g,html[data-theme="dark"] .node.g,.node.res,html[data-theme="dark"] .node.res{background:rgba(52,211,153,.12);border-color:rgba(32,170,120,.5)}
+.node.rd,html[data-theme="dark"] .node.rd,.node.stop,html[data-theme="dark"] .node.stop{background:rgba(255,93,115,.10);border-color:rgba(225,70,95,.48)}
+.node.y,html[data-theme="dark"] .node.y{background:rgba(245,179,1,.12);border-color:rgba(214,155,0,.55)}
+.step .b,html[data-theme="dark"] .step .b{background:var(--soft);border-color:var(--line2)}
+
+/* دو ستونه (گوشیِ افقی و لپ‌تاپ): سؤال تمام‌عرض، توضیحِ بلند زیرش دو ستونه و ردیف‌به‌ردیف */
+.exp.blk,.pdfsec.blk{display:flow-root}
+@media(min-width:860px){
+  .exp.blk,.pdfsec.open.blk{display:block;column-count:2;column-gap:34px}
+  .blk>:is(.tw,.tscroll,.flow,.split,.ladder,.fu,.sum,.pdfh,.cbw){column-span:all}
+  .blk>.pdfh{display:table}
+  .blk>:is(.damrow,.tip,.warn,.imp,.starbox,.opinion,.newblk,.remind,.xref,.note,.ntr,.mnm,.xbox,.hyb,.bookfig),.blk>ul>li,.blk>ol>li{break-inside:avoid}
+  .blk>:is(.xh,.sumh,.tcap,h4){break-after:avoid}
+  .blk.cb0{column-count:1!important}
+}
+
+/* دکمه‌ها، کشو و نوت */
+.unote{font-size:.86rem}.pre{font-size:.86rem}
+.ckp button{font-size:.74rem}
+body:not(.fc-on) .fcb{display:none}
+.fcb button{font-size:.82rem}
+html:not(.day) :is(#navBtn,.tabs button.on,.modes button[aria-pressed="true"],#toast,.tcn){background:#26231d;color:#e9dcc0;border-color:#6b5a3c}
+.tcn{background:var(--pri)}
+html:not(.day) .btn{border-color:color-mix(in srgb,var(--uc2) 60%,transparent)}
+#drawer a,.lst a,.tcs a{text-decoration:none}
+#drawer b,#noteEd b,#fc b{color:inherit}
+.tcs a{color:var(--ink)}.tcs li,.lst li{list-style:none}.tcs li::marker,.lst li::marker{content:""}
+.toc-sec .tcs a.sub{background:none}
+#drawer .tcc{margin:0}
+#scrim{background:rgba(0,0,0,.5)}#modal{background:rgba(0,0,0,.6)}#fc{background:rgba(0,0,0,.6)}
+@media print{.quiz-on .q:not(.answered) .ans{display:block!important}}
