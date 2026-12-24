@@ -4,6 +4,7 @@
   REF_PIN=… python3 tools/sumcopy.py surg-sum eye-sum    فقط همین‌ها
   REF_PIN=… python3 tools/sumcopy.py -o DIR [ID …]       فقط می‌سازد و در DIR می‌گذارد، بدون دست زدن به books.json
 بعد از هر تغییری در جمع‌بندیِ داخل جراحی، نورولوژی، ارولوژی، عفونی یا چشم، این را بزن تا نسخهٔ قفسهٔ جمع‌بندی هم تازه شود.
+«جمع‌بندی جراحی» علاوه بر ۱۶ فصلِ داخل لارنس، ۹ فصل کیوبی جراحی ۱ (refs/surg1-sum) را هم دارد؛ PLUS پایین را ببین.
 متن عوض نمی‌شود. فقط لینک‌های «درسنامه» (که به خود کتاب می‌رفتند) و شمارهٔ بخشِ اول تیترهای جراحی برداشته می‌شوند.
 """
 import html as H, json, os, re, sys, tempfile
@@ -18,6 +19,9 @@ B = {
     'inf-sum': R('infectious', 'جمع‌بندی عفونی', '#2e7d4f', 'microbe', 'بانک سؤال عفونی', 'sumwrap topic', ('wrap', 'chapter rw'), day=1),
     'eye-sum': R('ophthalmology', 'جمع‌بندی چشم', '#6f64e6', 'eye', 'تست تکمیلی چشم‌پزشکی', 'sumwrap topic', ('wrap', 'chapter')),
 }
+# کتاب‌های یکی‌شده: فصل‌های refs/ID هم داخل همین کتاب می‌آیند. n داخلی فصل‌های قبلی عوض نمی‌شود (هایلایت‌ها به آن بسته‌اند)؛
+# فصل‌های تازه با n+shift می‌آیند و order ترتیب و شمارهٔ دیده‌شده را می‌سازد (ترتیب خود کیوبی: تروما ۸ و فتق ۱۱).
+PLUS = {'surg-sum': dict(id='surg1-sum', shift=16, cls='bk2', frm='کتاب جراحی لارنس و کیوبی جراحی ۱', order=[17, 18, 19, 20, 21, 22, 23, 1, 25, 26, 2, *range(3, 17)])}
 PAL = [('#fda4af', '#7c3aed'), ('#86efac', '#0f766e'), ('#fde68a', '#475569'), ('#fdba74', '#be185d'), ('#93c5fd', '#4338ca'), ('#f9a8d4', '#0d9488'), ('#c4b5fd', '#1d4ed8'), ('#fcd34d', '#b45309'), ('#67e8f9', '#6d28d9'), ('#fca5a5', '#9f1239')]
 fa = lambda s: str(s).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
 plain = lambda s: re.sub(r'\s+', ' ', re.sub('<[^>]+>', '', s)).strip()
@@ -131,6 +135,84 @@ def make(i, read):
     return out, len(chs), [x[3] for x in chs]
 
 
+def rules(css):
+    """[(سرآغاز, بدنه یا None)] در سطح اول؛ None یعنی دستور بدون آکولاد"""
+    css = re.sub(r'/\*.*?\*/', '', css, flags=re.S); o = []; i = 0
+    while i < len(css):
+        m = re.compile(r'[{;]').search(css, i)
+        if not m: break
+        h = css[i:m.start()].strip()
+        if m[0] == ';': o.append((h, None)); i = m.end(); continue
+        d, k = 1, m.end()
+        while d:
+            q = re.compile(r'[{}]').search(css, k); d += 1 if q[0] == '{' else -1; k = q.end()
+        o.append((h, css[m.end():k - 1])); i = k
+    return o
+
+
+def split(s):
+    o, d, c = [], 0, ''
+    for x in s:
+        d += x in '([' ; d -= x in ')]'
+        if x == ',' and not d: o.append(c.strip()); c = ''
+        else: c += x
+    return [*o, c.strip()]
+
+
+def scope(css, cls, inside):
+    """دو استایل را از هم جدا نگه می‌دارد، بدون عوض کردن وزن سلکتورها. inside: فقط داخل cls؛ وگرنه همه‌جا جز داخل cls"""
+    root = re.compile(r'^(:root|html(?:[.:\[][^\s>]*)?)(?=\s|$)')
+    def one(s):
+        if not inside:
+            if re.fullmatch(r'(:root|html|body)([.:\[][^\s>]*)?', s): return s
+            m = re.search(r'::?(?:before|after|first-letter|first-line)$|::[\w-]+(?:\([^)]*\))?$', s); k = m.start() if m else len(s)
+            return s[:k] + ('*' if not s[:k] or s[k - 1] in ' >+~' else '') + f':where(:not(.{cls},.{cls} *))' + s[k:]
+        m = root.match(s); h = m[1] if m else ''; t = s[len(h):].strip()
+        h = '' if h in (':root', 'html') else h + ' '
+        if t in ('', 'body'): return f'{h}.{cls}'
+        if t.startswith('body '): t = t[5:]
+        return f'{h}:where(.{cls}) {t}'
+    out = []
+    for h, b in rules(css):
+        if b is None or h.startswith(('@font-face', '@keyframes', '@-webkit-keyframes', '@page')):
+            if not (inside and h.startswith('@font-face')): out.append(h + (';' if b is None else '{' + b + '}'))
+        elif h.startswith('@'): out.append(h + '{' + scope(b, cls, inside) + '}')
+        else:
+            if inside:
+                hs = [x for x in split(h) if x not in ('main', 'html', '#home')]
+                if any(x in ('body', ':root') or root.fullmatch(x) for x in hs): b = ';'.join(x for x in b.split(';') if not re.match(r'\s*(background|overflow|scroll|margin|-webkit-text)', x))
+                if not hs or not b.strip(): continue
+            else: hs = split(h)
+            out.append(','.join(map(one, hs)) + '{' + b + '}')
+    return '\n'.join(out)
+
+
+def plus(i, h):
+    """صفحهٔ خام کتاب i ← همان با فصل‌های کتاب دوم (PLUS)"""
+    import shutil, sums
+    c = PLUS[i]; t = tempfile.mkdtemp(); sums.load(lock.ROOT, c['id'], t); sums.build(t, sums.numbered(lock.ROOT, c['id']))
+    A = sumshell.raw(h, i); X = sumshell.raw(open(t + '/out.html', encoding='utf8').read(), c['id']); shutil.rmtree(t); art = {}; ch = {}
+    for d, k in ((A, 0), (X, c['shift'])):
+        for q in d['ch']:
+            n = q['n'] + k; x = sumshell.element(d['arts'], d['arts'].rindex('<article', 0, d['arts'].index(f'id="{d["p"]}{q["n"]}"')))
+            if k: x = x.replace(f'<article id="{d["p"]}{q["n"]}"', f'<article class="{c["cls"]}" id="{A["p"]}{n}"', 1); assert f'id="{A["p"]}{n}"' in x
+            assert n not in ch; ch[n] = dict(q, n=n); art[n] = x
+    ids = [z for x in art.values() for z in re.findall(r'\bid="([^"]+)"', x)]; assert len(ids) == len(set(ids)), 'شناسهٔ تکراری'
+    O = c['order']; assert sorted(O) == sorted(ch), (O, sorted(ch))
+    for j, n in enumerate(O):
+        q, x = ch[n], art[n]; q['l'] = fa(j + 1)
+        x, k = re.subn(r'<span>فصل [۰-۹]+</span>(?=</div><div class="sx-hh")', f'<span>فصل {q["l"]}</span>', x); assert k == 1, n
+        p = ''.join(f'<button type="button" data-go="{o}">فصل {w}: {ch[o]["t"]}</button>' for w, o in (('قبل', O[j - 1] if j else 0), ('بعد', O[j + 1] if j + 1 < len(O) else 0)) if o)
+        art[n], k = re.subn(r'(<div class="(?:k-)?pn">).*?</div>', lambda m: m[1] + p + '</div>', x, flags=re.S); assert k == 1, n
+    A['css'] = scope(A['css'], c['cls'], False) + '\n' + scope(X['css'], c['cls'], True)
+    A['arts'] = '\n'.join(art[n] for n in O); A['ch'] = [ch[n] for n in O]; A['sub'] = f'{fa(len(O))} فصل · برگرفته از {c["frm"]}'
+    # هایلایت‌ها و جای مطالعه‌ای که روی کتاب جدای قبلی مانده، یک بار به همین‌جا می‌آید (کلیدهای قبلی پاک نمی‌شوند)
+    A['extra'] += X['extra'] + ("<script>(function(){try{var L=localStorage,A='%s',B='%s',F=B+'-from-'+A,d=0;if(L.getItem(F))return;[%s].forEach(function(n){['-p','-y',':hl:'].forEach(function(k){"
+        "var v=L.getItem(A+k+n),t=B+k+(n+%d);if(v!=null&&L.getItem(t)==null){L.setItem(t,v);d=1}})});if(d)L.setItem(F,'1')}catch(e){}})()</script>" % (c['id'], i, ','.join(str(q['n']) for q in X['ch']), c['shift']))
+    keep = json.dumps({k: A[k] for k in ('id', 'p', 'cls', 'mcls', 'ch', 'sub')}, ensure_ascii=False).replace('</', '<\\/')
+    return f'<style id="sx-book">{A["css"]}</style><!--sx:arts-->{A["arts"]}<!--/sx:arts--><!--sx:extra-->{A["extra"]}<!--/sx:extra--><script id="sx-src" type="application/json">{keep}</script>', len(O)
+
+
 def main(a):
     if a and a[0] in ('-h', '--help'): sys.exit(__doc__)
     out = None
@@ -142,7 +224,9 @@ def main(a):
         if i not in cache: cache[i] = lock.read_book(pub, get(i)).decode()
         return cache[i]
     for i in a or B:
-        c = B[i]; h, n, _ = make(i, read); h = sumshell.dress(h, i, c['title'], c['color'], sumshell.quizzes(i)); path = i.replace('-sum', '-summary') + '.html'
+        c = B[i]; h, n, _ = make(i, read)
+        if i in PLUS: h, n = plus(i, h)
+        h = sumshell.dress(h, i, c['title'], c['color'], sumshell.quizzes(i)); path = i.replace('-sum', '-summary') + '.html'
         if out: open(os.path.join(out, i + '.html'), 'w', encoding='utf8').write(h); print(i, n, 'فصل', len(h) // 1024, 'KB'); continue
         old = get(i)
         if old and lock.read_book(pub, old) == h.encode(): print(i, 'همان قبلی است'); continue

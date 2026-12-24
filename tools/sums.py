@@ -276,7 +276,11 @@ def main(a):
         retry(f); print('ذخیره شد')
     else: sys.exit(__doc__)
 def site(w, i, t, msg):
-    B = json.load(open(t + '/book.json')); C = json.load(open(t + '/chapters.json')); k = len(done(w, i)); p = f"{t}/{B['file']}"
+    B = json.load(open(t + '/book.json'))
+    if B.get('into'):  # این فصل‌ها داخل یک کتاب دیگر منتشر می‌شوند (PLUS در tools/sumcopy.py)، نه جدا
+        git('sparse-checkout', 'add', '/fonts.css', *['/books/' + b['file'] for b in json.load(open(w + '/books.json'))['books'] if b['id'] in B['into']], cwd=w)
+        subprocess.run([sys.executable, w + '/tools/sumcopy.py', B['into'][0]], check=True, env=os.environ); return msg
+    C = json.load(open(t + '/chapters.json')); k = len(done(w, i)); p = f"{t}/{B['file']}"
     subprocess.run([sys.executable, w + '/tools/sumshell.py', '-w', t + '/out.html', p, i, B['title'], B['meta']['color']], check=True)  # پوستهٔ مشترک: جلد، فهرست، هایلایت، خودت رو بسنج
     m = dict(B['meta'], id=i, title=B['title'], sub=f'هر {fa(len(C))} فصل' if k == len(C) else f'{fa(k)} فصل از {fa(len(C))}')
     subprocess.run([sys.executable, w + '/tools/lock.py', 'add-hidden', os.environ['REF_PIN'], p, json.dumps(m, ensure_ascii=False)], check=True); return msg
