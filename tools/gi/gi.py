@@ -81,8 +81,10 @@ def start(n):
 
 
 def neuro():
-    if not os.path.exists(W + '/neuro.html'):
-        subprocess.run([PY, os.path.join(ROOT, 'tools/lock.py'), 'decrypt', os.environ['REF_PIN'], os.path.join(ROOT, 'books/neuro.bin'), W + '/neuro.html'], check=True)
+    if not os.path.exists(W + '/neuro.html'):   # نورولوژی کتاب عمومی است: با رمز عمومی (PUB_PIN) باز می‌شود، نه رمز شخصی
+        for p in (os.environ.get('PUB_PIN'), os.environ['REF_PIN']):
+            if p and not subprocess.run([PY, os.path.join(ROOT, 'tools/lock.py'), 'decrypt', p, os.path.join(ROOT, 'books/neuro.bin'), W + '/neuro.html']).returncode: return
+        sys.exit('کتاب نورولوژی باز نشد: PUB_PIN (رمز عمومی، در حافظه) را هم بده')
 
 
 def build(src, out):
