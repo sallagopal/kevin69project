@@ -241,6 +241,16 @@ def main(a):
                 continue
             open(a[3], 'wb').write(gzip.decompress(data) if m.get('z') else data)
             return
+        try:  # کتاب عمومی با رمز شخصی: کلید عمومی داخل فهرست مخفی هست
+            kp = unb64(json.loads(dec(key(a[1], L['sp']), unb64(L['x'])))['s'])
+            m = next(b for b in d['books'] if b.get('file') == name and b.get('k'))
+            data = dec(dec(kp, unb64(m['k'])), blob)
+            data = gzip.decompress(data) if m.get('z') else data
+        except Exception:
+            data = None
+        if data is not None:
+            open(a[3], 'wb').write(data)
+            return
         for salt in (L['ss'], L['sp']):
             try:
                 open(a[3], 'wb').write(dec(key(a[1], salt), blob))
