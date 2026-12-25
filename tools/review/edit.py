@@ -26,7 +26,15 @@ def pull(i, d):
     print('بخش‌ها:', '، '.join(dict.fromkeys(t.get('group', '') for t in Q))); print('شاخه‌ها:', '، '.join(sorted({s['tag'] for t in Q for s in t['slots']})))
 def pick(rev, txt, o):
     R = rj(rev); R = R['items'] if isinstance(R, dict) else R; I = {key(r['id']): r for r in R}; V = {k: r['pre'] for k, r in I.items()}
-    s = open(txt, encoding='utf8').read(); m = re.search(r'بیاد\s*:(.*?)\n\s*نیاد\s*:(.*?)(?:\n\s*بقیه|\Z)', s, re.S)
+    s = open(txt, encoding='utf8').read()
+    # متن بلند را صفحه چند بخش می‌کند (خط نشونهٔ «〔… — بخش k از n〕»)؛ این‌جا نشونه‌ها برداشته و کامل بودن بخش‌ها چک می‌شود
+    en = lambda x: int(x.translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹', '0123456789')))
+    marks = [(en(a), en(b)) for a, b in re.findall(r'^[ \t]*〔[^〕\n]*بخش\s*(\S+)\s*از\s*(\S+)\s*〕[ \t]*$', s, re.M)]
+    if marks:
+        n = marks[0][1]; miss = [k for k in range(1, n + 1) if k not in [a for a, _ in marks]]
+        if miss or [a for a, _ in marks] != sorted(a for a, _ in marks): sys.exit('بخش‌های متن کامل یا به‌ترتیب نیستند؛ نرسیده: ' + '، '.join(map(str, miss)))
+        s = re.sub(r'^[ \t]*〔[^〕\n]*〕[ \t]*\n?', '', s, flags=re.M)
+    m = re.search(r'بیاد\s*:(.*?)\n\s*نیاد\s*:(.*?)(?:\n\s*بقیه|\Z)', s, re.S)
     if not m: sys.exit('خط «بیاد:» و «نیاد:» در متن پیدا نشد')
     bad = []
     for part, v in ((m[1], 1), (m[2], 0)):
