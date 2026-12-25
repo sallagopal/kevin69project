@@ -13,7 +13,7 @@
   critic N                            N مبحثِ بعدی که برداشته می‌شوند با روش «منتقدِ جدا» ساخته شوند (۰ یعنی هیچ)
   prompt N                            متن کار زمان‌بندی‌شدهٔ «زنجیرهٔ رمز N» (پین نمی‌خواهد)
   status ID                           وضعیت مبحث‌ها (پین نمی‌خواهد)
-  take ID [مبحث]                      رزرو یک مبحث آزاد و ساختن پوشهٔ کار در /home/claude/ramz-work/ID
+  take ID [مبحث]                      رزرو یک مبحث آزاد و ساختن پوشهٔ کار در /home/claude/ramz-work/ID؛ خط آخرش می‌گوید کدام دستور کار خوانده شود
   next ID                             خونهٔ بعدیِ مبحثِ همین چت، با قلاب‌های تازهٔ بقیهٔ چت‌ها
   plan ID FILE.json                   عوض کردن خونه‌های ساخته‌نشدهٔ همین مبحث (تیتر، شکستن، یکی کردن): [{"from":["۵۹ ت"],"q","text","tag"}]
   put ID FILE.json                    ثبت یک خونه: {"slot","ramz","key","hooks":[{"w","m"}],"state":"ok|weak|none","note","same":[],"long"}
@@ -115,11 +115,25 @@ def registry(w, i, G, cache, skip=None):
         if t == skip: continue
         for s in json.loads(unpack(p, cache)['out.json'])['slots']: R += [dict(h, src=s['slot']) for h in s.get('hooks', [])]
     return R
+def sect(txt, head):
+    """متن یک بخشِ «## head…» از یک فایل مارک‌داون، بدون خودِ تیتر"""
+    m = re.search(r'^## ' + re.escape(head) + r'[^\n]*\n(.*?)(?=^## |\Z)', txt, re.S | re.M); return m[1].strip() if m else ''
+SKILL_BATCH = '/root/.claude/skills/synced/*/ramz-sazi/batch.md'
+def critic_file(w, G):
+    """همهٔ چیزی که منتقدِ جدا برای نقد لازم دارد در یک فایل (خواستهٔ Salla برای کم شدن مصرف، 2026-12-25). هیچ متنی بازنویسی نمی‌شود: هر سه بخش عینِ منبع خودشان‌اند"""
+    hc = w + '/howto-critic.md'; ask = sect(open(hc, encoding='utf8').read(), 'پرسش‌های نقد') if os.path.exists(hc) else ''
+    b = sorted(glob.glob(SKILL_BATCH)); eight = sect(open(b[0], encoding='utf8').read(), 'هشت سؤال') if b else ''
+    miss = 'این بخش این‌جا نیامد؛ خودت از فایل اصلی بخوان: '
+    return '\n'.join(['# ترازوی نقد', '', 'این فایل را ابزار برای منتقد می‌سازد و هر سه بخشش عینِ منبع اصلی است. همه‌اش را بخوان.', '',
+        '## ۱. پرسش‌های نقد', '', ask or miss + 'بخش «پرسش‌های نقد» در خروجی python3 tools/ramz.py howto critic', '',
+        '## ۲. هشت سؤالِ batch.md (از اسکیل رمزسازی)', '', eight or miss + 'بخش «هشت سؤال» بالای فایل batch.md در پوشهٔ اسکیل (ls ' + SKILL_BATCH + ')', '',
+        '## ۳. دستور کار همین کتاب (الگو، حرف‌های Salla، ردشده‌ها و درس‌ها)', '', re.sub(r'^#', '###', G['GUIDE.md'].strip(), flags=re.M), ''])
 def view(w, i, t, tok):
     """پوشهٔ کار همین چت را از روی تازه‌ترین نسخه می‌سازد و خونهٔ بعدی را چاپ می‌کند"""
     loc = f'{WORK}/{i}'; cache = loc + '/.cache'; os.makedirs(cache, exist_ok=True)
     G = unpack(B(w, i) + '/guide.bin', cache); Q = {x['n']: x for x in json.loads(G['queue.json'])['topics']}; q = Q[t]; O = out(w, i, t, cache); built = {s['slot']: s for s in O['slots']}
     wj(loc + '/.state', dict(topic=t, tok=tok)); open(loc + '/GUIDE.md', 'w', encoding='utf8').write(G['GUIDE.md'])
+    open(loc + '/critic.md', 'w', encoding='utf8').write(critic_file(w, G))   # فقط برای منتقد؛ کارگر همه‌اش را از جای خودش خوانده
     L = [f"# مبحث {fa(t)}. {q['title']}", '', f"بخش: {q.get('group', '')}", '']
     if q.get('notes'): L += ['## یادداشت‌های این مبحث'] + ['- ' + x for x in q['notes']] + ['']
     L += ['## خونه‌ها']; nxt = None
@@ -331,7 +345,7 @@ def main(a):
                 X['n'][t] = k
                 for v in X['needs'].values(): v.update({t: k} if t in v else {})
             for t in X['order']: assert dn(w, i, t) <= X['n'][t], f'مبحث {t} بیشتر از صف تازه خونهٔ ساخته‌شده دارد'
-            os.makedirs(B(w, i) + '/t', exist_ok=True); keep = {'ok.json': unpack(B(w, i) + '/guide.bin').get('ok.json', '{}')} if os.path.exists(B(w, i) + '/guide.bin') else {}; pack({**{x: open(f'{src}/{x}', encoding='utf8').read() for x in ('queue.json', 'GUIDE.md', 'hooks.json')}, **keep}, B(w, i) + '/guide.bin'); wj(B(w, i) + '/index.json', X); seal(w, i); return f'{i}: صف و دستور کار'
+            os.makedirs(B(w, i) + '/t', exist_ok=True); keep = {k: v for k, v in unpack(B(w, i) + '/guide.bin').items() if k not in ('queue.json', 'GUIDE.md', 'hooks.json')} if os.path.exists(B(w, i) + '/guide.bin') else {}; pack({**{x: open(f'{src}/{x}', encoding='utf8').read() for x in ('queue.json', 'GUIDE.md', 'hooks.json')}, **keep}, B(w, i) + '/guide.bin'); wj(B(w, i) + '/index.json', X); seal(w, i); return f'{i}: صف و دستور کار'
         retry(f); print(f"ذخیره شد: {fa(len(X['order']))} مبحث، {fa(sum(X['n'].values()))} خونه")
     elif cmd == 'take':
         pin(); tok = secrets.token_hex(6); got = []
@@ -355,7 +369,7 @@ def main(a):
             return f'{i}: رزرو مبحث {t}'
         retry(f)
         with Tree() as w: view(w, i, got[0], tok)
-        if 'critic' in got[1:]: print('\nروش این مبحث «منتقدِ جدا» است (آزمایشی، خواستهٔ Salla). همین الان این را بزن و از این‌جا به بعد طبق آن پیش برو، نه طبق بخش‌های «پیام اول» و «هر پیام بعدی» دستور کار اصلی:\npython3 tools/ramz.py howto critic')
+        print('\nروش این مبحث «منتقدِ جدا» است. حالا فقط این را بزن و دقیقاً طبق آن پیش برو (دستور کار کامل همین است؛ howto بدون critic را نخوان):\npython3 tools/ramz.py howto critic' if 'critic' in got[1:] else '\nروش این مبحث «بعدی» است. حالا این را بزن و از قدم ۲ «پیام اول» پیش برو (take زده شده):\npython3 tools/ramz.py howto')
     elif cmd == 'next':
         pin(); t, tok = mine(i)
         with Tree() as w:
