@@ -10,6 +10,11 @@
   howto [critic]                      دستور کار کارگر؛ با critic دستور کار روش «منتقدِ جدا» (پین نمی‌خواهد)
   relay N ok|no | relay log           ثبت/دیدنِ این‌که کارگر N توانست چت بعدی را صدا بزند
   watch help | ids … | start | stop   نگهبان: یک چت ارزان که هر وقت جای خالی پیدا شد کارگر اجرا می‌کند (پین نمی‌خواهد؛ دستور کارش: watch help)
+  howto end                           دستور کار روش آزمایشیِ «منتقدِ آخر مبحث» (پین نمی‌خواهد)
+  endcritic ID مبحث …                 این مبحث‌های دست‌نخورده با روش «منتقدِ آخر مبحث» ساخته شوند (آزمایش Salla، 2026-12-25؛ بقیهٔ صف عوض نمی‌شود)
+  draft ID FILE.json [شناسه …]        روش آخر مبحث: همهٔ رمزهای مبحث را می‌سنجد (بلندی، برخورد قلاب) و برگهٔ منتقد را می‌سازد؛ با شناسه فقط برای رمزهای اصلاح‌شده
+  putall ID FILE.json                 ثبت پشت‌سرهمِ همهٔ خونه‌های همان فایل
+  use ID '{…}'                        ثبت مصرف توکنِ چتِ همین مبحث، برای مقایسهٔ روش‌ها | use ID برای دیدن
   critic N                            N مبحثِ بعدی که برداشته می‌شوند با روش «منتقدِ جدا» ساخته شوند (۰ یعنی هیچ)
   prompt N                            متن کار زمان‌بندی‌شدهٔ «زنجیرهٔ رمز N» (پین نمی‌خواهد)
   status ID                           وضعیت مبحث‌ها (پین نمی‌خواهد)
@@ -28,7 +33,7 @@
   book ID                             ساختن کتاب رمز درس از مبحث‌های تمام‌شده و گذاشتنش در بخش مخفی کتابخونه (put با تمام شدن هر مبحث خودش این کار را می‌کند)
   lesson ID FILE.md                   اضافه کردن درس یا ردِ تازهٔ همین کتاب به GUIDE.md (کارگرها از نوبت بعد می‌بینند)
 """
-import glob, hashlib, json, os, random, re, secrets, shutil, subprocess, sys, tempfile, time
+import contextlib, glob, hashlib, io, json, os, random, re, secrets, shutil, subprocess, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BR, WORK = 'ramz', '/home/claude/ramz-work'
 STALE = 100 * 60  # رزروی که این‌قدر تازه نشده مرده حساب می‌شود. سقف حساب ۱۰۰ اجرای زمان‌بندی‌شده در ساعت است و چت ممکن است تا یک ساعت منتظر «بعدی» بماند
@@ -84,6 +89,9 @@ def index(w, i):
     if not x: sys.exit(f'کتاب {i} پیدا نشد')
     return x
 def dn(w, i, t): p = T(w, i, t, 'n'); return int(open(p).read()) if os.path.exists(p) else 0
+def mode(w, i, t):
+    """روش مبحث: critic (منتقد برای هر خونه)، end (یک منتقد آخر مبحث) یا خالی («بعدی»)"""
+    p = T(w, i, t, 'mode'); return (open(p).read().strip() or 'critic') if os.path.exists(p) else ''
 def claim(w, i, t):
     p = T(w, i, t, 'claim')
     if not os.path.exists(p): return None
@@ -92,7 +100,7 @@ def state(w, i):
     X = index(w, i); S = {}
     for t in X['order']:
         d, c = dn(w, i, t), claim(w, i, t)
-        S[t] = dict(n=X['n'][t], done=d, live=bool(c) and time.time() - c[0] < (STALE_C if os.path.exists(T(w, i, t, 'mode')) else STALE) and d < X['n'][t], tok=c[1] if c else None)
+        S[t] = dict(n=X['n'][t], done=d, live=bool(c) and time.time() - c[0] < (STALE_C if mode(w, i, t) == 'critic' else STALE) and d < X['n'][t], tok=c[1] if c else None)
     for t in X['order']: S[t]['blocked'] = any(S[b]['done'] < k for b, k in X.get('needs', {}).get(t, {}).items())
     base = {b for v in X.get('needs', {}).values() for b in v}
     for t in X['order']: S[t]['base'] = t in base  # مبحثی که بقیه منتظرش‌اند زودتر برداشته می‌شود
@@ -246,6 +254,50 @@ def mine(i):
     s = rj(f'{WORK}/{i}/.state')
     if not s: sys.exit('این چت هنوز مبحثی برنداشته (take)')
     return s['topic'], s['tok']
+BATCH = 10   # یک منتقد حداکثر این تعداد رمز را با هم می‌بیند، تا سرسری رد نشود
+def draft(i, D, only):
+    """روش «منتقدِ آخر مبحث» (ایدهٔ Salla، 2026-12-25): سنجش همهٔ رمزهای مبحث پیش از نقد، و ساختن برگهٔ منتقد بدون کلید"""
+    t, tok = mine(i); loc = f'{WORK}/{i}'; cache = loc + '/.cache'
+    def f(w):
+        c = claim(w, i, t)
+        if c and c[1] != tok: sys.exit('این مبحث را چت دیگری برداشته. همین‌جا تمام کن.')
+        open(T(w, i, t, 'claim'), 'w').write(f'{int(time.time())} {tok}'); return f'{i}: پیش‌نویس مبحث {t}'
+    retry(f)
+    with Tree() as w:
+        G = unpack(B(w, i) + '/guide.bin', cache); q = [x for x in json.loads(G['queue.json'])['topics'] if x['n'] == t][0]; O = out(w, i, t, cache); C = cells(q, O)[len(O['slots']):]; R = registry(w, i, G, cache, skip=t)
+    if [x.get('slot') for x in D] != [s['id'] for s in C]: sys.exit('فایل باید همهٔ خونه‌های ساخته‌نشدهٔ مبحث را به همین ترتیب داشته باشد: ' + '، '.join(s['id'] for s in C))
+    bad, warn, W, M = [], [], {}, {}
+    for x in D:
+        z = (x.get('ramz') or '').strip(); no = x['slot']; st = x.get('state', 'ok')
+        if st == 'none':
+            if not x.get('note'): bad.append(f'{no}: برای «رمز نمی‌خواهد» دلیل را در note بنویس')
+            continue
+        if not z or not x.get('key'): bad.append(f'{no}: ramz و key لازم‌اند')
+        if len(z.split()) > MAXW and not x.get('long'): bad.append(f'{no}: {len(z.split())} کلمه است و سقف {MAXW} است')
+        bad += [f'{no}: {b}' for b in clash(x.get('hooks', []), R, x.get('same', []), x.get('near', []), sound=i in NEWHOOK)]
+        for h in x.get('hooks', []): W.setdefault(norm(h['w']), {}).setdefault(norm(h['m']), (h['w'], h['m'], no)); M.setdefault(norm(h['m']), {}).setdefault(norm(h['w']), (h['w'], h['m'], no))
+    for v in W.values():
+        if len(v) > 1: warn.append('یک کلمه برای چند چیز: ' + '، '.join(f'{a} = {b} ({n})' for a, b, n in v.values()))
+    for v in M.values():
+        if len(v) > 1: warn.append('چند کلمه برای یک چیز: ' + '، '.join(f'{a} = {b} ({n})' for a, b, n in v.values()))
+    if bad: sys.exit('اول این‌ها را درست کن، بعد دوباره draft بزن (برگهٔ منتقد ساخته نشد):\n- ' + '\n- '.join(bad + warn))
+    byid = {s['id']: s for s in C}; ids = [x['slot'] for x in D if x.get('state', 'ok') != 'none']
+    if set(only) - set(ids): sys.exit('این شناسه‌ها در فایل نیستند: ' + '، '.join(set(only) - set(ids)))
+    if only: ids = [x for x in ids if x in only]
+    n = 1 + max([int(m[1]) for p in glob.glob(loc + '/jury-*.md') if (m := re.match(r'jury-(\d+)', os.path.basename(p)))] or [0]) if only else 1
+    if n == 1: [os.remove(p) for p in glob.glob(loc + '/jury-*.md')]
+    if n > 3: sys.exit('دو دور بازبینی تمام شده. رمزهایی که هنوز رد می‌شوند با state برابر weak و دلیل منتقد در note ثبت می‌شوند تا خودِ Salla نظر بدهد.')
+    k = -(-len(ids) // BATCH); size = -(-len(ids) // k) if k else 0; X = {x['slot']: x for x in D}
+    with Tree() as w: ask = open(w + '/jury.md', encoding='utf8').read()
+    if warn: print('هشدار (اگر عمدی نیست پیش از نقد درستش کن):\n- ' + '\n- '.join(warn))
+    for b in range(k):
+        part = ids[b * size:(b + 1) * size]; nm = f'jury-{n}' + ('' if k == 1 else 'abcd'[b])
+        rz = '\n\n'.join(f"### {a}\nسؤال: {byid[a]['q']}\nرمز: «{X[a]['ramz'].strip('«»')}»" for a in part)
+        rest = [f"- {s['slot']}. {s['q']} «{s['ramz']}»" for s in O['slots'] if s.get('ramz')] + [f"- {x['slot']}. {byid[x['slot']]['q']} «{x['ramz'].strip('«»')}»" for x in D if x.get('ramz') and x['slot'] not in part]
+        open(f'{loc}/{nm}-text.md', 'w', encoding='utf8').write('# متن علمی هر رمز\n\n' + '\n'.join(f"- **{a}.** {byid[a]['text']}" + (f"\n  - ایرادی که نقد قبلی گرفته بود: {X[a]['tried'][-1]['why']}. ببین حل شده یا نه، و ایراد تازه‌ای آمده یا نه." if only and X[a].get('tried') else '') for a in part) + '\n')
+        open(f'{loc}/{nm}.md', 'w', encoding='utf8').write(ask.replace('{TITLE}', q['title']).replace('{TEXT}', f'{loc}/{nm}-text.md').replace('{CRITIC}', f'{loc}/critic.md').replace('{RAMZ}', rz).replace('{REST}', '\n'.join(rest) or 'چیزی نیست.').replace('{N}', fa(len(part))))
+        print(f'برگهٔ منتقد ({fa(len(part))} رمز): {loc}/{nm}.md')
+    if not k: print('رمزی برای نقد نیست؛ putall بزن')
 WSTATE, GRACE = WORK + '/watch.json', 240   # حافظهٔ نگهبان در همان چت؛ کارگرِ صدازده تا ۲۴۰ ثانیه فرصت دارد مبحث بردارد
 WHELP = """دستور کار «نگهبان زنجیرهٔ رمز» (خواستهٔ Salla، ۲۰۲۶/۱۲/۲۵).
 کار تو فقط این است: هر وقت یکی از ۱۰ جا خالی شد، یک کارگر اجرا کنی. خودت رمز نمی‌سازی و مبحث برنمی‌داری. Salla این را خودش خواسته و برای هر اجرا از او نپرس.
@@ -344,7 +396,7 @@ def main(a):
     if a[0] == 'chain': return chain(a[1:] or ['list'])
     if a[0] == 'watch': return watch(a[1:])
     if a[0] in ('howto', 'prompt'):
-        with Tree() as w: s = open(f"{w}/{('howto-critic.md' if a[1:] == ['critic'] else 'howto.md') if a[0] == 'howto' else 'prompt.txt'}", encoding='utf8').read()
+        with Tree() as w: s = open(f"{w}/{({'critic': 'howto-critic.md', 'end': 'howto-end.md'}.get(''.join(a[1:]), 'howto.md')) if a[0] == 'howto' else 'prompt.txt'}", encoding='utf8').read()
         return print(s.replace('{N}', fa(en(a[1]))) if a[0] == 'prompt' else s)
     if a[0] == 'init':
         d = tempfile.mkdtemp(); r = git('fetch', '-q', '--depth=1', 'origin', BR, check=False)
@@ -352,7 +404,7 @@ def main(a):
             git('worktree', 'add', '-q', '--detach', d + '/w', 'HEAD'); w = d + '/w'; git('checkout', '-q', '--orphan', 'ramz-' + secrets.token_hex(3), cwd=w); git('rm', '-rfq', '.', cwd=w)
             [shutil.copy(f'{a[1]}/{x}', w) for x in ('howto.md', 'prompt.txt')]; wj(w + '/chain.json', {'books': []}); ok = push(w, 'زنجیرهٔ رمز: شروع'); git('worktree', 'remove', '--force', w, check=False)
             return print('شاخهٔ ramz ساخته شد' if ok else 'نشد')
-        def f(w): [shutil.copy(f'{a[1]}/{x}', w) for x in ('howto.md', 'prompt.txt', 'howto-critic.md') if os.path.exists(f'{a[1]}/{x}')]; return 'زنجیرهٔ رمز: دستور کار'
+        def f(w): [shutil.copy(f'{a[1]}/{x}', w) for x in ('howto.md', 'prompt.txt', 'howto-critic.md', 'howto-end.md', 'jury.md') if os.path.exists(f'{a[1]}/{x}')]; return 'زنجیرهٔ رمز: دستور کار'
         retry(f); return print('دستور کار به‌روز شد')
     if len(a) < 2: sys.exit(__doc__)
     if a[0] == 'critic':
@@ -406,12 +458,13 @@ def main(a):
                 t = pri[0] if pri else fr[0] if S[fr[0]]['done'] or S[fr[0]]['base'] else random.choice(fr[:6])  # نیمه‌کاره اول؛ بین آزادها شانسی، تا چت‌های هم‌زمان کمتر به هم بخورند
             got.append(t); os.makedirs(B(w, i) + '/t', exist_ok=True); open(T(w, i, t, 'claim'), 'w').write(f'{int(time.time())} {tok}')
             cj = rj(w + '/critic.json', {'left': 10**6})
-            if os.path.exists(T(w, i, t, 'mode')): got.append('critic')
+            if mode(w, i, t): got.append(mode(w, i, t))
             elif cj.get('left', 0) > 0 and not S[t]['done']:   # فقط مبحثِ دست‌نخورده، تا دو روش در یک مبحث قاطی نشوند
                 cj['left'] -= 1; wj(w + '/critic.json', cj); open(T(w, i, t, 'mode'), 'w').write('critic'); got.append('critic')
             return f'{i}: رزرو مبحث {t}'
         retry(f)
         with Tree() as w: view(w, i, got[0], tok)
+        if 'end' in got[1:]: return print('\nروش این مبحث «منتقدِ آخر مبحث» است (آزمایش). حالا فقط این را بزن و دقیقاً طبق آن پیش برو (دستور کار کامل همین است؛ howto بدون end را نخوان):\npython3 tools/ramz.py howto end')
         print('\nروش این مبحث «منتقدِ جدا» است. حالا فقط این را بزن و دقیقاً طبق آن پیش برو (دستور کار کامل همین است؛ howto بدون critic را نخوان):\npython3 tools/ramz.py howto critic' if 'critic' in got[1:] else '\nروش این مبحث «بعدی» است. حالا این را بزن و از قدم ۲ «پیام اول» پیش برو (take زده شده):\npython3 tools/ramz.py howto')
     elif cmd == 'next':
         pin(); t, tok = mine(i)
@@ -461,7 +514,7 @@ def main(a):
             if P.get('slot') != C[k]['id']: sys.exit(f"نوبت خونهٔ {C[k]['id']} است، نه {P.get('slot')}")
             R = registry(w, i, G, cache, skip=t); bad = clash(P.get('hooks', []), R, P.get('same', []), P.get('near', []), sound=i in NEWHOOK)
             if bad: sys.exit('برخورد قلاب:\n- ' + '\n- '.join(bad) + '\nاگر واقعاً همان معنی است، کلمه را در "same" بنویس. اگر فقط صدای یک قلاب ثابت را دارد: وقتی کلِ عبارت خودش اسمِ چیزِ تازه را می‌دهد (مثل «سفت تا زدیم» برای سفتازیدیم) کلمه را در "near" بنویس؛ وقتی فقط همان صدای قلاب ثابت است (مثل «تا کسی» کنار «تاکسی») قلاب دیگری بساز.')
-            O['slots'].append(dict(slot=P['slot'], q=C[k]['q'], text=C[k]['text'], ramz=rz, key=P.get('key', ''), hooks=P.get('hooks', []), state=st, note=P.get('note', ''), at=int(time.time())))
+            O['slots'].append(dict(slot=P['slot'], q=C[k]['q'], text=C[k]['text'], ramz=rz, key=P.get('key', ''), hooks=P.get('hooks', []), state=st, note=P.get('note', ''), at=int(time.time()), **({'tried': P['tried']} if P.get('tried') else {})))
             pack({'out.json': json.dumps(O, ensure_ascii=False, indent=1)}, T(w, i, t, 'bin')); open(T(w, i, t, 'n'), 'w').write(str(k + 1))
             if k + 1 >= len(C): os.path.exists(T(w, i, t, 'claim')) and os.remove(T(w, i, t, 'claim'))
             else: open(T(w, i, t, 'claim'), 'w').write(f'{int(time.time())} {tok}')
@@ -469,6 +522,33 @@ def main(a):
         retry(f); print('ثبت شد:', P['slot'])
         with Tree() as w: left = view(w, i, t, tok)
         if not left: library(i)
+    elif cmd == 'endcritic':
+        ts = [en(x) for x in rest]
+        def f(w):
+            X, S = state(w, i); bad = [t for t in ts if t not in S or S[t]['done'] or S[t]['live'] or S[t]['blocked'] or os.path.exists(T(w, i, t, 'bin'))]
+            if bad or not ts: sys.exit('این مبحث‌ها دست‌نخورده و آزاد نیستند: ' + '، '.join(bad))
+            for t in ts: os.makedirs(B(w, i) + '/t', exist_ok=True); open(T(w, i, t, 'mode'), 'w').write('end')
+            wj(B(w, i) + '/first.json', ts); return f'{i}: آزمایش منتقد آخر مبحث'
+        retry(f); print('با منتقدِ آخر مبحث و اول از همه: ' + '، '.join(map(fa, ts)))
+    elif cmd == 'draft': pin(); draft(i, rj(rest[0]), rest[1:])
+    elif cmd == 'putall':
+        pin(); t, tok = mine(i); L = rj(rest[0])
+        with Tree() as w: have = {s['slot'] for s in out(w, i, t)['slots']}
+        b = io.StringIO()
+        for P in L:
+            if P['slot'] in have: continue
+            p = f'{WORK}/{i}/.put.json'; wj(p, P); b = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(b): main(['put', i, p])
+            except SystemExit as e: sys.exit(f"{P['slot']} ثبت نشد: {e}\nقبلی‌ها ثبت شدند. همین را درست کن و دوباره putall بزن؛ ثبت‌شده‌ها رد می‌شوند.")
+            print('ثبت شد:', P['slot'])
+        print(b.getvalue().strip().split('\n', 1)[-1] if L else '')
+    elif cmd == 'use':
+        if not rest:
+            with Tree() as w: return [print(os.path.basename(p)[:-4], open(p, encoding='utf8').read()) for p in sorted(glob.glob(B(w, i) + '/t/*.use'))] and None
+        t = mine(i)[0]; u = json.loads(rest[0])
+        def f(w): wj(T(w, i, t, 'use'), dict(u, mode=mode(w, i, t), slots=dn(w, i, t))); return f'{i}: مصرف مبحث {t}'
+        retry(f); print('ثبت شد')
     elif cmd == 'fix':   # بازسازی رمزِ ردشده (خواستهٔ Salla، 2026-12-25): فقط همان خونه عوض می‌شود و رمز قبلی با دلیلش در old می‌ماند
         pin(); P = rj(rest[0]); rz = (P.get('ramz') or '').strip(); t = en(P['slot'].split()[0])
         if not rz or not P.get('key') or not P.get('why'): sys.exit('ramz، key و why (دلیل رد قبلی) لازم‌اند')
