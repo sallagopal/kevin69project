@@ -413,7 +413,7 @@ $('pinf').onsubmit=async e=>{
   if(e){msg.className='err';msg.textContent=e;return}
   store.set('lib-ex-ks',bu(raw));K.u=k;await rebuild();
   const go=pinFor;closePin();render();
-  toast(unreg?'باز شد ✓ برای ثبت این دستگاه، تا ۳ روز یه بار با VPN بازش کن.':'باز شد ✓ آزمون‌ها دارن دانلود می‌شن…');
+  toast(unreg?'باز شد ✓ به گیت‌هاب وصل نشد؛ جواب‌ها فعلاً روی همین دستگاه می‌مونن.':'باز شد ✓ آزمون‌ها دارن دانلود می‌شن…');
   if(navigator.onLine)update(true);
   if(go&&byId(go))open(go);else sync();
  }finally{$('pinok').disabled=false}
@@ -480,10 +480,8 @@ async function device(u,quiet){
  }catch(e){
   if(/gh(409|422)/.test(e.message)){await new Promise(r=>setTimeout(r,300+Math.random()*900));continue} // دو دستگاه هم‌زمان
   if(/^gh/.test(e.message)||store.get('lib-ex-dv')===flag)return''; // مشکل از گیت‌هابه، نه از کاربر
-  // api.github.com بعضی جاها بدون VPN باز نمی‌شه: تا ۳ روز بدون ثبت هم کار می‌کنه
-  const g=+store.get('lib-ex-gr')||Date.now();store.set('lib-ex-gr',g);
-  if(Date.now()-g<3*day){unreg=true;return''}
-  return'این دستگاه هنوز ثبت نشده. یه بار VPN رو روشن کن و دوباره رمز رو بزن.';
+  // api.github.com بعضی جاها (گاهی حتی با VPN) باز نمی‌شه: رمز درست همیشه راه می‌ده و هر وقت وصل شد دستگاه ثبت می‌شه (checkDevice)
+  unreg=true;return'';
  }
  return quiet?'':'نشد؛ یه بار دیگه بزن.';
 }
