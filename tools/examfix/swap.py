@@ -12,18 +12,16 @@ import cv2, numpy as np
 
 
 def sim(old, new):
-    """بیشترین همبستگیِ چند نوار از عکس قدیمی داخل عکس جدید (۰ تا ۱)"""
+    """شباهت دو عکس یک سؤال: از هر خطِ عکس قدیمی یک تکهٔ باریک (که کجی صفحه خرابش نکند) در عکس جدید جست‌وجو می‌شود و میانه گرفته می‌شود.
+    روی ۳۵۰ سؤال زنان: همان سؤال ۰٫۶۷ تا ۱، سؤال دیگر حداکثر ۰٫۶۰"""
     if old is None or new is None: return 0.0
-    best = 0.0; h, w = old.shape
-    for fy in (.3, .55, .8):
-        y = int(h * fy); t = old[max(0, y - 22):y + 22, max(0, w - 420):w - 20]
-        if t.shape[0] < 20 or t.shape[1] < 80 or (t < 150).sum() < 150: continue
-        if new.shape[0] < t.shape[0] or new.shape[1] < t.shape[1]: continue
-        for sc in (1.0, .97, 1.03):
-            tt = t if sc == 1 else cv2.resize(t, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA)
-            if new.shape[0] < tt.shape[0] or new.shape[1] < tt.shape[1]: continue
-            best = max(best, float(cv2.matchTemplate(new, tt, cv2.TM_CCOEFF_NORMED).max()))
-    return best
+    ink = old < 150; r = []
+    for s, e, _, _ in fx.text_lines(old)[:6]:
+        if e - s > 34: continue
+        x1 = int(np.where(ink[s:e].sum(0) > 0)[0][-1]) - 25; t = old[max(0, s - 1):e + 1, max(0, x1 - 130):max(0, x1)]
+        if t.shape[1] < 60 or new.shape[0] < t.shape[0] or new.shape[1] < t.shape[1]: continue
+        r.append(float(cv2.matchTemplate(new, t, cv2.TM_CCOEFF_NORMED).max()))
+    return float(np.median(r)) if r else 0.0
 
 
 def main(c, f, first, dry=False, force=False):
@@ -37,7 +35,7 @@ def main(c, f, first, dry=False, force=False):
             if z.get('k') is not None and q.get('k') != z['k']: bad.append(f"{q['i']}: کلید کتاب {q.get('k')}، برش تازه {z['k']}")
             oq = (q.get('old') or {}).get('q') if fx.typed(q) else q.get('q')
             sc = sim(fx.dec(oq[0]) if oq else None, np.vstack([np.pad(x, ((0, 0), (max(0, 900 - x.shape[1]), 0)), constant_values=255)[:, -900:] for x in map(fx.dec, z['q'])]))
-            if sc < .62: low.append((q['i'], round(sc, 2)))
+            if sc < .63: low.append((q['i'], round(sc, 2)))
             n += 1
     print(f'{n} سؤال در {len(S)} آزمون | ناهمخوانی شمارش/کلید: {len(bad)} | شباهت کم: {len(low)}')
     for x in bad[:30]: print('  ✘', x)

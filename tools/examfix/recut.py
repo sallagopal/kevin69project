@@ -17,7 +17,7 @@ def main(name, pdf, g):
     pg, oc = f'{W}/pg/{name}', f'{W}/ocr/{name}'; os.makedirs(pg, exist_ok=True); os.makedirs(oc, exist_ok=True)
     if not glob.glob(pg + '/p-*.jpg'):
         subprocess.run(['pdftoppm', '-r', '200', '-gray', '-jpeg', pdf, pg + '/x'], check=True)
-        for i, f in enumerate(sorted(glob.glob(pg + '/x-*.jpg')), 1): os.rename(f, f'{pg}/p-{i:03d}.jpg')
+        for i, f in enumerate(sorted(glob.glob(pg + '/x-*.jpg'))): os.rename(f, f'{pg}/p-{i:03d}.jpg')
     P = sorted(glob.glob(pg + '/p-*.jpg')); print(name, len(P), 'صفحه', flush=True)
 
     def one(f):
