@@ -19,6 +19,7 @@
   plan ID FILE.json                   عوض کردن خونه‌های ساخته‌نشدهٔ همین مبحث (تیتر، شکستن، یکی کردن): [{"from":["۵۹ ت"],"q","text","tag"}]
   hook ID کلمه …                      پیش از فرستادن رمز برای منتقد: این کلمه‌ها قبلاً در این کتاب برای چیز دیگری خرج شده‌اند یا نه
   put ID FILE.json                    ثبت یک خونه: {"slot","ramz","key","hooks":[{"w","m"}],"state":"ok|weak|none","note","same":[],"near":[],"long"}
+  fix ID FILE.json                    عوض کردن یک رمزِ ثبت‌شده که Salla رد کرده: {"slot","ramz","key","hooks","note","why","same":[],"near":[]}؛ رمز قبلی با دلیل رد در همان خونه نگه داشته می‌شود و کتاب کتابخونه تازه می‌شود
   release ID                          پس دادن مبحث (خونه‌های ساخته‌شده می‌مانند)
   new ID DIR | guide ID DIR           کتاب تازه / عوض کردن صف و دستور کار (DIR: queue.json، GUIDE.md، hooks.json)
   add ID FILE.json                    اضافه کردن مبحث تازه به ته صف، بدون دست زدن به قبلی‌ها: [{"title","group","slots":[{"q","text","tag"}],"needs":[],"notes":[]}]؛ شماره و شناسه را خودش می‌دهد
@@ -468,6 +469,22 @@ def main(a):
         retry(f); print('ثبت شد:', P['slot'])
         with Tree() as w: left = view(w, i, t, tok)
         if not left: library(i)
+    elif cmd == 'fix':   # بازسازی رمزِ ردشده (خواستهٔ Salla، 2026-12-25): فقط همان خونه عوض می‌شود و رمز قبلی با دلیلش در old می‌ماند
+        pin(); P = rj(rest[0]); rz = (P.get('ramz') or '').strip(); t = en(P['slot'].split()[0])
+        if not rz or not P.get('key') or not P.get('why'): sys.exit('ramz، key و why (دلیل رد قبلی) لازم‌اند')
+        if len(rz.split()) > MAXW and not P.get('long'): sys.exit(f'رمز {len(rz.split())} کلمه است و سقف {MAXW} است')
+        def f(w):
+            if not os.path.exists(T(w, i, t, 'bin')): sys.exit(f'مبحث {t} هنوز ساخته نشده')
+            G = unpack(B(w, i) + '/guide.bin'); O = out(w, i, t); S = [x for x in O['slots'] if x['slot'] == P['slot']]
+            if not S: sys.exit('این خونه ثبت نشده: ' + P['slot'])
+            R = registry(w, i, G, None, skip=t) + [dict(h, src=x['slot']) for x in O['slots'] if x['slot'] != P['slot'] for h in x.get('hooks', [])]
+            bad = clash(P.get('hooks', []), R, P.get('same', []), P.get('near', []), sound=i in NEWHOOK)
+            if bad: sys.exit('برخورد قلاب:\n- ' + '\n- '.join(bad))
+            x = S[0]; x.setdefault('old', []).append(dict(ramz=x.get('ramz', ''), key=x.get('key', ''), at=x.get('at'), why=P['why']))
+            x.update(ramz=rz, key=P['key'], hooks=P.get('hooks', []), note=P.get('note', ''), state='ok', at=int(time.time()))
+            pack({'out.json': json.dumps(O, ensure_ascii=False, indent=1)}, T(w, i, t, 'bin')); return f"{i}: بازسازی خونهٔ {P['slot']}"
+        retry(f); print('عوض شد:', P['slot'])
+        if '--nobook' not in rest: library(i)
     elif cmd == 'book': pin(); library(i)
     elif cmd == 'add':
         pin(); P = rj(rest[0]); said = []
