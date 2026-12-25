@@ -13,6 +13,7 @@
   critic N                            N مبحثِ بعدی که برداشته می‌شوند با روش «منتقدِ جدا» ساخته شوند (۰ یعنی هیچ)
   prompt N                            متن کار زمان‌بندی‌شدهٔ «زنجیرهٔ رمز N» (پین نمی‌خواهد)
   status ID                           وضعیت مبحث‌ها (پین نمی‌خواهد)
+  first ID [مبحث …]                   مبحث‌هایی که کارگرهای بعدی اول از همه بردارند (برای آزمون روی مبحث‌های مشخص)؛ بدون مبحث یعنی خالی کردن فهرست
   take ID [مبحث]                      رزرو یک مبحث آزاد و ساختن پوشهٔ کار در /home/claude/ramz-work/ID؛ خط آخرش می‌گوید کدام دستور کار خوانده شود
   next ID                             خونهٔ بعدیِ مبحثِ همین چت، با قلاب‌های تازهٔ بقیهٔ چت‌ها
   plan ID FILE.json                   عوض کردن خونه‌های ساخته‌نشدهٔ همین مبحث (تیتر، شکستن، یکی کردن): [{"from":["۵۹ ت"],"q","text","tag"}]
@@ -399,7 +400,8 @@ def main(a):
             else:
                 fr = free(S)
                 if not fr: sys.exit('الان مبحث آزاد نیست')
-                t = fr[0] if S[fr[0]]['done'] or S[fr[0]]['base'] else random.choice(fr[:6])  # نیمه‌کاره اول؛ بین آزادها شانسی، تا چت‌های هم‌زمان کمتر به هم بخورند
+                pri = [x for x in (rj(B(w, i) + '/first.json', []) or []) if x in fr]   # مبحث‌هایی که Salla خواسته اول ساخته شوند (first)
+                t = pri[0] if pri else fr[0] if S[fr[0]]['done'] or S[fr[0]]['base'] else random.choice(fr[:6])  # نیمه‌کاره اول؛ بین آزادها شانسی، تا چت‌های هم‌زمان کمتر به هم بخورند
             got.append(t); os.makedirs(B(w, i) + '/t', exist_ok=True); open(T(w, i, t, 'claim'), 'w').write(f'{int(time.time())} {tok}')
             cj = rj(w + '/critic.json', {'left': 10**6})
             if os.path.exists(T(w, i, t, 'mode')): got.append('critic')
@@ -522,6 +524,13 @@ def main(a):
             if not c or c[1] != tok: return None
             os.remove(T(w, i, t, 'claim')); return f'{i}: آزاد کردن مبحث {t}'
         retry(f); print('مبحث آزاد شد')
+    elif cmd == 'first':
+        ts = [en(x) for x in rest]
+        def f(w):
+            X, S = state(w, i); bad = [t for t in ts if t not in S or S[t]['done'] >= S[t]['n'] or S[t]['live']]
+            if bad: sys.exit('این مبحث‌ها نیستند، تمام شده‌اند یا در دست کارند: ' + '، '.join(bad))
+            wj(B(w, i) + '/first.json', ts); return f'{i}: مبحث‌های اول'
+        retry(f); print('فهرست خالی شد' if not ts else 'کارگرهای بعدی اول این‌ها را برمی‌دارند: ' + '، '.join(fa(t) for t in ts))
     elif cmd == 'hook':
         pin(); st = rj(f'{WORK}/{i}/.state', {}) or {}
         cache = f'{WORK}/{i}/.cache' if os.path.isdir(f'{WORK}/{i}/.cache') else None
