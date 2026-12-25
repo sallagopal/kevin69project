@@ -4,6 +4,7 @@
 REVIEW.json: {"title":"عنوان صفحه","label":"تصمیم‌های رمز … (نسخهٔ ۲)","key":"کلید ذخیرهٔ تازه مثل ortho-review-2","base":تعداد خونه‌های فعلی صف,
   "secs":[["کلید","اسم تب","یک خط توضیح"],…],
   "items":[{"id":"م1","sec":"کلید تب","group":"فصل ۱۷، …","topic":"مبحث","q":"سؤال","text":"جواب، جملهٔ کامل","note":"دلیل کوتاه","src":"","pre":1}]}
+کلید اختیاری "applied": ["ن2",…] شناسهٔ نکته‌هایی که ویرایش خودش در متن صفحه اعمال شد (ویرایش ذخیره‌شدهٔ گوشی‌اش برای همان‌ها یک بار پاک می‌شود؛ انتخاب‌ها می‌مانند).
 هر مورد فقط یک نکته است (خواستهٔ Salla، ۲۰۲۶/۱۲/۲۵؛ tools/triage.md، «قاعده‌های ثابت صفحهٔ انتخاب»): نکتهٔ چندتکه قبل از آمدن به این فایل شکسته شود.
 متن کپیِ بلندتر از `limit` نویسه (پیش‌فرض ۹۰۰۰) خودش چند بخش می‌شود و هر بخش جدا کپی و در پیام جدا فرستاده می‌شود؛ edit.py pick بخش‌ها را سر هم می‌کند.
 شناسهٔ نکتهٔ تازه با «ن» یا «م» شروع می‌شود و شناسهٔ خونهٔ صف مثل «3 پ» است. مورد‌ها به ترتیب فصل در فهرست بیایند."""
@@ -24,7 +25,7 @@ def sec(k):
 nav=''.join(f'<button type="button" data-s="{s[0]}" aria-pressed="{"false" if j else "true"}"><b>{fa(sum(r["sec"]==s[0] for r in I))}</b>{s[1]}</button>' for j,s in enumerate(S))
 body=''.join(f'<section id="{s[0]}"{" hidden" if j else ""}><p>{s[2]}</p>{sec(s[0])}{f'<button type="button" class="nx" data-s="{S[j+1][0]}">{S[j+1][1]} ←</button>' if j+1<len(S) else ""}</section>' for j,s in enumerate(S))
 JS=r'''{const N=[...document.querySelectorAll('.n')],K='__KEY__',fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]),$=i=>document.getElementById(i),get=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return{}}},put=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch{}},one=s=>s.replace(/\s*\n\s*/g,' ').trim(),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
-let D=get(K),E=get(K+'-edit');/* E: متن‌هایی که خودش ویرایش کرده {شناسه: [سؤال، جواب]} */
+let D=get(K),E=get(K+'-edit');/* ویرایش‌هایی که در متن خود صفحه نشسته‌اند یک بار پاک می‌شوند */{const A=__APPLIED__;if(A.length&&get(K+'-applied').a!=A.join()){for(const i of A)delete E[i];put(K+'-edit',E);put(K+'-applied',{a:A.join()})}}/* E: متن‌هایی که خودش ویرایش کرده {شناسه: [سؤال، جواب]} */
 const val=n=>D[n.dataset.i]??+n.dataset.p,O=new Map(N.map(n=>{const p=n.querySelector('p'),q=p.querySelector('b').textContent;return[n,[q,p.textContent.slice(q.length)]]}));
 const tx=n=>{const o=O.get(n),e=E[n.dataset.i];return e?[one(e[0])||o[0],one(e[1])||o[1]]:o},mine=n=>{const a=tx(n),o=O.get(n);return a[0]!==o[0]||a[1]!==o[1]};
 const rich=(p,s)=>{let i=0;for(const m of s.matchAll(/[A-Za-z][A-Za-z0-9 .\-']*[A-Za-z0-9]|[A-Z]/g)){p.append(s.slice(i,m.index));const b=el('bdi','',m[0]);b.dir='ltr';p.append(b);i=m.index+m[0].length}p.append(s.slice(i))};
@@ -47,7 +48,7 @@ for(const b of document.querySelectorAll('nav button,.nx'))b.addEventListener('c
 const LIM=__LIM__,copy=async(s,b,ok)=>{const t=$('out-text');t.value=s;try{await navigator.clipboard.writeText(s);t.hidden=true;b.textContent=ok}catch{t.hidden=false;t.focus();t.select();b.textContent='متن رو کپی کن'}};
 const cut=s=>{const P=[[]];let n=0;for(const l of s.split('\n')){if(n+l.length>LIM&&P.at(-1).length){P.push([]);n=0}P.at(-1).push(l);n+=l.length+1}return P.map(p=>p.join('\n'))};
 $('cp').addEventListener('click',()=>{const s=text(),box=$('pt');if(s.length<=LIM){box.hidden=true;return copy(s,$('cp'),'کپی شد')}const P=cut(s);box.textContent='';box.hidden=false;$('out-text').hidden=true;box.append(el('p','','متن بلنده و '+fa(P.length)+' بخش شد. هر بخش رو جدا کپی کن و توی یک پیام جدا بفرست.'));P.forEach((p,i)=>{const lab='بخش '+fa(i+1)+' از '+fa(P.length),b=el('button','pb',lab);b.type='button';b.onclick=()=>copy('〔__LABEL__ — '+lab+'〕\n'+p,b,lab+' ✓');box.append(b)});$('cp').textContent='بخش‌ها پایین'});N.forEach(show);draw()}'''
-for a,b in (('__LIM__',str(D.get('limit',9000))),('__KEY__',D['key']),('__BASE__',str(D.get('base',0))),('__LABEL__',D['label'])): JS=JS.replace(a,b)
+for a,b in (('__LIM__',str(D.get('limit',9000))),('__KEY__',D['key']),('__BASE__',str(D.get('base',0))),('__LABEL__',D['label']),('__APPLIED__',json.dumps(D.get('applied',[]),ensure_ascii=False))): JS=JS.replace(a,b)
 # بیشتر از ۶ تب (مثلاً هر فصل یک تب): ردیف تب‌ها کشویی می‌شود
 MANY='nav div{display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}nav button{flex:0 0 78px}'
 H=f'''<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{D['title']}</title>
