@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """برش دوباره از روی خود فایل اسکن تایمکس (وقتی عکس‌های کتاب خراب‌اند و منبع در دست است). خروجی‌اش را swap.py جای عکس‌های قدیمی می‌گذارد.
   python3 tools/examfix/recut.py NAME file.pdf GUIDE_DIR
-NAME یک اسم کوتاه لاتین برای این فایل است (مثلاً obgynm). GUIDE_DIR همان پوشه‌ای است که refs/exams/guide.bin در آن باز شده (اسکریپت‌های tx_*.py آن‌جاست).
+NAME یک اسم کوتاه لاتین برای این فایل است. برای این‌ها همین اسم را بده چون تنظیم مخصوص دارند یا امتحان شده‌اند: mamayi، zanan، eye، ortho، peds. GUIDE_DIR همان پوشه‌ای است که refs/exams/guide.bin در آن باز شده (اسکریپت‌های tx_*.py آن‌جاست).
 مرحله‌ها (همان روش ثابت‌شدهٔ ۱۴ تایمکس ۱۴۰۵/۱۰/۱): ۱) صفحه‌ها با ۲۰۰ dpi خاکستری ۲) OCR هر صفحه با tesseract fas --psm 4 (TSV) ۳) tx_cut: عنوان آزمون، شروع سؤال، نشانهٔ «پاسخ صحیح است»
 ۴) برش هر تکه با tx_build.crop. کلید از این‌جا درنمی‌آید؛ swap.py کلیدهای خود کتاب را نگه می‌دارد.
 حتماً نگاه کن: خط «q/exam» و «a/exam» باید برابر باشند و با تعداد سؤال سِت‌های کتاب بخوانند. اگر نخواند، OVR/ADD/DEL بالای tx_cut.py برای همین است (راهنما: GUIDE.md بخش ۶).
@@ -29,6 +29,7 @@ def main(name, pdf, g):
     sys.path.insert(0, f'{W}/scripts'); sys.argv = ['build.py']; import build
     D = pickle.load(open(f'{W}/cut-{name}.pkl', 'rb')); out = []
     for eq, ea in zip(D['exams'], D['ans']):
+        if name == 'peds' and len(ea['a']) == 17: eq = dict(eq, q=eq['q'][:13] + eq['q'][20:])      # پاسخ سؤال ۱۴ تا ۲۰ آزمون ۵ در خود PDF نیست؛ کتاب کتابخونه هم همین ۱۷ سؤال را دارد
         if len(eq['q']) != len(ea['a']): sys.exit(f'شمارش سؤال و پاسخ یک آزمون برابر نیست: {len(eq["q"])} و {len(ea["a"])}')
         out.append([dict(q=[x for x in (build.crop(name, *pp) for pp in q['parts']) if x], a=[x for x in (build.crop(name, *pp) for pp in a['parts']) if x], k=None) for q, a in zip(eq['q'], ea['a'])])
     f = f'{W}/built-{name}.pkl'; pickle.dump(out, open(f, 'wb'))
