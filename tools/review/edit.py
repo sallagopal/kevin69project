@@ -11,6 +11,7 @@
 """
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import ramz
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from terms import fa_terms   # اصطلاح استاندارد انگلیسی فارسی نمی‌شود
 fa, en, LET = ramz.fa, ramz.en, ramz.LET
 rj = lambda p: json.load(open(p, encoding='utf8'))
 def wj(p, o): os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True); json.dump(o, open(p, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
@@ -110,6 +111,7 @@ def place(d, pk, plan):
             f = [key(x) for x in (s['from'] if isinstance(s['from'], list) else [s['from']])]; used |= set(f); k = norm(s['q'] + s['text'])
             if set(f) - set(P): E.append(f"او این را انتخاب نکرده: {s['from']}")
             if s['tag'] not in tags: E.append(f"شاخهٔ ناشناخته: {s['tag']} ({s['q']})")
+            E += [f"معادل فارسی: {m} ({s['from']})" for m in fa_terms(s['q'] + ' ' + s['text'])]
             if k in old: E.append(f"تکراری با {old[k]}: {s['q']}")
             if len(t['slots']) >= len(LET): E.append(f"مبحث {t['n']} جا ندارد"); continue
             old[k] = f"{fa(t['n'])} {LET[len(t['slots'])]}"; t['slots'].append(dict(id=old[k], q=s['q'], text=s['text'], tag=s['tag'], maybe=bool(s.get('maybe')), src=s['from']))
