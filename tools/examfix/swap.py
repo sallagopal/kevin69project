@@ -3,7 +3,7 @@
   PIN=… PUB=… python3 tools/examfix/swap.py COURSE built.pkl FIRST_SET_ID [--dry] [--force]
 built.pkl خروجی tx_build.py است: فهرست آزمون‌ها، هر آزمون فهرست {q:[webp], a:[webp], k}. آزمون‌ها به ترتیب روی سِت‌های کتاب می‌نشینند، از FIRST_SET_ID به بعد
 (مثلاً tx-obgyn-e0 برای فایل مامایی و tx-obgyn-e10 برای فایل زنان).
-قبل از جایگزینی سه چیز کنترل می‌شود و اگر نخواند کار متوقف می‌شود: ۱) تعداد سؤال هر آزمون ۲) کلید هر سؤال ۳) شباهت تصویری عکس قدیم و جدیدِ همان سؤال
+قبل از جایگزینی سه چیز کنترل می‌شود و اگر نخواند کار متوقف می‌شود: ۱) تعداد سؤال هر آزمون ۲) کلید هر سؤال (اگر برش تازه کلید داشته باشد؛ خروجی recut.py ندارد و کلید کتاب می‌ماند) ۳) شباهت تصویری عکس قدیم و جدیدِ همان سؤال
 (یک نوار از وسط عکس قدیمی در عکس جدید جست‌وجو می‌شود). سؤالی که h دارد (بازنویسی‌شده) عکس تازه‌اش در old می‌نشیند."""
 import json, os, pickle, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -34,7 +34,7 @@ def main(c, f, first, dry=False, force=False):
     for s, e in zip(S, B):
         if len(s['q']) != len(e): bad.append(f"{s['id']} ({s['t']}): کتاب {len(s['q'])} سؤال، برش تازه {len(e)}"); continue
         for q, z in zip(s['q'], e):
-            if q.get('k') != z['k']: bad.append(f"{q['i']}: کلید کتاب {q.get('k')}، برش تازه {z['k']}")
+            if z.get('k') is not None and q.get('k') != z['k']: bad.append(f"{q['i']}: کلید کتاب {q.get('k')}، برش تازه {z['k']}")
             oq = (q.get('old') or {}).get('q') if fx.typed(q) else q.get('q')
             sc = sim(fx.dec(oq[0]) if oq else None, np.vstack([np.pad(x, ((0, 0), (max(0, 900 - x.shape[1]), 0)), constant_values=255)[:, -900:] for x in map(fx.dec, z['q'])]))
             if sc < .62: low.append((q['i'], round(sc, 2)))
