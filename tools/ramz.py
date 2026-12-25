@@ -16,7 +16,8 @@
   take ID [مبحث]                      رزرو یک مبحث آزاد و ساختن پوشهٔ کار در /home/claude/ramz-work/ID؛ خط آخرش می‌گوید کدام دستور کار خوانده شود
   next ID                             خونهٔ بعدیِ مبحثِ همین چت، با قلاب‌های تازهٔ بقیهٔ چت‌ها
   plan ID FILE.json                   عوض کردن خونه‌های ساخته‌نشدهٔ همین مبحث (تیتر، شکستن، یکی کردن): [{"from":["۵۹ ت"],"q","text","tag"}]
-  put ID FILE.json                    ثبت یک خونه: {"slot","ramz","key","hooks":[{"w","m"}],"state":"ok|weak|none","note","same":[],"long"}
+  hook ID کلمه …                      پیش از فرستادن رمز برای منتقد: این کلمه‌ها قبلاً در این کتاب برای چیز دیگری خرج شده‌اند یا نه
+  put ID FILE.json                    ثبت یک خونه: {"slot","ramz","key","hooks":[{"w","m"}],"state":"ok|weak|none","note","same":[],"near":[],"long"}
   release ID                          پس دادن مبحث (خونه‌های ساخته‌شده می‌مانند)
   new ID DIR | guide ID DIR           کتاب تازه / عوض کردن صف و دستور کار (DIR: queue.json، GUIDE.md، hooks.json)
   add ID FILE.json                    اضافه کردن مبحث تازه به ته صف، بدون دست زدن به قبلی‌ها: [{"title","group","slots":[{"q","text","tag"}],"needs":[],"notes":[]}]؛ شماره و شناسه را خودش می‌دهد
@@ -115,17 +116,54 @@ def registry(w, i, G, cache, skip=None):
         if t == skip: continue
         for s in json.loads(unpack(p, cache)['out.json'])['slots']: R += [dict(h, src=s['slot']) for h in s.get('hooks', [])]
     return R
+CARDS = os.path.join(ROOT, 'tools/ramz-hooks.json')
+STOP = {norm(x) for x in 'بیماری بیمار درمان دارو داروها اختلال علائم علامت نشانه پاسخ مغزی عصبی وریدی تزریق خوراکی می‌شود می‌شه می‌کند می‌کنه می‌گیره می‌دهد می‌ده داده دیده بودن شدن کردن رفتن آمدن همان همون یعنی برای بعد قبل قطع هفته ساعت روزه حالت نوعی بالا پایین بالای طبیعی مثبت منفی بیشتر کمتر سالم مختل شایع شدید خفیف مزمن افزایش کاهش رفتن بودنِ سرِ مدت شمارش آنتی‌بیوتیک'.split()}
+split = lambda s: [x for x in (norm(y) for y in re.split(r'[\s،؛:.!؟?()«»/\-–—=+]+', str(s))) if x]
+toks = lambda s: {x for x in split(s) if len(x) >= 4 and x not in STOP}
+grams = lambda s: (lambda W: {''.join(W[a:b]) for a in range(len(W)) for b in range(a + 1, min(a + 3, len(W)) + 1)})(split(s))
+def cards(): return {norm(k): v for k, v in (rj(CARDS, {}) or {}).items() if isinstance(v, dict)}
+def clash(hooks, R, same=(), near=()):
+    """برخورد قلاب. یکی: همان کلمه قبلاً برای چیز دیگری خرج شده. دو (2026-12-25، از حرف Salla دربارهٔ «تا کسی» کنار «تاکسی»): کلمهٔ تازه صدای یک قلاب ثابت را در خودش دارد ولی چیز دیگری را می‌رساند"""
+    bad = []
+    for h in hooks:
+        for r in R:
+            if norm(h['m']) == norm(r['m']): continue
+            if norm(h['w']) == norm(r['w']):
+                if h['w'] not in same: bad.append(f"«{h['w']}» قبلاً برای «{r['m']}» خرج شده ({r['src']})")
+            elif r['src'] == 'ثابت' and norm(r['w']) in grams(h['w']) and h['w'] not in near and h['w'] not in same:
+                bad.append(f"«{h['w']}» صدای «{r['w']}» را دارد که قلاب ثابتِ «{r['m']}» است")
+    return sorted(set(bad))
+def hooks_md(R, text):
+    """خواستهٔ Salla برای کم شدن مصرف (2026-12-25): کارگر به‌جای همهٔ قلاب‌های کتاب فقط آن‌هایی را می‌گیرد که به متن همین مبحث می‌خورند. برخورد با بقیهٔ کتاب را ابزار می‌گیرد (hook و put).
+    از رأی خودش روی ۲۶ رمز نورولوژی: قلاب ثابت اجباری نیست و فقط در معنی روزمرهٔ خودش می‌آید؛ کلمه‌های قبلیِ غیرثابت هم فقط پیشنهادند، نه قالب"""
+    C = cards(); nt = norm(text); T = toks(text); fx, sp, seen = [], [], set()
+    for h in R:
+        k = (norm(h['w']), norm(h['m']))
+        if k in seen: continue
+        if h['src'] == 'ثابت':
+            c = C.get(norm(h['w']), {})
+            if any(norm(x) in nt for x in [h['m']] + c.get('alt', [])): seen.add(k); fx.append(f"- {h['w']} = {h['m']}." + (' ' + c['use'] if c.get('use') else ''))
+        elif toks(h['m']) & T: seen.add(k); sp.append(f"- {h['w']} = {h['m']} ({h['src']})")
+    return '\n'.join(['# قلاب‌های مربوط به این مبحث', '',
+        'این فایل فقط چیزهایی را دارد که به متن همین مبحث می‌خورند، نه همهٔ قلاب‌های کتاب. کلمه‌ای که در این کتاب برای چیز دیگری خرج شده دوباره خرج نمی‌شود و این را ابزار می‌گیرد: پیش از فرستادن هر رمز برای منتقد، قلاب‌های تازه‌اش را با `python3 tools/ramz.py hook ID کلمه …` بسنج.', '',
+        '## قلاب‌های ثابتی که چیزشان در این مبحث هست', '',
+        'قلاب ثابت اجباری نیست. فقط وقتی می‌آید که در معنی روزمرهٔ خودش در صحنه بنشیند و شخصیتش به صحنه بخورد. اگر ننشست، آن چیز با اسم خودش یا با صدای تازه‌ای از اسمش می‌آید.', '',
+        '\n'.join(fx) or 'چیزی نیست.', '',
+        '## کلمه‌هایی که پیش‌تر برای چیزهای همین مبحث ساخته شده‌اند', '',
+        'این‌ها هم اجباری نیستند. در خونه‌های کنار هم، یک‌دست بودنِ کلمه کمک می‌کند فرق‌ها دیده شوند؛ ولی اگر در دنیای همین رمز طبیعی ننشست قلاب تازه بساز، و یک تصویر قالبِ تکراریِ چند مبحث نشود.', '',
+        '\n'.join(sp) or 'چیزی نیست.', ''])
 def sect(txt, head):
     """متن یک بخشِ «## head…» از یک فایل مارک‌داون، بدون خودِ تیتر"""
     m = re.search(r'^## ' + re.escape(head) + r'[^\n]*\n(.*?)(?=^## |\Z)', txt, re.S | re.M); return m[1].strip() if m else ''
 SKILL_BATCH = '/root/.claude/skills/synced/*/ramz-sazi/batch.md'
 def critic_file(w, G):
-    """همهٔ چیزی که منتقدِ جدا برای نقد لازم دارد در یک فایل (خواستهٔ Salla برای کم شدن مصرف، 2026-12-25). هیچ متنی بازنویسی نمی‌شود: هر سه بخش عینِ منبع خودشان‌اند"""
+    """همهٔ چیزی که منتقدِ جدا برای نقد لازم دارد در یک فایل (خواستهٔ Salla برای کم شدن مصرف، 2026-12-25). هیچ متنی بازنویسی نمی‌شود: هر سه بخش عینِ منبع خودشان‌اند. تنها خطِ ساختهٔ ابزار، فهرست کلمه‌های قلاب ثابتِ همین کتاب زیر بخش ۱ است (2026-12-25)"""
     hc = w + '/howto-critic.md'; ask = sect(open(hc, encoding='utf8').read(), 'پرسش‌های نقد') if os.path.exists(hc) else ''
     b = sorted(glob.glob(SKILL_BATCH)); eight = sect(open(b[0], encoding='utf8').read(), 'هشت سؤال') if b else ''
     miss = 'این بخش این‌جا نیامد؛ خودت از فایل اصلی بخوان: '
     return '\n'.join(['# ترازوی نقد', '', 'این فایل را ابزار برای منتقد می‌سازد و هر سه بخشش عینِ منبع اصلی است. همه‌اش را بخوان.', '',
         '## ۱. پرسش‌های نقد', '', ask or miss + 'بخش «پرسش‌های نقد» در خروجی python3 tools/ramz.py howto critic', '',
+        'قلاب‌های ثابت این کتاب (برای پرسش ۶): ' + '، '.join(dict.fromkeys(h['w'] for h in json.loads(G.get('hooks.json', '[]')))) + '.', '',
         '## ۲. هشت سؤالِ batch.md (از اسکیل رمزسازی)', '', eight or miss + 'بخش «هشت سؤال» بالای فایل batch.md در پوشهٔ اسکیل (ls ' + SKILL_BATCH + ')', '',
         '## ۳. دستور کار همین کتاب (الگو، حرف‌های Salla، ردشده‌ها و درس‌ها)', '', re.sub(r'^#', '###', G['GUIDE.md'].strip(), flags=re.M), ''])
 def view(w, i, t, tok):
@@ -150,7 +188,8 @@ def view(w, i, t, tok):
             if s['id'] in ob: bs += [f"- **{s['id']}. {s['q']}** {s['text']}", f"  - رمز پایه: {ob[s['id']].get('ramz') or 'رمز نمی‌خواهد'}", f"  - کلید: {ob[s['id']].get('key', '')}"]
     open(loc + '/bases.md', 'w', encoding='utf8').write('# رمزهای پایه‌ای که این مبحث به آن‌ها تکیه دارد\n\nاین‌ها دوباره رمز نمی‌شوند؛ فقط در کلید به همان قلاب اشاره می‌شود.\n\n' + ('\n'.join(bs) or 'این مبحث پایه ندارد.') + '\n')
     R = registry(w, i, G, cache, skip=t)
-    open(loc + '/hooks.md', 'w', encoding='utf8').write('# قلاب‌های خرج‌شدهٔ این کتاب\n\nهر کلمه فقط برای همان معنی دوباره می‌آید. کلمه‌ای که این‌جا هست برای چیز دیگری خرج نمی‌شود.\n\n' + '\n'.join(f"- {h['w']} = {h['m']} ({h['src']})" for h in R) + '\n')
+    txt = ' '.join([q['title']] + list(q.get('notes') or []) + [x['q'] + ' ' + x['text'] for x in cells(q, O)] + bs)
+    open(loc + '/hooks.md', 'w', encoding='utf8').write(hooks_md(R, txt))
     if nxt:
         open(loc + '/next.txt', 'w', encoding='utf8').write(f"{nxt['id']}\n{nxt['q']}\n{nxt['text']}\n{nxt['tag']}\n")
         print(f"مبحث {fa(t)}: {q['title']} ({fa(len(built))} خونه از {fa(len(cells(q, O)))} ساخته شده)\nخونهٔ این پیام: {nxt['id']}. {nxt['q']}\nمتن: {nxt['text']}\nشاخه: {nxt['tag']}{'، شاید رمز نخواهد' if nxt.get('maybe') else ''}\nپوشهٔ کار: {loc} (GUIDE.md، topic.md، bases.md، hooks.md)")
@@ -416,11 +455,8 @@ def main(a):
             G = unpack(B(w, i) + '/guide.bin', cache); q = [x for x in json.loads(G['queue.json'])['topics'] if x['n'] == t][0]; O = out(w, i, t, cache); k = len(O['slots']); C = cells(q, O)
             if k >= len(C): sys.exit('این مبحث تمام شده')
             if P.get('slot') != C[k]['id']: sys.exit(f"نوبت خونهٔ {C[k]['id']} است، نه {P.get('slot')}")
-            R = registry(w, i, G, cache, skip=t); bad = []
-            for h in P.get('hooks', []):
-                for r in R:
-                    if norm(h['w']) == norm(r['w']) and norm(h['m']) != norm(r['m']) and h['w'] not in P.get('same', []): bad.append(f"«{h['w']}» قبلاً برای «{r['m']}» خرج شده ({r['src']})")
-            if bad: sys.exit('برخورد قلاب:\n- ' + '\n- '.join(sorted(set(bad))) + '\nاگر واقعاً همان معنی است، کلمه را در "same" بنویس؛ وگرنه قلاب دیگری بساز.')
+            R = registry(w, i, G, cache, skip=t); bad = clash(P.get('hooks', []), R, P.get('same', []), P.get('near', []))
+            if bad: sys.exit('برخورد قلاب:\n- ' + '\n- '.join(bad) + '\nاگر واقعاً همان معنی است، کلمه را در "same" بنویس. اگر فقط صدای یک قلاب ثابت را دارد: وقتی کلِ عبارت خودش اسمِ چیزِ تازه را می‌دهد (مثل «سفت تا زدیم» برای سفتازیدیم) کلمه را در "near" بنویس؛ وقتی فقط همان صدای قلاب ثابت است (مثل «تا کسی» کنار «تاکسی») قلاب دیگری بساز.')
             O['slots'].append(dict(slot=P['slot'], q=C[k]['q'], text=C[k]['text'], ramz=rz, key=P.get('key', ''), hooks=P.get('hooks', []), state=st, note=P.get('note', ''), at=int(time.time())))
             pack({'out.json': json.dumps(O, ensure_ascii=False, indent=1)}, T(w, i, t, 'bin')); open(T(w, i, t, 'n'), 'w').write(str(k + 1))
             if k + 1 >= len(C): os.path.exists(T(w, i, t, 'claim')) and os.remove(T(w, i, t, 'claim'))
@@ -486,6 +522,13 @@ def main(a):
             if not c or c[1] != tok: return None
             os.remove(T(w, i, t, 'claim')); return f'{i}: آزاد کردن مبحث {t}'
         retry(f); print('مبحث آزاد شد')
+    elif cmd == 'hook':
+        pin(); st = rj(f'{WORK}/{i}/.state', {}) or {}
+        cache = f'{WORK}/{i}/.cache' if os.path.isdir(f'{WORK}/{i}/.cache') else None
+        with Tree() as w: R = registry(w, i, unpack(B(w, i) + '/guide.bin', cache), cache, skip=st.get('topic'))
+        for x in rest:
+            hit = sorted({f"«{r['m']}» ({r['src']})" for r in R if norm(r['w']) == norm(x)}); nr = sorted({f"«{r['w']}» = {r['m']}" for r in R if r['src'] == 'ثابت' and norm(r['w']) in grams(x) and norm(r['w']) != norm(x)})
+            print(f"{x}: " + ('آزاد است' if not hit and not nr else '؛ '.join((['خرج شده برای ' + '، '.join(hit)] if hit else []) + (['صدای قلاب ثابتِ ' + '، '.join(nr) + ' را دارد'] if nr else []))))
     elif cmd == 'lesson':
         pin(); txt = open(rest[0], encoding='utf8').read().strip(); H = '## درس‌های تازه (از تست و مرور)'
         if not txt: sys.exit('فایل خالی است')
