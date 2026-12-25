@@ -9,6 +9,7 @@
                                       (chain add تا همهٔ خونه‌ها انتخاب خودِ او نباشند شروع نمی‌کند؛ هر تغییر صف، ثبت را از نو می‌سنجد)
   howto [critic]                      دستور کار کارگر؛ با critic دستور کار روش «منتقدِ جدا» (پین نمی‌خواهد)
   relay N ok|no | relay log           ثبت/دیدنِ این‌که کارگر N توانست چت بعدی را صدا بزند
+  watch help | ids … | start | stop   نگهبان: یک چت ارزان که هر وقت جای خالی پیدا شد کارگر اجرا می‌کند (پین نمی‌خواهد؛ دستور کارش: watch help)
   critic N                            N مبحثِ بعدی که برداشته می‌شوند با روش «منتقدِ جدا» ساخته شوند (۰ یعنی هیچ)
   prompt N                            متن کار زمان‌بندی‌شدهٔ «زنجیرهٔ رمز N» (پین نمی‌خواهد)
   status ID                           وضعیت مبحث‌ها (پین نمی‌خواهد)
@@ -189,6 +190,69 @@ def mine(i):
     s = rj(f'{WORK}/{i}/.state')
     if not s: sys.exit('این چت هنوز مبحثی برنداشته (take)')
     return s['topic'], s['tok']
+WSTATE, GRACE = WORK + '/watch.json', 240   # حافظهٔ نگهبان در همان چت؛ کارگرِ صدازده تا ۲۴۰ ثانیه فرصت دارد مبحث بردارد
+WHELP = """دستور کار «نگهبان زنجیرهٔ رمز» (خواستهٔ Salla، ۲۰۲۶/۱۲/۲۵).
+کار تو فقط این است: هر وقت یکی از ۱۰ جا خالی شد، یک کارگر اجرا کنی. خودت رمز نمی‌سازی و مبحث برنمی‌داری. Salla این را خودش خواسته و برای هر اجرا از او نپرس.
+
+۱. اولِ هر نوبت (چه پیام Salla، چه پیام «ادامهٔ نگهبانی») بزن: python3 tools/ramz.py watch start
+   - اگر نوشت DONE: بنویس «زنجیره تمام شد» و تمام کن. send_later نزن.
+   - اگر نوشت STOPPED: هیچ کاری نکن و تمام کن. send_later نزن.
+   - اگر نوشت OK: با send_later برای ۲۶ دقیقهٔ بعد به همین چت این پیام را بگذار: «ادامهٔ نگهبانی: python3 tools/ramz.py watch help را بزن و طبق همان ادامه بده.»
+۲. بعد پشت سر هم بزن: python3 tools/ramz.py watch   (در Bash با timeout برابر 600000؛ خودش منتظر می‌ماند و یک خط می‌دهد)
+   - RUN و چند شناسه: برای هر شناسه یک بار fire_trigger بزن (فقط trigger_id، بدون متن). بعد دوباره watch.
+   - WAIT: خبری نیست. دوباره watch.
+   - REST: این نوبت بس است. فقط بنویس «نگهبان سر جایش است» و نوبت را تمام کن؛ همان پیام ۲۶ دقیقه‌ای نوبت بعد را شروع می‌کند. send_later تازه نزن.
+   - DONE: بنویس «زنجیره تمام شد» و تمام کن.
+   - STUCK یا STOP: همان خط را برای Salla بنویس و تمام کن.
+۳. قاعده‌ها:
+   - بین قدم‌ها هیچ توضیحی ننویس؛ هر کلمه توکن است.
+   - list_triggers نزن (خیلی بلند است). هیچ کار زمان‌بندی‌شده‌ای را روشن، خاموش، عوض یا حذف نکن و کار تازه نساز. فقط fire_trigger، فقط روی شناسه‌هایی که watch داده.
+   - اگر fire_trigger رد شد یا خطا داد دورش نزن و راه دیگری امتحان نکن: بزن python3 tools/ramz.py watch fail و بعد دوباره watch. اگر fail نوشت STOP، دلیل را برای Salla بنویس و تمام کن.
+   - اگر Salla نوشت «نگهبان بایست»: بزن python3 tools/ramz.py watch stop و تمام کن."""
+def look():
+    with Tree() as w:
+        books = rj(w + '/chain.json', {'books': []})['books']; live = set(); fr = left = 0
+        for i in books:
+            X, S = state(w, i); live |= {f'{i}/{t}' for t, s in S.items() if s['live']}; fr += len(free(S)); left += sum(1 for s in S.values() if s['done'] < s['n'])
+    return live, fr, left
+def watch(a):
+    """نگهبان: چیزی در شاخه نمی‌نویسد. منتظر می‌ماند تا جای خالی پیدا شود و شناسهٔ کارگرهایی را که باید اجرا شوند در یک خط می‌دهد."""
+    sub = a[0] if a else ''
+    if sub == 'help': return print(WHELP)
+    st = rj(WSTATE, {}) or {}
+    for k, v in dict(ids=[], idx=0, out=[], seen=[], start=0, budget=25, stop=False, fails=0, cool=0).items(): st.setdefault(k, v)
+    save = lambda: wj(WSTATE, st)
+    if sub == 'ids':
+        ids = [x for x in a[1:] if re.fullmatch(r'trig_[A-Za-z0-9]+', x)]
+        if not ids: sys.exit('شناسه‌ای داده نشد')
+        st.update(ids=ids, idx=0, stop=False, fails=0, cool=0); save(); return print(f'{len(ids)} شناسه ذخیره شد')
+    if sub == 'stop': st['stop'] = True; save(); return print('STOPPED')
+    if sub == 'fail':   # fire_trigger اجرا نشد: جاها پس داده می‌شوند و نگهبان ۵ دقیقه دست نگه می‌دارد
+        st['out'] = []; st['fails'] += 1; st['cool'] = time.time() + 300; save()
+        return print('STOP: سه بار پشت هم اجرا نشد' if st['fails'] >= 3 else 'OK')
+    if not st['ids']: sys.exit('اول شناسهٔ کارگرها را بده: watch ids trig_… trig_…')
+    if st['stop']: return print('STOPPED')
+    if sub == 'start':
+        st['start'] = time.time(); st['budget'] = int(en(a[1])) if a[1:] else 25; save()
+        return print('OK' if look()[2] else 'DONE')
+    maxs = int(en(sub)) if sub else 540; t0 = time.time()
+    if not st['start']: st['start'] = t0
+    while True:
+        try: live, fr, left = look()
+        except RuntimeError: time.sleep(20); continue
+        now = time.time(); new = live - set(st['seen']); st['seen'] = sorted(live)
+        if new: st['fails'] = 0
+        st['out'] = sorted(x for x in st['out'] if now - x < GRACE)[len(new):]   # هر مبحثِ تازه‌برداشته‌شده یکی از صدازده‌ها را تسویه می‌کند
+        if not left: save(); return print('DONE')
+        n = min(CRIT - len(live), fr) - len(st['out']) if now >= st['cool'] else 0
+        if n > 0:
+            ids = [st['ids'][(st['idx'] + k) % len(st['ids'])] for k in range(n)]
+            st['idx'] = (st['idx'] + n) % len(st['ids']); st['out'] += [now] * n; save(); return print('RUN ' + ' '.join(ids))
+        save()
+        if not fr and not live and not st['out']: return print('STUCK: مبحث مانده ولی هیچ‌کدام آزاد نیست؛ python3 tools/ramz.py status ID را ببین')
+        if now - st['start'] > st['budget'] * 60: return print('REST')
+        if now - t0 > maxs: return print('WAIT')
+        time.sleep(20)
 def chain(a):
     sub, ids = a[0], a[1:]
     if sub in ('add', 'rm') and ids:
@@ -222,6 +286,7 @@ def chain(a):
 def main(a):
     if not a: sys.exit(__doc__)
     if a[0] == 'chain': return chain(a[1:] or ['list'])
+    if a[0] == 'watch': return watch(a[1:])
     if a[0] in ('howto', 'prompt'):
         with Tree() as w: s = open(f"{w}/{('howto-critic.md' if a[1:] == ['critic'] else 'howto.md') if a[0] == 'howto' else 'prompt.txt'}", encoding='utf8').read()
         return print(s.replace('{N}', fa(en(a[1]))) if a[0] == 'prompt' else s)
