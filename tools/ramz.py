@@ -4,6 +4,9 @@
   chain add|rm ID ... | list | next   فهرست کتاب‌های زنجیره (پین نمی‌خواهد)
   low ID FILE.json                    غربال: فهرست شناسهٔ نکته‌های کم‌سؤال، مثل ["۱۱۴ الف"]. ساخته‌شده‌ها در کتاب جمع می‌شوند، ساخته‌نشده‌ها از صف به بخش «بدون رمز» می‌روند
                                       (chain add تا غربالِ کتاب ثبت نشده باشد شروع نمی‌کند؛ روش کار: tools/triage.md)
+  approve ID [OUT.json]               نکته‌های صف که Salla هنوز ندیده یا انتخاب نکرده؛ با OUT.json فهرستشان به شکل ورودی tools/review/choose.py نوشته می‌شود
+  approve ID KEPT.json [MAP.json]     ثبت انتخاب‌های او. KEPT: موردهایی که روی صفحه ✓ خورده‌اند [{"id","q","text"}]؛ MAP: {"شناسهٔ خونه": "شناسهٔ مورد"} برای خونه‌هایی که متنشان عوض شده یا شکسته‌اند
+                                      (chain add تا همهٔ خونه‌ها انتخاب خودِ او نباشند شروع نمی‌کند؛ هر تغییر صف، ثبت را از نو می‌سنجد)
   howto [critic]                      دستور کار کارگر؛ با critic دستور کار روش «منتقدِ جدا» (پین نمی‌خواهد)
   relay N ok|no | relay log           ثبت/دیدنِ این‌که کارگر N توانست چت بعدی را صدا بزند
   critic N                            N مبحثِ بعدی که برداشته می‌شوند با روش «منتقدِ جدا» ساخته شوند (۰ یعنی هیچ)
@@ -163,6 +166,16 @@ def triage(w, i, ids):
     if any(q.get('low') for q in Q['topics']): G['queue.json'] = json.dumps(Q, ensure_ascii=False, indent=1); pack(G, B(w, i) + '/guide.bin'); wj(B(w, i) + '/index.json', X)
     wj(B(w, i) + '/low.json', {'slots': sorted(built)})
     return f"غربال ثبت شد: {fa(len(built))} رمزِ ساخته‌شده کم‌سؤال است و {fa(sum(len(q.get('low', [])) for q in Q['topics']))} نکته بدون رمز می‌ماند"
+def gsha(w, i): return hashlib.sha1(open(B(w, i) + '/guide.bin', 'rb').read()).hexdigest()
+def seal(w, i, more=None):
+    """قفل‌شده به خواستهٔ Salla (2026-12-25) برای همهٔ درس‌ها: نکته‌ای که خودش انتخاب نکرده رمز نمی‌گیرد. انتخاب‌ها داخل guide.bin (قفل) می‌مانند و ok.json فقط وقتی هست که همهٔ خونه‌های ساخته‌نشده انتخاب او باشند. بدون حرف خودش عوض نشود"""
+    G = unpack(B(w, i) + '/guide.bin'); A = json.loads(G.get('ok.json', '{}')); Q = json.loads(G['queue.json'])
+    if more: A.update(more); G['ok.json'] = json.dumps(A, ensure_ascii=False); pack(G, B(w, i) + '/guide.bin')
+    miss = [(q, s) for q in Q['topics'] if not os.path.exists(T(w, i, q['n'], 'bin')) for s in q['slots'] if norm(s['q'] + s['text']) not in A]
+    p = B(w, i) + '/ok.json'
+    if miss: os.path.exists(p) and os.remove(p)
+    else: wj(p, {'g': gsha(w, i)})
+    return miss
 def library(i):
     """مبحث تمام شد: کتاب رمز همین درس در کتابخونه تازه می‌شود. اگر نشد، رمزها در شاخهٔ ramz می‌مانند و با تمام شدن مبحث بعدی دوباره امتحان می‌شود"""
     w = tempfile.mkdtemp(); os.rmdir(w)
@@ -183,6 +196,7 @@ def chain(a):
             c = rj(w + '/chain.json', {'books': []}); old = list(c['books'])
             for i in ids:
                 if sub == 'add' and not os.path.exists(B(w, i) + '/low.json'): sys.exit(f'نکته‌های کتاب {i} هنوز بازبینی نشده. طبق tools/triage.md فهرست پیشنهادی حذف و اضافه را به Salla نشان بده و بعد از تأیید او با «low {i} FILE.json» ثبت کن (اگر چیزی حذف نشد، فهرست خالی [])، بعد دوباره chain add بزن.')
+                if sub == 'add' and (rj(B(w, i) + '/ok.json') or {}).get('g') != gsha(w, i): sys.exit(f'در صف {i} نکته‌هایی هست که Salla ندیده یا انتخاب نکرده. خواستهٔ او (2026-12-25): فقط نکته‌ای که خودش انتخاب کرده رمز می‌گیرد. «approve {i}» آن‌ها را نشان می‌دهد؛ طبق tools/triage.md بند ۷ صفحه بساز، بعد از جواب او ثبت کن و دوباره chain add بزن. این شرط را دور نزن.')
                 if sub == 'add': index(w, i); c['books'] = [b for b in c['books'] if b != i] + [i]
                 else: c['books'] = [] if i == 'all' else [b for b in c['books'] if b != i]
             if c['books'] == old: return None
@@ -252,7 +266,7 @@ def main(a):
                 X['n'][t] = k
                 for v in X['needs'].values(): v.update({t: k} if t in v else {})
             for t in X['order']: assert dn(w, i, t) <= X['n'][t], f'مبحث {t} بیشتر از صف تازه خونهٔ ساخته‌شده دارد'
-            os.makedirs(B(w, i) + '/t', exist_ok=True); pack({x: open(f'{src}/{x}', encoding='utf8').read() for x in ('queue.json', 'GUIDE.md', 'hooks.json')}, B(w, i) + '/guide.bin'); wj(B(w, i) + '/index.json', X); return f'{i}: صف و دستور کار'
+            os.makedirs(B(w, i) + '/t', exist_ok=True); keep = {'ok.json': unpack(B(w, i) + '/guide.bin').get('ok.json', '{}')} if os.path.exists(B(w, i) + '/guide.bin') else {}; pack({**{x: open(f'{src}/{x}', encoding='utf8').read() for x in ('queue.json', 'GUIDE.md', 'hooks.json')}, **keep}, B(w, i) + '/guide.bin'); wj(B(w, i) + '/index.json', X); seal(w, i); return f'{i}: صف و دستور کار'
         retry(f); print(f"ذخیره شد: {fa(len(X['order']))} مبحث، {fa(sum(X['n'].values()))} خونه")
     elif cmd == 'take':
         pin(); tok = secrets.token_hex(6); got = []
@@ -344,7 +358,7 @@ def main(a):
             nz = lambda t: norm(t).rstrip('.'); old = {nz(s['text']): s['id'] for q in Q['topics'] for s in cells(q, out(w, i, q['n']))}; tags = {s['tag'] for q in Q['topics'] for s in q['slots']}; groups = {q.get('group', '') for q in Q['topics']}
             for q in P:
                 n = str(max(int(t['n']) for t in Q['topics']) + 1); assert q['title'] and q['slots'] and len(q['slots']) <= len(LET), q.get('title')
-                S = [dict(id=f'{fa(n)} {LET[k]}', q=s['q'], text=s['text'], tag=s['tag'], maybe=bool(s.get('maybe'))) for k, s in enumerate(q['slots'])]
+                S = [dict(id=f'{fa(n)} {LET[k]}', q=s['q'], text=s['text'], tag=s['tag'], maybe=bool(s.get('maybe')), **({'src': s['src']} if s.get('src') else {})) for k, s in enumerate(q['slots'])]
                 dup = [f"{s['text']} (= {old[nz(s['text'])]})" for s in S if nz(s['text']) in old]
                 if dup: sys.exit('این نکته‌ها از قبل در صف‌اند: ' + '، '.join(dup))
                 bad = [s['tag'] for s in S if s['tag'] not in tags]
@@ -354,12 +368,38 @@ def main(a):
                 for b in q.get('needs', []):
                     bn, bl = en(b).split(); assert bn in X['n'] and bn != n, b; v = X['needs'].setdefault(n, {}); v[bn] = max(v.get(bn, 0), LET.index(bl) + 1)
                 said.append(f"{fa(n)}. {q['title']} ({fa(len(S))} خونه)")
-            G['queue.json'] = json.dumps(Q, ensure_ascii=False, indent=1); pack(G, B(w, i) + '/guide.bin'); wj(B(w, i) + '/index.json', X); return f'{i}: {len(P)} مبحث تازه در صف'
+            G['queue.json'] = json.dumps(Q, ensure_ascii=False, indent=1); pack(G, B(w, i) + '/guide.bin'); wj(B(w, i) + '/index.json', X); seal(w, i); return f'{i}: {len(P)} مبحث تازه در صف'
         retry(f); print('به صف اضافه شد:\n' + '\n'.join(said))
     elif cmd == 'low':
         pin(); ids = rj(rest[0]); said = []
-        def f(w): said[:] = [triage(w, i, ids)]; return f'{i}: غربال نکته‌های کم‌سؤال'
+        def f(w): said[:] = [triage(w, i, ids)]; seal(w, i); return f'{i}: غربال نکته‌های کم‌سؤال'
         retry(f); print(said[0])
+    elif cmd == 'approve':
+        pin(); k1 = lambda x: re.sub(r'\s+', ' ', en(x).replace('\u200c', '')).strip(); said = []
+        K = rj(rest[0]) if rest and os.path.exists(rest[0]) else None
+        if K is None:
+            if len(rest) > 1: sys.exit('فایل KEPT پیدا نشد: ' + rest[0])
+            with Tree() as w: miss = seal(w, i)
+        else:
+            if not isinstance(K, list) or not all(isinstance(r, dict) and r.get('id') and r.get('text') for r in K): sys.exit('KEPT باید فهرست موردهای ✓ باشد: [{"id","q","text"}]')
+            ids = {k1(r['id']) for r in K}; txt = {norm(r.get('q', '') + r['text']): r['id'] for r in K if r.get('q')}; M = {k1(a): b for a, b in (rj(rest[1]) if len(rest) > 1 else {}).items()}
+            def f(w):
+                Q = json.loads(unpack(B(w, i) + '/guide.bin')['queue.json']); S = {k1(s['id']): s for q in Q['topics'] for s in q['slots']}; new = {}
+                if set(M) - set(S): sys.exit('این خونه‌ها در صف نیستند: ' + '، '.join(sorted(set(M) - set(S))))
+                for a, s in S.items():
+                    n = norm(s['q'] + s['text']); src = M.get(a) or s.get('src'); L = src if isinstance(src, list) else [src] if src else []
+                    if n in txt: new[n] = txt[n]
+                    elif L and all(k1(x) in ids for x in L): new[n] = '، '.join(L)
+                    elif a in M: sys.exit(f"خونهٔ {s['id']} به {src} وصل شده، ولی او {src} را انتخاب نکرده")
+                said[:] = [len(new)]; miss[:] = seal(w, i, new); return f'{i}: ثبت انتخاب‌های Salla'
+            miss = []; retry(f); print(f'{fa(said[0])} خونه به انتخاب خودِ او وصل شد')
+        if not miss: return print('همهٔ خونه‌های ساخته‌نشدهٔ این صف انتخاب خودِ اوست؛ chain add مانعی ندارد')
+        for q in dict.fromkeys(q['n'] for q, _ in miss): t = [(a, s) for a, s in miss if a['n'] == q]; print(f"{fa(q):>4}  {t[0][0]['title']}: " + '، '.join(s['id'].split()[-1] for _, s in t))
+        print(f'{fa(len(miss))} خونه هنوز انتخاب او نیست و رمز نمی‌گیرد')
+        if K is None and rest:
+            g = lambda q: q.get('group') or 'بقیه'; G = list(dict.fromkeys(g(q) for q, _ in miss))
+            wj(rest[0], dict(title='', label='', key='', base=0, secs=[[f's{k}', x, ''] for k, x in enumerate(G)], items=[dict(id=en(s['id']), sec=f's{G.index(g(q))}', group=g(q), topic=q['title'], q=s['q'], text=s['text'], note='', src='', pre=0 if s.get('maybe') else 1) for q, s in miss]))
+            print('فهرست برای choose.py نوشته شد؛ title، label و key را پر کن:', rest[0])
     elif cmd == 'release':
         t, tok = mine(i)
         def f(w):
@@ -372,7 +412,7 @@ def main(a):
         if not txt: sys.exit('فایل خالی است')
         def f(w):
             G = unpack(B(w, i) + '/guide.bin'); g = G['GUIDE.md'].rstrip() + ('' if H in G['GUIDE.md'] else '\n\n' + H + '\n') + '\n' + txt + '\n'; G['GUIDE.md'] = g
-            pack(G, B(w, i) + '/guide.bin'); return f'{i}: درس تازه'
+            pack(G, B(w, i) + '/guide.bin'); seal(w, i); return f'{i}: درس تازه'
         retry(f); print('به دستور کار کتاب اضافه شد')
     elif cmd == 'collect':
         pin(); L = []

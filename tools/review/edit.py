@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """اجرای انتخاب‌های Salla روی صفِ ساخته‌نشدهٔ یک درس. خودش چیزی را در مخزن عوض نمی‌کند؛ آخرش «ramz.py guide ID DIR» و «ramz.py low ID FILE.json» زده می‌شود.
   edit.py pull ID DIR                      صف زندهٔ درس را در DIR می‌گذارد (queue.json، GUIDE.md، hooks.json) و بخش‌ها و شاخه‌هایش را چاپ می‌کند
-  edit.py pick REVIEW.json TEXT.txt OUT    متن کپی‌شدهٔ او را می‌خواند: OUT/drop.json (خونه‌هایی که می‌روند) و OUT/pick.json (نکته‌های تازه‌ای که می‌آیند، با متن ویرایش‌شدهٔ خودش: edited)
+  edit.py pick REVIEW.json TEXT.txt OUT    متن کپی‌شدهٔ او را می‌خواند: OUT/kept.json (همهٔ ✓ها، برای «ramz.py approve»)، OUT/drop.json (خونه‌هایی که می‌روند) و OUT/pick.json (نکته‌های تازه‌ای که می‌آیند، با متن ویرایش‌شدهٔ خودش: edited)
   edit.py text DIR OUT/edit.json           متن خونه‌هایی که خودش روی صفحه ویرایش کرده؛ قبل از drop
   edit.py drop DIR OUT/drop.json           خونه‌ها را از صف برمی‌دارد، حرف‌ها را از نو می‌چیند و همهٔ ارجاع‌ها را درست می‌کند. متنشان در کلید low می‌ماند
   edit.py place DIR OUT/pick.json PLAN.json  نکته‌های تازه را طبق نقشه به صف اضافه می‌کند. نقشه:
@@ -47,6 +47,7 @@ def pick(rev, txt, o):
     for r in P:
         if key(r['id']) in X: r['was'] = [r['q'], r['text']]; r['q'], r['text'] = X[key(r['id'])]; r['edited'] = 1
     W = [dict(id=r['id'], q=X[k][0], text=X[k][1], was=[r['q'], r['text']]) for k, r in I.items() if k in X and r['id'][0] not in 'نم' and V[k]]
+    wj(o + '/kept.json', [dict(id=r['id'], q=X[k][0] if k in X else r['q'], text=X[k][1] if k in X else r['text']) for k, r in I.items() if V[k]])   # برای ramz.py approve
     wj(o + '/edit.json', W); wj(o + '/pick.json', P); wj(o + '/drop.json', D); print('نکتهٔ تازه‌ای که می‌آید:', len(P), '| خونه‌ای که از صف می‌رود:', len(D), '| تغییر او نسبت به پیشنهاد:', sum(V[k] != r['pre'] for k, r in I.items()), '| ویرایش متن:', sum('edited' in r for r in P), 'تازه و', len(W), 'خونهٔ صف')
 def text(d, f):
     Q = rj(d + '/queue.json'); S = {key(s['id']): s for t in Q['topics'] for s in t['slots']}; W = rj(f)
@@ -103,7 +104,7 @@ def place(d, pk, plan):
             if s['tag'] not in tags: E.append(f"شاخهٔ ناشناخته: {s['tag']} ({s['q']})")
             if k in old: E.append(f"تکراری با {old[k]}: {s['q']}")
             if len(t['slots']) >= len(LET): E.append(f"مبحث {t['n']} جا ندارد"); continue
-            old[k] = f"{fa(t['n'])} {LET[len(t['slots'])]}"; t['slots'].append(dict(id=old[k], q=s['q'], text=s['text'], tag=s['tag'], maybe=bool(s.get('maybe'))))
+            old[k] = f"{fa(t['n'])} {LET[len(t['slots'])]}"; t['slots'].append(dict(id=old[k], q=s['q'], text=s['text'], tag=s['tag'], maybe=bool(s.get('maybe')), src=s['from']))
     left = set(P) - used
     if left: E.append('این انتخاب‌ها در نقشه نیستند: ' + '، '.join(P[k] for k in sorted(left)))
     if used - set(P): E.append('شناسهٔ ناشناخته در نقشه: ' + '، '.join(sorted(used - set(P))))
