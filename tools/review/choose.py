@@ -20,7 +20,7 @@ def sec(k):
         R=[r for r in L if r['group']==g]; b=''
         for t in dict.fromkeys(r['topic'] for r in R):
             b+=f'<h3>{e(t)}</h3>'+''.join(f'<div class="n" data-i="{r["id"]}" data-p="{r["pre"]}"><p><b>{e(r["q"])}</b><br>{e(r["text"])}</p><small>{e(" · ".join(x for x in (r.get("note"),r.get("src")) if x))}</small><div class="act"></div><span><button class="y" aria-label="بیاد" type="button">✓</button><button class="x" aria-label="نیاد" type="button">✗</button></span></div>' for r in R if r['topic']==t)
-        o+=f'<details{" open" if gi==0 else ""}><summary>{e(g)}<i></i></summary>{b}</details>'
+        o+=f'<details{" open" if gi==0 else ""}><summary><span>{e(g)}</span><i></i></summary>{b}</details>'
     return o
 nav=''.join(f'<button type="button" data-s="{s[0]}" aria-pressed="{"false" if j else "true"}"><b>{fa(sum(r["sec"]==s[0] for r in I))}</b>{s[1]}</button>' for j,s in enumerate(S))
 body=''.join(f'<section id="{s[0]}"{" hidden" if j else ""}><p>{s[2]}</p>{sec(s[0])}{f'<button type="button" class="nx" data-s="{S[j+1][0]}">{S[j+1][1]} ←</button>' if j+1<len(S) else ""}</section>' for j,s in enumerate(S))
